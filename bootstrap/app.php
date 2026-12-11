@@ -16,6 +16,17 @@ $app = new Illuminate\Foundation\Application(
 );
 
 /*
+| El .env se lee sólo a $_SERVER/$_ENV de cada pedido, sin putenv(). Con PHP como
+| módulo de Apache en Windows (Laragon, mod_php thread-safe) todos los sitios
+| comparten el entorno del proceso: putenv() de otra app Laravel que atendía un
+| pedido al mismo tiempo hacía que la tienda leyera su DB_DATABASE ("no existe la
+| relación domains") o se quedara sin variables ("Database connection [central]
+| not configured"). En Linux con PHP-FPM no pasa, pero así queda aislada igual.
+| El código usa env()/config(), nunca getenv(): no cambia nada más.
+*/
+Illuminate\Support\Env::disablePutenv();
+
+/*
 |--------------------------------------------------------------------------
 | Bind Important Interfaces
 |--------------------------------------------------------------------------
