@@ -93,6 +93,9 @@
                                     @if($mostrarPrecios)
                                         <div class="ci-price text-center">
                                             <div class="text-muted small">Precio</div>
+                                            @if($item['linea']->precioAnterior() !== null)
+                                                <div class="small text-muted cifras"><del>{{ $prod->moneda ? $prod->moneda->simbolo : '$' }}{{ number_format($item['linea']->precioAnterior(), 2, ',', '.') }}</del></div>
+                                            @endif
                                             <div class="small cifras">{{ $prod->moneda ? $prod->moneda->simbolo : '$' }}{{ number_format($item['precio'], 2, ',', '.') }}</div>
                                         </div>
                                     @endif
@@ -173,6 +176,15 @@
                                     </div>
                                 @endforeach
                             </div>
+                            @if(!empty($descuentosPorPago))
+                                {{-- Se elige cómo pagar en el paso siguiente: acá sólo se avisa que conviene. --}}
+                                <div class="small text-success mt-n3 mb-3">
+                                    @foreach($descuentosPorPago as $texto)
+                                        <div><i class="bi bi-tag"></i> {{ $texto }}</div>
+                                    @endforeach
+                                    <div class="text-muted">Elegís cómo pagar en el paso siguiente.</div>
+                                </div>
+                            @endif
                         @endif
 
                         <a href="{{ route('carrito.checkout') }}" class="btn btn-success w-100 py-2">

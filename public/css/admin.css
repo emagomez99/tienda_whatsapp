@@ -511,3 +511,7 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
     .tabla-variantes > tbody > tr > td:first-child { grid-column: 1 / -1; }
     .tabla-variantes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .75rem; color: var(--bs-secondary-color); margin-bottom: .15rem; }
 }
+
+/* Logos de medios de pago (partials/medio-pago-icono): tarjetitas del mismo alto, una al lado de la otra. */
+.logos-pago { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; vertical-align: middle; }
+.logo-pago { width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }

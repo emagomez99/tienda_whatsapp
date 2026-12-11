@@ -1,0 +1,10 @@
+Logos de medios de pago (los usa App\Models\MedioDePago::LOGOS).
+
+- visa, mastercard, amex, maestro, diners, paypal: del paquete "payment-icons" 1.2.1
+  (https://github.com/muffinresearch/payment-icons), estilo "flat", sin modificar.
+  Licencia MPL-2.0: ver LICENSE-payment-icons.txt. Si se modifica alguno de estos
+  archivos, el archivo modificado sigue bajo MPL-2.0.
+- mercadopago: tarjeta armada para este proyecto con el dibujo de "simple-icons" 13.21.0
+  (https://simpleicons.org), licencia CC0 1.0 (dominio público).
+
+Las marcas pertenecen a sus dueños; se muestran sólo para indicar que la tienda acepta ese medio de pago.

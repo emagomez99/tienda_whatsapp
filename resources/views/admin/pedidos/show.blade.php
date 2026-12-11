@@ -68,6 +68,18 @@
                                 </div>
                             </div>
                         @endif
+                        @if($pedido->medio_pago_nombre)
+                            @php $ajusteDelPago = $pedido->ajusteDelMedioDePago(); @endphp
+                            <div>
+                                <div class="panel-rotulo">Forma de pago</div>
+                                <div>
+                                    @include('partials.medio-pago-icono', ['medio' => $pedido->medioDePago, 'alto' => 18]) {{ $pedido->medio_pago_nombre }}
+                                    @if(!$ajusteDelPago->esNinguno())
+                                        <span class="badge {{ $ajusteDelPago->esDescuento() ? 'text-bg-success' : 'text-bg-secondary' }} fw-normal">{{ $ajusteDelPago->texto() }}{{ $ajusteDelPago->esMonto() ? ' por compra' : '' }}</span>
+                                    @endif
+                                </div>
+                            </div>
+                        @endif
                     </div>
 
                     {{-- Estado + total + acciones --}}
@@ -177,6 +189,31 @@
                         @endforeach
                         </tbody>
                         <tfoot class="table-light">
+                            @if($pedido->tieneAjustePorMedioDePago())
+                                {{-- Lo que suman los productos, y el descuento o recargo por cómo paga. --}}
+                                <tr class="small">
+                                    <td class="d-none d-sm-table-cell"></td>
+                                    <td colspan="2" class="text-end text-muted">Subtotal</td>
+                                    <td class="text-end text-muted">
+                                        @foreach($pedido->totalesVisibles() as $pt)
+                                            <div>{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->subtotal(), 2, ',', '.') }}</div>
+                                        @endforeach
+                                    </td>
+                                    @if($editable)<td></td>@endif
+                                </tr>
+                                <tr class="small">
+                                    <td class="d-none d-sm-table-cell"></td>
+                                    <td colspan="2" class="text-end text-muted">Pagando con {{ $pedido->medio_pago_nombre }}</td>
+                                    <td class="text-end">
+                                        @foreach($pedido->totalesVisibles() as $pt)
+                                            <div class="{{ (float) $pt->ajuste < 0 ? 'text-success' : 'text-muted' }}">
+                                                {{ (float) $pt->ajuste < 0 ? '-' : '+' }}{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format(abs((float) $pt->ajuste), 2, ',', '.') }}
+                                            </div>
+                                        @endforeach
+                                    </td>
+                                    @if($editable)<td></td>@endif
+                                </tr>
+                            @endif
                             <tr>
                                 <td class="d-none d-sm-table-cell"></td>
                                 <td colspan="2" class="text-end fw-bold">Total</td>

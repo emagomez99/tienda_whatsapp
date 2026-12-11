@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Categoria;
 use App\Models\Configuracion;
 use App\Models\Etiqueta;
+use App\Models\MedioDePago;
 use App\Models\Menu;
 use App\Models\Producto;
 use App\Support\BusquedaDeTexto;
@@ -326,7 +327,10 @@ class TiendaController extends Controller
         // Con variantes, el cliente elige una (Talle M) antes de agregarlo.
         $selector = SelectorDeVariantes::para($producto);
 
-        return view('tienda.show', compact('producto', 'mostrarPrecios', 'migas', 'selector'));
+        // "Medios de pago": cuánto sale con cada medio que acepta la tienda.
+        $segunComoPague = $mostrarPrecios ? $producto->preciosSegunMedioDePago(MedioDePago::activos()->get()) : [];
+
+        return view('tienda.show', compact('producto', 'mostrarPrecios', 'migas', 'selector', 'segunComoPague'));
     }
 
     // ─── Helpers privados ────────────────────────────────────────────────────

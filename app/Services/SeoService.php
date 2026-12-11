@@ -157,14 +157,14 @@ class SeoService
         // precio tiene cast 'decimal:2', Eloquent lo devuelve como string ("0.00" incluido),
         // y en PHP "0.00" es truthy -- por eso la comparación numérica explícita en vez de un
         // simple if ($producto->precio). Google rechaza price=0 en merchant listings.
-        if (Configuracion::mostrarPrecios() && (float) $producto->precio > 0) {
+        if (Configuracion::mostrarPrecios() && $producto->precioCobrado() > 0) {
             $schema['offers'] = [
                 '@type' => 'Offer',
                 // URL canónica del producto, no la pedida: /producto/{slug}-{id} resuelve
                 // por el id, así que se puede llegar acá con cualquier slug.
                 'url' => $producto->url(),
                 'priceCurrency' => $producto->moneda ? $producto->moneda->codigo : 'ARS',
-                'price' => number_format((float) $producto->precio, 2, '.', ''),
+                'price' => number_format($producto->precioCobrado(), 2, '.', ''),
                 'availability' => $producto->estaDisponible()
                     ? 'https://schema.org/InStock'
                     : 'https://schema.org/OutOfStock',

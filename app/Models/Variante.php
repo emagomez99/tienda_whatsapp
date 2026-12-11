@@ -94,10 +94,20 @@ class Variante extends Model
         return implode('|', $partes);
     }
 
-    /** El precio que se cobra: el suyo o, si no tiene, el del producto. */
+    /**
+     * El precio que se cobra: el suyo o, si no tiene, el del producto (con su
+     * oferta, si la tiene). Una variante con precio propio no usa la oferta del
+     * producto: su precio es ése.
+     */
     public function precioFinal()
     {
-        return $this->precio !== null ? $this->precio : $this->producto->precio;
+        return $this->precio !== null ? $this->precio : $this->producto->precioCobrado();
+    }
+
+    /** El precio tachado: el de lista del producto si esta variante usa su oferta. */
+    public function precioAnterior(): ?float
+    {
+        return $this->precio === null ? $this->producto->precioAnterior() : null;
     }
 
     /** null = sin límite (el producto se puede pedir sin stock). */

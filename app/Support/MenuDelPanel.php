@@ -35,6 +35,7 @@ class MenuDelPanel
         'Tienda' => [
             ['Menú de la tienda', 'bi-menu-button-wide', 'admin.menus.index', 'admin.menus.*', 'menus.ver'],
             ['Ajustes', 'bi-sliders', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver'],
+            ['Medios de pago', 'bi-credit-card', 'admin.medios-pago.index', 'admin.medios-pago.*', 'medios_pago.ver'],
             ['Monedas', 'bi-currency-exchange', 'admin.monedas.index', 'admin.monedas.*', 'monedas.ver'],
         ],
         'Equipo' => [

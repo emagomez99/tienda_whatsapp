@@ -27,6 +27,7 @@ class FormatoDePlanilla
         'proveedor'    => ['Proveedor', 'Quién te lo provee. Si no existe, se crea. Obligatorio para productos nuevos, salvo que tengas un solo proveedor.'],
         'categorias'   => ['Categorías', 'Sus estantes. Uno dentro de otro con ">", varios separados por coma. Ej: Bebidas > Gaseosas, Ofertas. Las que ya tenés están en la hoja «Categorías», para copiarlas. Las que no existen se crean.'],
         'precio'       => ['Precio', 'Sólo el número, como lo escribís normalmente. Ej: 1.500,50. Vacío en un producto nuevo: sin precio.'],
+        'precio_oferta' => ['Precio con descuento', 'Opcional. Si lo completás, la tienda muestra el Precio tachado y cobra éste. Tiene que ser menor que el Precio. Para sacar la oferta, escribí 0.'],
         'moneda'       => ['Moneda', 'El código de la moneda: ARS, USD… Vacía: la moneda de siempre.'],
         'costo'        => ['Costo', 'Cuánto te cuesta a vos (no se muestra en la tienda). Si el producto calcula su precio por margen, al cambiar el costo el precio se recalcula solo.'],
         'moneda_costo' => ['Moneda del costo', 'El código de la moneda en la que lo comprás: ARS, USD… Vacía: la moneda de siempre.'],

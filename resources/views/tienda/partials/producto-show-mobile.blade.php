@@ -68,7 +68,11 @@
 
         {{-- Precio --}}
         @if($mostrarPrecios)
-            <div class="ficha-precio-movil text-primary mb-3">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+            <div class="mb-3">
+                @include('tienda.partials.precio-anterior', ['clase' => 'small'])
+                <div class="ficha-precio-movil text-primary">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+                @include('tienda.partials.segun-como-pague')
+            </div>
         @endif
 
         @if($selector)

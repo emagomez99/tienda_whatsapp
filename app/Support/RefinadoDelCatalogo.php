@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Producto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
@@ -65,7 +66,7 @@ final class RefinadoDelCatalogo
     {
         if ($this->precioDesde !== null || $this->precioHasta !== null) {
             [$cotizacion, $valores] = OrdenDeProductos::cotizacionPorMoneda();
-            $expresion = '(productos.precio * ' . $cotizacion . ')';
+            $expresion = '(' . Producto::sqlPrecioCobrado() . ' * ' . $cotizacion . ')';
             if ($this->precioDesde !== null) {
                 $query->whereRaw($expresion . ' >= ?', array_merge($valores, [$this->precioDesde]));
             }

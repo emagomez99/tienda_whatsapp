@@ -84,6 +84,7 @@ class ProductosExport
             'proveedor'    => (string) optional($producto->proveedor)->nombre,
             'categorias'   => $producto->categorias->map(function ($c) { return $this->caminos[$c->id] ?? null; })->filter()->implode(', '),
             'precio'       => $producto->precio !== null ? (float) $producto->precio : '',
+            'precio_oferta' => $producto->precio_oferta !== null ? (float) $producto->precio_oferta : '',
             'moneda'       => (string) optional($producto->moneda)->codigo,
             'costo'        => $producto->precio_compra !== null ? (float) $producto->precio_compra : '',
             'moneda_costo' => (string) optional($producto->monedaCompra)->codigo,

@@ -865,3 +865,16 @@ footer { margin-top: auto; }
 @media (max-width: 575.98px) {
     .panel-refinar { --bs-offcanvas-width: 100%; }
 }
+
+/* Logos de medios de pago (partials/medio-pago-icono): tarjetitas del mismo alto, una al lado de la otra. */
+.logos-pago { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; vertical-align: middle; }
+.logo-pago { width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+
+/* "Medios de pago" en la ficha (tienda/partials/segun-como-pague): un renglón por medio, precio a la derecha. */
+.medios-ficha { border: 1px solid var(--bs-border-color); border-radius: .75rem; padding: .6rem .9rem; }
+.medios-ficha-titulo { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); margin-bottom: .15rem; }
+.medios-ficha-fila { display: flex; align-items: flex-start; gap: .65rem; padding: .5rem 0; }
+.medios-ficha-fila + .medios-ficha-fila { border-top: 1px solid var(--bs-border-color-translucent); }
+.medios-ficha-icono { width: 1.4rem; flex-shrink: 0; text-align: center; font-size: 1.1rem; line-height: 1.35; color: var(--color-primary-tinta); }
+.medios-ficha-nombre { font-weight: 500; }
+.medios-ficha-precio { white-space: nowrap; margin-left: auto; padding-left: .5rem; }

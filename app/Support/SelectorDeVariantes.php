@@ -54,6 +54,9 @@ final class SelectorDeVariantes
                 'hayStock'   => (int) $variante->stock > 0,
                 'sePide'     => $variante->sePuedePedir(),
                 'precio'     => $simbolo . number_format((float) $variante->precioFinal(), 2, ',', '.'),
+                // El de lista tachado, si esta variante usa la oferta del producto.
+                'anterior'   => $variante->precioAnterior() !== null ? $simbolo . number_format($variante->precioAnterior(), 2, ',', '.') : null,
+                'ahorro'     => $variante->precioAnterior() !== null ? $producto->porcentajeDeOferta() : null,
             ];
         }
 

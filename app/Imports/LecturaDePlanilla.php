@@ -159,6 +159,16 @@ class LecturaDePlanilla
                 }
                 break;
 
+            case 'precio_oferta':
+                // 0 = sacar la oferta (vacío, como en todas las columnas, no cambia nada).
+                $numero = FormatoDePlanilla::leerNumero($celda);
+                if ($numero === false || ($numero !== null && $numero < 0)) {
+                    $fila['errores'][] = "{$titulo}: «{$celda}» no es un precio. Escribí sólo el número, por ejemplo 1.200, o 0 para sacar la oferta.";
+                } else {
+                    $fila['valores']['precio_oferta'] = $numero;
+                }
+                break;
+
             case 'costo':
                 $numero = FormatoDePlanilla::leerNumero($celda);
                 if ($numero === false || ($numero !== null && $numero < 0)) {

@@ -284,6 +284,10 @@ class ImportacionDeProductos
         if (isset($v['precio']) && (!$producto || $producto->modo_precio_venta !== Producto::MODO_PRECIO_MARGEN)) {
             $atributos['precio'] = $v['precio'];
         }
+        // 0 saca la oferta. Si queda igual o más cara que el precio, no se aplica (ver Producto::tieneOferta).
+        if (isset($v['precio_oferta'])) {
+            $atributos['precio_oferta'] = (float) $v['precio_oferta'] > 0 ? $v['precio_oferta'] : null;
+        }
 
         if (!$producto) {
             $porMargen = isset($v['costo'], $v['margen']) && !isset($v['precio']);

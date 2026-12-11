@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Configuracion;
+use App\Models\MedioDePago;
 use App\Models\Pedido;
 use App\Models\PedidoProducto;
 use App\Models\Producto;
@@ -27,8 +28,14 @@ class CarritoController extends Controller
         $productos = $this->paraLaVista($lineas);
         $totalesPorMoneda = $this->totales($lineas);
         $mostrarPrecios = Configuracion::mostrarPrecios();
+        // "Pagando con Efectivo: 10% de descuento", para que el cliente lo sepa antes de seguir.
+        $descuentosPorPago = MedioDePago::activos()->get()->filter(function (MedioDePago $m) {
+            return $m->ajusteGeneral()->esDescuento();
+        })->map(function (MedioDePago $m) {
+            return 'Pagando con ' . $m->nombre . ': ' . $m->textoDelAjuste();
+        })->values()->all();
 
-        return view('carrito.index', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'ajustes'));
+        return view('carrito.index', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'ajustes', 'descuentosPorPago'));
     }
 
     public function agregar(Request $request, Producto $producto)
@@ -149,8 +156,39 @@ class CarritoController extends Controller
         $totalesPorMoneda = $this->totales($lineas);
         $mostrarPrecios = Configuracion::mostrarPrecios();
         $pedirDireccion = Configuracion::pedirDireccionEnvio();
+        $mediosDePago = $this->opcionesDePago($lineas, $totalesPorMoneda);
 
-        return view('carrito.checkout', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'pedirDireccion', 'ajustes'));
+        return view('carrito.checkout', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'pedirDireccion', 'ajustes', 'mediosDePago'));
+    }
+
+    /**
+     * Los medios de pago activos, cada uno con cómo queda el total pagando así: el
+     * checkout los muestra para elegir y cambia el total sin ir al servidor. Vacío si
+     * la tienda no ofrece ninguno (el checkout de siempre).
+     */
+    private function opcionesDePago(array $lineas, array $totalesPorMoneda): array
+    {
+        $opciones = [];
+        foreach (MedioDePago::activos()->get() as $medio) {
+            $cuenta = $medio->cuentaPara($lineas);
+            $totales = [];
+            foreach ($cuenta->totales as $monedaId => $montos) {
+                $moneda = $totalesPorMoneda[$monedaId]['moneda'] ?? null;
+                $totales[] = $montos + [
+                    'moneda_id' => $monedaId,
+                    'simbolo'   => $moneda ? $moneda->simbolo : '$',
+                    'nombre'    => $moneda ? $moneda->nombre : null,
+                ];
+            }
+            $opciones[] = [
+                'medio'   => $medio,
+                'texto'   => $medio->textoDelAjuste(),
+                'totales' => $totales,
+                'cambia'  => $cuenta->tieneAjuste(),
+            ];
+        }
+
+        return $opciones;
     }
 
     public function enviarPedido(Request $request)
@@ -158,7 +196,12 @@ class CarritoController extends Controller
         $pedirDireccion = Configuracion::pedirDireccionEnvio();
         $reglaDireccion = $pedirDireccion ? 'required|string|max:255' : 'nullable|string|max:255';
 
+        // Si la tienda ofrece medios de pago, hay que elegir uno de los activos.
+        $medios = MedioDePago::activos()->get();
+        $reglaMedio = $medios->isEmpty() ? 'nullable' : 'required|integer|in:' . $medios->pluck('id')->implode(',');
+
         $request->validate([
+            'medio_pago_id' => $reglaMedio,
             'nombre'    => 'required|string|max:255',
             'apellido'  => 'required|string|max:255',
             'email'     => 'required|email|max:255',
@@ -167,7 +210,12 @@ class CarritoController extends Controller
             'localidad' => $reglaDireccion,
             'provincia' => $reglaDireccion,
             'cp'        => $pedirDireccion ? 'required|string|max:20' : 'nullable|string|max:20',
+        ], [
+            'medio_pago_id.required' => 'Elegí cómo vas a pagar.',
+            'medio_pago_id.in'       => 'Ese medio de pago ya no está disponible. Elegí otro.',
+            'medio_pago_id.integer'  => 'Elegí cómo vas a pagar.',
         ]);
+        $medio = $medios->isEmpty() ? null : $medios->firstWhere('id', (int) $request->input('medio_pago_id'));
 
         // Re-validar stock en el momento del envío (otro usuario pudo haber comprado)
         $ajustes = $this->validarYCorregirStock();
@@ -183,6 +231,8 @@ class CarritoController extends Controller
 
         $mostrarPrecios = Configuracion::mostrarPrecios();
         $totalesPorMoneda = $this->totales($lineas);
+        // Con medio de pago, los totales ya con su descuento o recargo.
+        $cuenta = $medio ? $medio->cuentaPara($lineas) : null;
         $productosTexto = '';
         $productosTextoDetalle = '';
 
@@ -218,16 +268,31 @@ class CarritoController extends Controller
 
         $totalTexto = '';
         if ($mostrarPrecios) {
-            foreach ($totalesPorMoneda as $grupo) {
+            foreach ($totalesPorMoneda as $monedaId => $grupo) {
                 $simbolo = $grupo['moneda'] ? $grupo['moneda']->simbolo : '$';
-                $totalTexto .= "*Total {$simbolo}: " . number_format($grupo['total'], 2, ',', '.') . "*\n";
+                $montos = $cuenta ? $cuenta->totales[$monedaId] : null;
+                if ($montos && $montos['ajuste'] != 0.0) {
+                    $totalTexto .= "Subtotal {$simbolo}: " . number_format($montos['subtotal'], 2, ',', '.') . "\n"
+                        . ($montos['ajuste'] < 0 ? 'Descuento' : 'Recargo') . " por pagar con {$medio->nombre}: "
+                        . ($montos['ajuste'] < 0 ? '-' : '+') . $simbolo . number_format(abs($montos['ajuste']), 2, ',', '.') . "\n";
+                }
+                $total = $montos ? $montos['total'] : $grupo['total'];
+                $totalTexto .= "*Total {$simbolo}: " . number_format($total, 2, ',', '.') . "*\n";
             }
             $totalTexto = rtrim($totalTexto);
         }
 
+        $plantilla = Configuracion::templateWhatsapp();
+        $medioTexto = $medio ? $medio->nombre : '';
+        // Una plantilla armada antes de los medios de pago no tiene {medio_pago}: igual
+        // tiene que llegar cómo paga el cliente, así que va con el total.
+        if ($medio && strpos($plantilla, '{medio_pago}') === false) {
+            $totalTexto = ltrim($totalTexto . "\n*Forma de pago:* " . $medio->nombre, "\n");
+        }
+
         // El pedido, sus ítems y sus totales juntos: si algo falla a la mitad no
         // queda un pedido sin ítems o sin total en el panel.
-        $pedido = DB::transaction(function () use ($request, $lineas, $totalesPorMoneda) {
+        $pedido = DB::transaction(function () use ($request, $lineas, $totalesPorMoneda, $medio, $cuenta) {
             // Guardar pedido en la base de datos
             $pedido = Pedido::create([
                 'nombre'    => $request->nombre,
@@ -239,9 +304,12 @@ class CarritoController extends Controller
                 'provincia' => $request->provincia,
                 'cp'        => $request->cp,
                 'estado'    => 'pendiente',
+                'medio_pago_id'     => $medio ? $medio->id : null,
+                'medio_pago_nombre' => $medio ? $medio->nombre : null,
+                'medio_pago_regla'  => $medio ? $medio->reglaParaElPedido($cuenta) : null,
             ]);
 
-            foreach ($lineas as $linea) {
+            foreach ($lineas as $i => $linea) {
                 PedidoProducto::create([
                     'pedido_id'       => $pedido->id,
                     'producto_id'     => $linea->producto->id,
@@ -251,14 +319,17 @@ class CarritoController extends Controller
                     'cantidad'        => $linea->cantidad,
                     'subtotal'        => $linea->subtotal(),
                     'moneda_id'       => $linea->producto->moneda_id,
+                    'ajuste_unitario' => $cuenta ? $cuenta->ajustesUnitarios[$i] : 0,
                 ]);
             }
 
-            // Guardar totales por moneda
+            // Guardar totales por moneda (con el descuento o recargo del medio de pago).
             foreach ($totalesPorMoneda as $monedaId => $grupo) {
+                $montos = $cuenta ? $cuenta->totales[$monedaId] : null;
                 $pedido->totales()->create([
                     'moneda_id' => $monedaId ?: null,
-                    'total'     => $grupo['total'],
+                    'total'     => $montos ? $montos['total'] : $grupo['total'],
+                    'ajuste'    => $montos ? $montos['ajuste'] : 0,
                 ]);
             }
 
@@ -267,7 +338,7 @@ class CarritoController extends Controller
 
         // Mensaje con la plantilla configurable. MensajeWhatsapp limpia lo que queda de
         // los datos vacíos (la dirección cuando no se pide, un email que falta...).
-        $mensaje = MensajeWhatsapp::armar(Configuracion::templateWhatsapp(), [
+        $mensaje = MensajeWhatsapp::armar($plantilla, [
             'pedido_id'          => $pedido->id,
             'nombre'             => $request->nombre,
             'apellido'           => $request->apellido,
@@ -280,6 +351,7 @@ class CarritoController extends Controller
             'productos'          => rtrim($productosTexto),
             'productos+detalles' => rtrim($productosTextoDetalle),
             'total'              => $totalTexto,
+            'medio_pago'         => $medioTexto,
         ]);
 
         // Obtener número de WhatsApp del administrador

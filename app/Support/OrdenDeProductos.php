@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Categoria;
 use App\Models\Menu;
 use App\Models\Moneda;
+use App\Models\Producto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -96,7 +97,8 @@ final class OrdenDeProductos
                 $direccion = $this->criterio === self::PRECIO_MENOR ? 'asc' : 'desc';
                 // Sin precio (null) van al final en los dos sentidos: no son "gratis".
                 [$cotizacion, $valores] = self::cotizacionPorMoneda();
-                $query->orderByRaw('(productos.precio * ' . $cotizacion . ') ' . $direccion . ' NULLS LAST', $valores);
+                // Lo que se cobra: con oferta, la oferta.
+                $query->orderByRaw('(' . Producto::sqlPrecioCobrado() . ' * ' . $cotizacion . ') ' . $direccion . ' NULLS LAST', $valores);
                 break;
 
             case self::MANUAL:

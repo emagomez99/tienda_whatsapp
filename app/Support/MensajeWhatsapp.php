@@ -33,6 +33,7 @@ class MensajeWhatsapp
         'productos'          => 'Productos: nombre, código y cantidad',
         'productos+detalles' => 'Productos con etiquetas e info técnica',
         'total'              => 'Total del pedido (si los precios están visibles)',
+        'medio_pago'         => 'Cómo va a pagar (si ofrecés medios de pago)',
     ];
 
     // Marca interna de "acá había una variable vacía" mientras se limpia la línea. Es
@@ -100,7 +101,7 @@ class MensajeWhatsapp
     /**
      * Un pedido de ejemplo, para la vista previa de Ajustes.
      */
-    public static function valoresDeEjemplo($conDireccion, $conPrecios)
+    public static function valoresDeEjemplo($conDireccion, $conPrecios, $medioDePago = '')
     {
         $productos = "• Perfume Importado 100ml (PRF-100) x2" . ($conPrecios ? ' - $90,000.00' : '')
                    . "\n• Crema Hidratante (CRM-050) x1" . ($conPrecios ? ' - $12,500.00' : '');
@@ -123,6 +124,7 @@ class MensajeWhatsapp
             'productos'          => $productos,
             'productos+detalles' => $detalles,
             'total'              => $conPrecios ? '*Total $: 102,500.00*' : '',
+            'medio_pago'         => (string) $medioDePago,
         ];
     }
 

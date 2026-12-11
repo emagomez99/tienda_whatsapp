@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\AjusteDePago;
+use App\Support\CuentaConMedioDePago;
 use App\Support\Mes;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +16,32 @@ class Pedido extends Model
         'nombre', 'apellido', 'email', 'celular',
         'direccion', 'localidad', 'provincia', 'cp',
         'estado',
+        'medio_pago_id', 'medio_pago_nombre', 'medio_pago_regla',
     ];
+
+    protected $casts = [
+        // La regla del medio de pago al momento del pedido (ver MedioDePago::reglaParaElPedido).
+        'medio_pago_regla' => 'array',
+    ];
+
+    public function medioDePago()
+    {
+        return $this->belongsTo(MedioDePago::class, 'medio_pago_id');
+    }
+
+    /** El descuento o recargo general con el que se hizo el pedido (ninguno si no eligió medio). */
+    public function ajusteDelMedioDePago(): AjusteDePago
+    {
+        return AjusteDePago::desdeArray($this->medio_pago_regla);
+    }
+
+    /** Si algún total tiene descuento o recargo por el medio de pago. */
+    public function tieneAjustePorMedioDePago(): bool
+    {
+        return $this->totales->contains(function ($total) {
+            return (float) $total->ajuste != 0.0;
+        });
+    }
 
     public function items()
     {
@@ -89,20 +116,60 @@ class Pedido extends Model
         return $this;
     }
 
+    /**
+     * Rehace los totales desde los ítems. Con medio de pago, cada ítem trae su
+     * ajuste por unidad y el monto fijo (si lo hubo) sale de la regla guardada en el
+     * pedido: cambiar una cantidad en el panel respeta el descuento con que se pidió.
+     */
     public function recalcularTotal()
     {
-        $this->totales()->delete();
+        $porMoneda = [];
         DB::table('pedido_productos')
-            ->select('moneda_id', DB::raw('SUM(subtotal) as total_moneda'))
+            ->select('moneda_id', DB::raw('SUM(subtotal) as subtotal'), DB::raw('SUM(ajuste_unitario * cantidad) as ajuste'))
             ->where('pedido_id', $this->id)
             ->groupBy('moneda_id')
+            ->orderByRaw('MIN(id)')
             ->get()
-            ->each(function ($row) {
-                $this->totales()->create([
-                    'moneda_id' => $row->moneda_id,
-                    'total'     => $row->total_moneda,
-                ]);
+            ->each(function ($fila) use (&$porMoneda) {
+                $porMoneda[(int) $fila->moneda_id] = ['subtotal' => (float) $fila->subtotal, 'ajuste' => (float) $fila->ajuste];
             });
+
+        $regla = $this->medio_pago_regla ?: [];
+        $fijo = !empty($regla['fijo_aplica']) ? AjusteDePago::desdeArray($regla)->fijoConSigno() : 0.0;
+        $monedaDelFijo = isset($regla['moneda_id']) ? (int) $regla['moneda_id'] : null;
+        $totales = CuentaConMedioDePago::cerrar($porMoneda, $fijo, $monedaDelFijo, $fijo != 0.0 ? MedioDePago::cotizaciones() : []);
+
+        $this->totales()->delete();
+        foreach ($totales as $monedaId => $montos) {
+            $this->totales()->create([
+                'moneda_id' => $monedaId ?: null,
+                'total'     => $montos['total'],
+                'ajuste'    => $montos['ajuste'],
+            ]);
+        }
+        $this->unsetRelation('totales');
+    }
+
+    /**
+     * Cuánto se ajusta cada unidad de un ítem que se agrega después (desde el panel):
+     * con el ajuste propio del producto si tiene, si no con la regla general guardada.
+     */
+    private function ajusteUnitarioPara(Producto $producto, float $precio): float
+    {
+        if (empty($this->medio_pago_regla)) {
+            return 0.0;
+        }
+
+        $propio = $this->medio_pago_id
+            ? DB::table('producto_medio_pago')->where('medio_pago_id', $this->medio_pago_id)->where('producto_id', $producto->id)->first()
+            : null;
+        if ($propio) {
+            return AjusteDePago::de($propio->ajuste, $propio->modo, $propio->valor)->porUnidad($precio);
+        }
+
+        $general = $this->ajusteDelMedioDePago();
+
+        return $general->esMonto() ? 0.0 : $general->porUnidad($precio);
     }
 
     /**
@@ -200,7 +267,7 @@ class Pedido extends Model
         }
 
         if ($item === null) {
-            $precio = $variante ? $variante->precioFinal() : $producto->precio;
+            $precio = (float) ($variante ? $variante->precioFinal() : $producto->precioCobrado());
             $this->items()->create([
                 'producto_id'     => $producto->id,
                 'variante_id'     => $variante ? $variante->id : null,
@@ -209,6 +276,7 @@ class Pedido extends Model
                 'cantidad'        => $nuevaCantidad,
                 'subtotal'        => $precio * $nuevaCantidad,
                 'moneda_id'       => $producto->moneda_id,
+                'ajuste_unitario' => $this->ajusteUnitarioPara($producto, $precio),
             ]);
         } else {
             $item->cantidad = $nuevaCantidad;

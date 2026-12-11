@@ -76,7 +76,11 @@
             @endif
 
             @if($mostrarPrecios)
-                <div class="ficha-precio text-primary my-3">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+                <div class="my-3">
+                    @include('tienda.partials.precio-anterior', ['clase' => ''])
+                    <div class="ficha-precio text-primary">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+                    @include('tienda.partials.segun-como-pague')
+                </div>
             @endif
 
             @if($producto->etiquetasPublicas->isNotEmpty())

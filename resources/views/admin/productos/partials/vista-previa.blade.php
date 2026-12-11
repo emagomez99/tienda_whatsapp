@@ -22,7 +22,8 @@
         <i class="bi bi-eye-slash me-1"></i><span id="vp-aviso-texto"></span>
     </div>
 
-    <div class="card vp-card" id="vp-card">
+    {{-- La tienda es clara: su vista previa también, aunque el panel esté en modo oscuro. --}}
+    <div class="card vp-card" id="vp-card" data-bs-theme="light">
         <div class="position-relative" style="height: 170px;">
             <img id="vp-imagen" src="/img/no-image.svg" alt=""
                  style="width: 100%; height: 100%; object-fit: contain; background: #fff;"
@@ -38,6 +39,7 @@
             <div class="text-muted mb-2" id="vp-especificaciones" style="font-size: .78rem; line-height: 1.6;"></div>
             @if(App\Models\Configuracion::mostrarPrecios())
                 <div class="mt-auto pt-1">
+                    <div class="small lh-1 d-none" id="vp-oferta"><del class="text-muted" id="vp-precio-anterior"></del> <span class="badge text-bg-success" id="vp-ahorro"></span></div>
                     <span class="fs-5 fw-bold vp-precio" id="vp-precio"></span>
                 </div>
             @else
@@ -176,7 +178,18 @@
         el('vp-imagen').src = imagen();
         el('vp-etiquetas').innerHTML = etiquetas();
         el('vp-especificaciones').innerHTML = especificaciones();
-        if (el('vp-precio')) el('vp-precio').textContent = precio();
+        if (el('vp-precio')) {
+            // Con precio con descuento (menor que el de venta): el de venta tachado y la oferta.
+            var lista = precio();
+            var oferta = parseFloat((el('precio_oferta') || {}).value);
+            var numeroLista = parseFloat(lista.replace(/[^\d,]/g, '').replace(',', '.'));
+            var hayOferta = !isNaN(oferta) && oferta > 0 && !isNaN(numeroLista) && oferta < numeroLista;
+            var simbolo = lista.replace(/[\d.,\s]+$/, '') || '$';
+            el('vp-precio').textContent = hayOferta ? formatearPrecio(oferta, simbolo) : lista;
+            el('vp-oferta').classList.toggle('d-none', !hayOferta);
+            el('vp-precio-anterior').textContent = hayOferta ? lista : '';
+            el('vp-ahorro').textContent = hayOferta ? '-' + Math.round((1 - oferta / numeroLista) * 100) + '%' : '';
+        }
 
         el('vp-encargue').classList.toggle('d-none', conStock || !porEncargue);
         el('vp-agotado').classList.toggle('d-none', conStock || porEncargue);

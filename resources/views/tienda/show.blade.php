@@ -100,6 +100,14 @@
             if (elegida) {
                 maxStock = elegida.sePide ? elegida.stock : 0;
                 document.querySelectorAll('.ficha-precio, .ficha-precio-movil').forEach(function (el) { el.textContent = elegida.precio; });
+                // El precio tachado, si esta opción usa la oferta del producto.
+                document.querySelectorAll('.ficha-precio-anterior').forEach(function (el) {
+                    el.classList.toggle('d-none', !elegida.anterior);
+                    var tachado = el.querySelector('del');
+                    var ahorro = el.querySelector('.badge');
+                    if (tachado) tachado.textContent = elegida.anterior || '';
+                    if (ahorro) ahorro.textContent = elegida.ahorro ? '-' + elegida.ahorro + '%' : '';
+                });
                 var html = elegida.hayStock
                     ? badge('bg-success-subtle text-success-emphasis', 'bi-check-circle', 'En stock (' + elegida.cantidad + ' disponibles)')
                     : (elegida.sePide

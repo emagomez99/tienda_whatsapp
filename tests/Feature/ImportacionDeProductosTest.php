@@ -231,6 +231,43 @@ class ImportacionDeProductosTest extends TestCase
     }
 
     /** @test */
+    public function el_precio_con_descuento_se_pone_y_se_saca_desde_la_planilla()
+    {
+        $this->enTenant(function () {
+            // Una planilla vieja, sin la columna, no toca la oferta.
+            Producto::whereKey($this->ids['existente'])->update(['precio_oferta' => 900]);
+            $this->aplicarTodo($this->servicio()->preparar($this->planilla([
+                ['Código', 'Precio'],
+                ['COCA-15', '1.100'],
+            ]), null));
+            $this->assertSame('900.00', Producto::find($this->ids['existente'])->precio_oferta);
+
+            $importacion = $this->servicio()->preparar($this->planilla([
+                ['Código', 'Precio con descuento'],
+                ['COCA-15', '850'],
+            ]), null);
+            $this->assertSame(['Precio con descuento' => 1], $importacion->resumen['cambios']);
+            $this->aplicarTodo($importacion);
+            $this->assertSame('850.00', Producto::find($this->ids['existente'])->precio_oferta);
+
+            // 0 la saca; un texto es un error de la fila.
+            $this->aplicarTodo($this->servicio()->preparar($this->planilla([
+                ['Código', 'Precio con descuento'],
+                ['COCA-15', '0'],
+            ]), null));
+            $this->assertNull(Producto::find($this->ids['existente'])->precio_oferta);
+
+            $importacion = $this->servicio()->preparar($this->planilla([
+                ['Código', 'Precio con descuento'],
+                ['COCA-15', 'barato'],
+            ]), null);
+            $this->assertSame('Precio con descuento: «barato» no es un precio. Escribí sólo el número, por ejemplo 1.200, o 0 para sacar la oferta.',
+                $importacion->resumen['errores'][0]['mensaje']);
+            $this->assertNull(Producto::find($this->ids['existente'])->precio_oferta);
+        });
+    }
+
+    /** @test */
     public function el_costo_y_el_margen_recalculan_el_precio_de_los_productos_por_margen()
     {
         $this->enTenant(function () {

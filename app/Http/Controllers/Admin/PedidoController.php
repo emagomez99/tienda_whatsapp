@@ -131,7 +131,7 @@ class PedidoController extends Controller
                 if (!$variante && $producto->tieneVariantes()) {
                     throw ValidationException::withMessages(['productos' => '"' . $producto->descripcion . '" tiene variantes: elegí cuál.']);
                 }
-                $precio = $variante ? $variante->precioFinal() : $producto->precio;
+                $precio = (float) ($variante ? $variante->precioFinal() : $producto->precioCobrado());
                 $pedido->items()->create([
                     'producto_id'     => $producto->id,
                     'variante_id'     => $variante ? $variante->id : null,

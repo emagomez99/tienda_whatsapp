@@ -64,6 +64,12 @@
 
                         @if($mostrarPrecios)
                             <div class="mt-auto pt-1">
+                                @if($producto->muestraOferta())
+                                    <div class="small lh-1">
+                                        <del class="text-muted producto-precio-anterior">{{ $producto->precioAnteriorConMoneda() }}</del>
+                                        <span class="badge text-bg-success ms-1">-{{ $producto->porcentajeDeOferta() }}%</span>
+                                    </div>
+                                @endif
                                 <span class="producto-precio text-primary">{{ ($producto->variantes_activas ?? 0) > 0 ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</span>
                             </div>
                         @endif

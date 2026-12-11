@@ -291,7 +291,7 @@ class AnalisisDeImportacion
             }
         }
 
-        $columnas = ['id', 'descripcion', 'proveedor_id', 'precio', 'moneda_id', 'precio_compra', 'moneda_compra_id',
+        $columnas = ['id', 'descripcion', 'proveedor_id', 'precio', 'precio_oferta', 'moneda_id', 'precio_compra', 'moneda_compra_id',
             'margen_ganancia', 'modo_precio_venta', 'stock', 'disponible', 'por_encargue', 'detalle', 'url_imagen'];
         $aActualizar = array_values(array_unique(array_merge(array_values($this->productosPorCodigo), $porNombre)));
         foreach (array_chunk($aActualizar, 2000) as $ids) {
@@ -438,6 +438,13 @@ class AnalisisDeImportacion
         // A un producto que calcula su precio por margen no se le pisa el precio.
         if (isset($v['precio']) && $p->modo_precio_venta !== Producto::MODO_PRECIO_MARGEN && $this->distintos($v['precio'], $p->precio)) {
             $cambios['Precio'] = [$this->importe($p->precio), $this->importe($v['precio'])];
+        }
+        if (isset($v['precio_oferta'])) {
+            $nueva = (float) $v['precio_oferta'] > 0 ? (float) $v['precio_oferta'] : null;
+            $actual = $p->precio_oferta !== null ? (float) $p->precio_oferta : null;
+            if ($nueva !== $actual && !($nueva !== null && $actual !== null && !$this->distintos($nueva, $actual))) {
+                $cambios['Precio con descuento'] = [$actual === null ? '' : $this->importe($actual), $nueva === null ? 'sin oferta' : $this->importe($nueva)];
+            }
         }
         if (!empty($v['moneda']) && $this->monedas[mb_strtoupper(trim($v['moneda']), 'UTF-8')] !== (int) $p->moneda_id) {
             $cambios['Moneda'] = [$this->codigosDeMoneda[$p->moneda_id] ?? '', mb_strtoupper(trim($v['moneda']), 'UTF-8')];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Etiqueta;
+use App\Models\MedioDePago;
 use App\Models\Moneda;
 use App\Models\Producto;
 use App\Models\ProductoEspecificacion;
@@ -15,6 +16,7 @@ use App\Services\AsignacionDeCategorias;
 use App\Services\CaracteristicasPorCategoria;
 use App\Services\GaleriaProducto;
 use App\Services\GuardadoDeProducto;
+use App\Support\AjusteDePago;
 use App\Support\DatosDeProducto;
 use App\Support\FiltroDeProductos;
 use Illuminate\Http\Request;
@@ -175,9 +177,10 @@ class ProductoController extends Controller
         $caracteristicasPorCategoria = (new CaracteristicasPorCategoria())->mapaParaFormulario();
         $monedaDefaultId = Moneda::idPorDefecto();
         $categorias = Categoria::enOrdenDeArbol();
+        $mediosDePago = MedioDePago::activos()->get();
 
         return view('admin.productos.create', compact(
-            'proveedores', 'etiquetas', 'monedas', 'categorias', 'caracteristicasPorCategoria', 'monedaDefaultId'
+            'proveedores', 'etiquetas', 'monedas', 'categorias', 'caracteristicasPorCategoria', 'monedaDefaultId', 'mediosDePago'
         ));
     }
 
@@ -188,7 +191,7 @@ class ProductoController extends Controller
             $request->merge(['slug' => strtolower(trim($request->slug))]);
         }
 
-        $validated = $request->validate([
+        $validated = $this->validarConMediosDePago($request, [
             'proveedor_id' => 'required|exists:proveedores,id',
             'id_proveedor' => ['nullable', 'string', 'max:255', $this->codigoLibre()],
             'descripcion' => 'required|string|max:255',
@@ -221,7 +224,10 @@ class ProductoController extends Controller
         $datos = $this->datosDelFormulario($request, $validated)
             ->conStockInicial((int) $validated['stock']);
 
-        $this->guardado->crear($datos, auth()->id());
+        DB::transaction(function () use ($datos, $request) {
+            $producto = $this->guardado->crear($datos, auth()->id());
+            $this->guardarMediosDePago($producto, $request);
+        });
 
         return redirect()->route('admin.productos.index')
             ->with('success', 'Producto creado correctamente');
@@ -229,16 +235,17 @@ class ProductoController extends Controller
 
     public function edit(Producto $producto)
     {
-        $producto->load(['categorias', 'etiquetas', 'especificaciones', 'imagenes']);
+        $producto->load(['categorias', 'etiquetas', 'especificaciones', 'imagenes', 'mediosDePago']);
         $proveedores = Proveedor::where('activo', true)->orderBy('nombre')->get();
         $etiquetas = Etiqueta::orderBy('nombre')->get();
         $monedas = Moneda::where('activa', true)->orderBy('nombre')->get();
         $caracteristicasPorCategoria = (new CaracteristicasPorCategoria())->mapaParaFormulario();
         $monedaDefaultId = Moneda::idPorDefecto();
         $categorias = Categoria::enOrdenDeArbol();
+        $mediosDePago = MedioDePago::activos()->get();
 
         return view('admin.productos.edit', compact(
-            'producto', 'proveedores', 'etiquetas', 'monedas', 'monedaDefaultId', 'categorias', 'caracteristicasPorCategoria'
+            'producto', 'proveedores', 'etiquetas', 'monedas', 'monedaDefaultId', 'categorias', 'caracteristicasPorCategoria', 'mediosDePago'
         ));
     }
 
@@ -249,7 +256,7 @@ class ProductoController extends Controller
             $request->merge(['slug' => strtolower(trim($request->slug))]);
         }
 
-        $validated = $request->validate([
+        $validated = $this->validarConMediosDePago($request, [
             'proveedor_id'         => 'required|exists:proveedores,id',
             'id_proveedor'         => ['nullable', 'string', 'max:255', $this->codigoLibre($producto)],
             'descripcion'          => 'required|string|max:255',
@@ -279,7 +286,11 @@ class ProductoController extends Controller
             $validated['slug'] = $producto->slug ?: Producto::generarSlug($validated['descripcion']);
         }
 
-        $this->guardado->actualizar($producto, $this->datosDelFormulario($request, $validated), auth()->id());
+        $datos = $this->datosDelFormulario($request, $validated);
+        DB::transaction(function () use ($producto, $datos, $request) {
+            $this->guardado->actualizar($producto, $datos, auth()->id());
+            $this->guardarMediosDePago($producto, $request);
+        });
 
         // Vuelve a donde estaba: al pedido desde el que entró a editar, o al listado
         // con sus filtros y su página.
@@ -312,8 +323,12 @@ class ProductoController extends Controller
         $validated['por_encargue'] = $request->boolean('por_encargue');
 
         $atributos = array_diff_key($validated, array_flip([
-            'stock', 'categorias', 'etiquetas', 'especificaciones', 'galeria', 'galeria_archivos', 'variantes',
+            'stock', 'categorias', 'etiquetas', 'especificaciones', 'galeria', 'galeria_archivos', 'variantes', 'medios_pago',
         ]));
+        // Vacío = sin oferta. Si no vino el campo (un pedido que no es el formulario), no se toca.
+        if (array_key_exists('precio_oferta', $atributos) && ($atributos['precio_oferta'] === '' || $atributos['precio_oferta'] === null)) {
+            $atributos['precio_oferta'] = null;
+        }
 
         // Una fila por valor: una característica con varios (Talle: S, M, L) manda varias.
         $etiquetas = [];
@@ -385,12 +400,78 @@ class ProductoController extends Controller
             'moneda_compra_id'  => 'nullable|exists:monedas,id|required_if:modo_precio_venta,' . Producto::MODO_PRECIO_MARGEN,
             'precio_compra'     => 'nullable|numeric|min:0|max:999999999999|required_if:modo_precio_venta,' . Producto::MODO_PRECIO_MARGEN,
             'margen_ganancia'   => 'nullable|numeric|min:0|max:99999.99|required_if:modo_precio_venta,' . Producto::MODO_PRECIO_MARGEN,
+            'precio_oferta'     => 'nullable|numeric|gt:0|max:999999999999',
         ];
+    }
+
+    /**
+     * Valida el formulario más el precio con descuento y los ajustes por medio de
+     * pago, que necesitan mirar varios campos a la vez.
+     */
+    private function validarConMediosDePago(Request $request, array $reglas, array $mensajes): array
+    {
+        $reglas += [
+            'medios_pago'          => 'nullable|array',
+            'medios_pago.*.ajuste' => 'required|in:general,' . AjusteDePago::NINGUNO . ',' . AjusteDePago::DESCUENTO . ',' . AjusteDePago::RECARGO,
+            'medios_pago.*.modo'   => 'nullable|in:' . AjusteDePago::PORCENTAJE . ',' . AjusteDePago::MONTO,
+            'medios_pago.*.valor'  => 'nullable|numeric|min:0|max:' . AjusteDePago::MAX_MONTO,
+        ];
+        $mensajes += [
+            'medios_pago.*.valor.numeric' => 'El descuento o recargo tiene que ser un número.',
+            'medios_pago.*.valor.min'     => 'El descuento o recargo no puede ser negativo.',
+        ];
+
+        $validador = validator($request->all(), $reglas, $mensajes);
+        $validador->after(function ($v) use ($request) {
+            MedioDePagoController::validarTopes($v, (array) $request->input('medios_pago', []), 'medios_pago', true);
+
+            // Con precio fijo se puede comparar ya; por margen el precio se calcula
+            // después, y si la oferta no queda por debajo simplemente no se aplica.
+            $oferta = $request->input('precio_oferta');
+            if (is_numeric($oferta) && $request->input('modo_precio_venta') === Producto::MODO_PRECIO_MANUAL
+                && is_numeric($request->input('precio')) && (float) $oferta >= (float) $request->input('precio')) {
+                $v->errors()->add('precio_oferta', 'El precio con descuento tiene que ser menor que el precio de venta. Para sacar la oferta, dejalo vacío.');
+            }
+        });
+
+        return $validador->validate();
+    }
+
+    /**
+     * El ajuste propio del producto con cada medio de pago. Sólo si vino la sección
+     * (medios_pago_enviados): un pedido que no viene del formulario no los borra.
+     * "general" = sin ajuste propio (usa el del medio de pago).
+     */
+    private function guardarMediosDePago(Producto $producto, Request $request): void
+    {
+        if (!$request->boolean('medios_pago_enviados')) {
+            return;
+        }
+
+        $existentes = MedioDePago::pluck('id')->all();
+        foreach ((array) $request->input('medios_pago', []) as $medioId => $fila) {
+            $medioId = (int) $medioId;
+            if (!in_array($medioId, $existentes, true) || !is_array($fila)) {
+                continue;
+            }
+            if (($fila['ajuste'] ?? 'general') === 'general') {
+                $producto->mediosDePago()->detach($medioId);
+                continue;
+            }
+            $ajuste = AjusteDePago::de($fila['ajuste'], $fila['modo'] ?? null, $fila['valor'] ?? 0);
+            $producto->mediosDePago()->syncWithoutDetaching([$medioId => [
+                'ajuste' => $ajuste->ajuste,
+                'modo'   => $ajuste->modo,
+                'valor'  => $ajuste->valor,
+            ]]);
+        }
     }
 
     private function mensajesDePrecio()
     {
         return [
+            'precio_oferta.numeric'       => 'El precio con descuento tiene que ser un número.',
+            'precio_oferta.gt'            => 'El precio con descuento tiene que ser mayor que cero. Para sacar la oferta, dejalo vacío.',
             'modo_precio_venta.required'  => 'Elegí si el precio de venta es fijo o se calcula por margen.',
             'modo_precio_venta.in'        => 'Elegí si el precio de venta es fijo o se calcula por margen.',
             'precio.required_if'          => 'Cargá el precio de venta, o pasá a "Por margen" para que lo calcule el sistema.',
@@ -587,7 +668,7 @@ class ProductoController extends Controller
                 'variante_id' => null,
                 'descripcion' => $p->descripcion,
                 'codigo'      => $p->id_proveedor,
-                'precio'      => $p->precio,
+                'precio'      => $p->precioCobrado(),
                 'stock'       => $p->por_encargue ? null : $p->stock,
                 'moneda_id'   => $p->moneda_id,
                 'simbolo'     => $p->moneda ? $p->moneda->simbolo : '$',

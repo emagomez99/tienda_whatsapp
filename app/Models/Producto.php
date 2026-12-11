@@ -50,6 +50,7 @@ class Producto extends Model
         'meta_title',
         'meta_description',
         'precio',
+        'precio_oferta',
         'moneda_id',
         'precio_compra',
         'moneda_compra_id',
@@ -63,6 +64,7 @@ class Producto extends Model
 
     protected $casts = [
         'precio' => 'decimal:2',
+        'precio_oferta' => 'decimal:2',
         'precio_compra' => 'decimal:2',
         'margen_ganancia' => 'decimal:2',
         'disponible' => 'boolean',
@@ -95,6 +97,135 @@ class Producto extends Model
     // El costo de eso es que el valor derivado hay que mantenerlo al día: lo hacen
     // ajustarPrecioSegunModo() al guardar un producto y recalcularPreciosEnMargen()
     // al cambiar una cotización.
+
+    // ─── Precio con descuento (oferta) ───────────────────────────────────────
+    //
+    // `precio_oferta` es opcional y NO reemplaza a `precio`: `precio` sigue siendo el
+    // de lista (el que calcula el margen). La oferta vale sólo si es mayor que cero y
+    // menor que el precio; si no (por ejemplo, el margen bajó el precio por debajo de
+    // la oferta), se cobra el precio y no se tacha nada. Lo que cobra y muestra la
+    // tienda sale de precioCobrado() o, en SQL, de sqlPrecioCobrado().
+
+    public function tieneOferta(): bool
+    {
+        return $this->precio_oferta !== null
+            && (float) $this->precio_oferta > 0
+            && (float) $this->precio_oferta < (float) $this->precio;
+    }
+
+    /** Lo que se cobra: la oferta si vale, si no el precio. */
+    public function precioCobrado(): float
+    {
+        return $this->tieneOferta() ? (float) $this->precio_oferta : (float) $this->precio;
+    }
+
+    /** El precio tachado: el de lista cuando hay oferta; null si no hay. */
+    public function precioAnterior(): ?float
+    {
+        return $this->tieneOferta() ? (float) $this->precio : null;
+    }
+
+    /** "-20%": cuánto se ahorra con la oferta, redondeado; null sin oferta. */
+    public function porcentajeDeOferta(): ?int
+    {
+        if (!$this->tieneOferta()) {
+            return null;
+        }
+        $porcentaje = (int) round((1 - (float) $this->precio_oferta / (float) $this->precio) * 100);
+
+        return $porcentaje > 0 ? $porcentaje : null;
+    }
+
+    /** precioCobrado() en SQL, para ordenar y filtrar por precio en la tienda. */
+    public static function sqlPrecioCobrado(string $tabla = 'productos'): string
+    {
+        return "(CASE WHEN {$tabla}.precio_oferta > 0 AND {$tabla}.precio_oferta < {$tabla}.precio"
+             . " THEN {$tabla}.precio_oferta ELSE {$tabla}.precio END)";
+    }
+
+    /** "$1.200,00" tachado, con el símbolo de la moneda; null sin oferta. */
+    public function precioAnteriorConMoneda(): ?string
+    {
+        $anterior = $this->precioAnterior();
+
+        return $anterior === null ? null : $this->formatearPrecio($anterior);
+    }
+
+    public function formatearPrecio($monto): string
+    {
+        $simbolo = $this->moneda ? $this->moneda->simbolo : '$';
+
+        return $simbolo . number_format((float) $monto, 2, ',', '.');
+    }
+
+    /**
+     * Si la tarjeta y la ficha muestran el precio tachado: hay oferta y lo que se
+     * muestra es el precio del producto (no un "Desde" de variantes con precios
+     * propios distintos).
+     */
+    public function muestraOferta(): bool
+    {
+        return $this->tieneOferta() && $this->rangoDePrecios() === null;
+    }
+
+    /**
+     * Cuánto sale con cada medio de pago que acepta la tienda, para la ficha: "$9.000
+     * con Efectivo (10% de descuento)", y también los que no lo cambian ("$10.000 con
+     * Tarjeta de crédito"): el cliente ve todo lo que puede usar, no sólo lo que tiene
+     * descuento. Con un monto fijo por compra no hay precio por producto: va sólo el texto.
+     *
+     * @param iterable<MedioDePago> $medios los activos, en orden
+     * @return array<int, array{medio: MedioDePago, texto: string, precio: ?string, descuento: bool, cambia: bool}>
+     *         cambia: si ese medio tiene descuento o recargo para este producto
+     */
+    public function preciosSegunMedioDePago($medios): array
+    {
+        $medios = collect($medios);
+        if ($medios->isEmpty()) {
+            return [];
+        }
+
+        $propios = [];
+        foreach (DB::table('producto_medio_pago')->where('producto_id', $this->id)->whereIn('medio_pago_id', $medios->pluck('id'))->get() as $fila) {
+            $propios[(int) $fila->medio_pago_id] = \App\Support\AjusteDePago::de($fila->ajuste, $fila->modo, $fila->valor);
+        }
+
+        $simbolo = $this->moneda ? $this->moneda->simbolo : '$';
+        $precio = $this->precioCobrado();
+        $lista = [];
+        foreach ($medios as $medio) {
+            $propio = $propios[(int) $medio->id] ?? null;
+            $ajuste = $propio ?: $medio->ajusteGeneral();
+            if ($ajuste->esNinguno()) {
+                $lista[] = [
+                    'medio'     => $medio,
+                    'texto'     => '',
+                    'precio'    => $precio > 0 ? $this->formatearPrecio($precio) : null,
+                    'descuento' => false,
+                    'cambia'    => false,
+                ];
+                continue;
+            }
+            $porCompra = $propio === null && $ajuste->esMonto();
+            $lista[] = [
+                'medio'     => $medio,
+                'texto'     => $porCompra ? $medio->textoDelAjuste() : $ajuste->texto($simbolo) . ($ajuste->esMonto() ? ' por unidad' : ''),
+                'precio'    => ($porCompra || $precio <= 0) ? null : $this->formatearPrecio($ajuste->aplicarA($precio)),
+                'descuento' => $ajuste->esDescuento(),
+                'cambia'    => true,
+            ];
+        }
+
+        return $lista;
+    }
+
+    /** Ajuste propio de este producto con cada medio de pago (manda sobre el general). */
+    public function mediosDePago()
+    {
+        return $this->belongsToMany(MedioDePago::class, 'producto_medio_pago', 'producto_id', 'medio_pago_id')
+            ->withPivot(['ajuste', 'modo', 'valor'])
+            ->withTimestamps();
+    }
 
     /** Precio fijo: el valor lo carga el usuario y no se deriva de nada. */
     const MODO_PRECIO_MANUAL = 'manual';
@@ -430,7 +561,7 @@ class Producto extends Model
             ->where('v.activa', true)
             ->whereIn('v.producto_id', $ids)
             ->groupBy('v.producto_id')
-            ->selectRaw('v.producto_id, count(*) AS activas, min(COALESCE(v.precio, p.precio)) AS minimo, max(COALESCE(v.precio, p.precio)) AS maximo')
+            ->selectRaw('v.producto_id, count(*) AS activas, min(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . ')) AS minimo, max(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . ')) AS maximo')
             ->get()
             ->keyBy('producto_id');
 
@@ -547,8 +678,8 @@ class Producto extends Model
      */
     public function getPrecioConMonedaAttribute()
     {
-        $simbolo = $this->moneda ? $this->moneda->simbolo : '$';
-        return $simbolo . number_format((float) $this->precio, 2, ',', '.');
+        // Lo que se cobra: con oferta, la oferta (el de lista va tachado al lado).
+        return $this->formatearPrecio($this->precioCobrado());
     }
 
     public function estaDisponible()

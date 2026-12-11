@@ -56,7 +56,13 @@ final class LineaDeCarrito
 
     public function precio()
     {
-        return $this->variante ? $this->variante->precioFinal() : $this->producto->precio;
+        return (float) ($this->variante ? $this->variante->precioFinal() : $this->producto->precioCobrado());
+    }
+
+    /** El precio de lista tachado, si se cobra con oferta; null si no. */
+    public function precioAnterior(): ?float
+    {
+        return $this->variante ? $this->variante->precioAnterior() : $this->producto->precioAnterior();
     }
 
     public function subtotal()

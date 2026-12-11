@@ -8,12 +8,13 @@ class PedidoProducto extends Model
 {
     protected $fillable = [
         'pedido_id', 'producto_id', 'descripcion',
-        'precio_unitario', 'cantidad', 'subtotal', 'moneda_id', 'variante_id',
+        'precio_unitario', 'cantidad', 'subtotal', 'moneda_id', 'variante_id', 'ajuste_unitario',
     ];
 
     protected $casts = [
         'precio_unitario' => 'decimal:2',
         'subtotal'        => 'decimal:2',
+        'ajuste_unitario' => 'decimal:2',
         'cantidad'        => 'integer',
     ];
 

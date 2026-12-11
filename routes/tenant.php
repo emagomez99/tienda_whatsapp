@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\CategoriaController;
 use App\Http\Controllers\Admin\EtiquetaController;
 use App\Http\Controllers\Admin\EtiquetaValorController;
+use App\Http\Controllers\Admin\MedioDePagoController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\MonedaController;
 use App\Http\Controllers\Admin\PedidoController;
@@ -130,6 +131,12 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         Route::post('/etiqueta-valores/{valor}/fusionar', [EtiquetaValorController::class, 'fusionar'])->name('etiqueta-valores.fusionar');
         Route::delete('/etiqueta-valores/{valor}', [EtiquetaValorController::class, 'destroy'])->name('etiqueta-valores.destroy');
         Route::resource('monedas', MonedaController::class)->except(['show']);
+
+        Route::get('/medios-de-pago', [MedioDePagoController::class, 'index'])->name('medios-pago.index');
+        Route::put('/medios-de-pago', [MedioDePagoController::class, 'update'])->name('medios-pago.update');
+        Route::post('/medios-de-pago', [MedioDePagoController::class, 'store'])->name('medios-pago.store');
+        Route::patch('/medios-de-pago/{medio}/mover', [MedioDePagoController::class, 'mover'])->name('medios-pago.mover');
+        Route::delete('/medios-de-pago/{medio}', [MedioDePagoController::class, 'destroy'])->name('medios-pago.destroy');
 
         Route::get('/configuraciones', [ConfiguracionController::class, 'index'])->name('configuraciones.index');
         Route::put('/configuraciones', [ConfiguracionController::class, 'update'])->name('configuraciones.update');

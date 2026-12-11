@@ -8,9 +8,15 @@ class PedidoTotal extends Model
 {
     protected $table = 'pedido_totales';
 
-    protected $fillable = ['pedido_id', 'moneda_id', 'total'];
+    protected $fillable = ['pedido_id', 'moneda_id', 'total', 'ajuste'];
 
-    protected $casts = ['total' => 'decimal:2'];
+    protected $casts = ['total' => 'decimal:2', 'ajuste' => 'decimal:2'];
+
+    /** Antes del descuento o recargo por el medio de pago. */
+    public function subtotal(): float
+    {
+        return round((float) $this->total - (float) $this->ajuste, 2);
+    }
 
     public function pedido()
     {

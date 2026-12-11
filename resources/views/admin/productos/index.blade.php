@@ -114,7 +114,7 @@
                                         </div>
                                     @endif
                                     <div class="d-md-none small mt-1">
-                                        <span class="fw-semibold text-nowrap">{{ $producto->precio_con_moneda }}</span>
+                                        <span class="fw-semibold text-nowrap">{{ $producto->precio_con_moneda }}</span>@if($producto->tieneOferta()) <del class="small text-muted text-nowrap" title="Precio sin la oferta">{{ $producto->precioAnteriorConMoneda() }}</del>@endif
                                         <span class="text-muted text-nowrap"> · Stock {{ $producto->stock }}</span>
                                         @if(!$producto->disponible)
                                             <span class="badge rounded-pill text-bg-secondary">No disponible</span>
@@ -123,7 +123,7 @@
                                 </td>
                                 <td class="d-none d-md-table-cell">{{ $producto->id_proveedor ?? '-' }}</td>
                                 <td class="d-none d-md-table-cell">{{ $producto->proveedor->nombre ?? '-' }}</td>
-                                <td class="d-none d-md-table-cell">{{ $producto->precio_con_moneda }}</td>
+                                <td class="d-none d-md-table-cell">{{ $producto->precio_con_moneda }}@if($producto->tieneOferta())<div><del class="small text-muted" title="Precio sin la oferta">{{ $producto->precioAnteriorConMoneda() }}</del> <span class="badge text-bg-success fw-normal">Oferta</span></div>@endif</td>
                                 <td class="d-none d-md-table-cell">
                                     {{ $producto->stock }}
                                     @if($producto->variantes_count)
