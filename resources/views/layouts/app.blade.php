@@ -5,12 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php
+        // @section('title', $valor) ya escapa el valor, y acá abajo se vuelve a escapar
+        // al imprimirlo: "Johnson & Johnson" llegaba como "Johnson &amp;amp; Johnson" a
+        // la pestaña y a la vista previa de WhatsApp. Se decodifica una vez y se escapa
+        // una sola vez al imprimir.
+        $seccion = function ($nombre) use ($__env) {
+            return html_entity_decode(trim($__env->yieldContent($nombre)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        };
         $seo = App\Services\SeoService::metaTags([
-            'title'       => trim($__env->yieldContent('title')),
-            'description' => trim($__env->yieldContent('meta_description')),
-            'image'       => trim($__env->yieldContent('meta_image')),
-            'type'        => trim($__env->yieldContent('meta_type')),
-            'canonical'   => trim($__env->yieldContent('meta_canonical')),
+            'title'       => $seccion('title'),
+            'description' => $seccion('meta_description'),
+            'image'       => $seccion('meta_image'),
+            'type'        => $seccion('meta_type'),
+            'canonical'   => $seccion('meta_canonical'),
         ]);
     @endphp
     <title>{{ $seo->title }}</title>
@@ -312,6 +319,7 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @include('partials.toast-js')
     <script>
         // Inicializar toasts de flash al cargar
         document.addEventListener('DOMContentLoaded', function () {
@@ -320,24 +328,7 @@
             });
         });
 
-        // Función global para mostrar toasts desde JS
-        function showToast(message, type) {
-            type = type || 'success';
-            var icons = { success: 'bi-check-circle', danger: 'bi-x-circle', warning: 'bi-exclamation-triangle', info: 'bi-info-circle' };
-            var icon = icons[type] || 'bi-info-circle';
-            var id = 'toast-' + Date.now();
-            var el = document.createElement('div');
-            el.id = id;
-            el.className = 'toast align-items-center text-bg-' + type + ' border-0';
-            el.setAttribute('role', 'alert');
-            el.setAttribute('data-bs-autohide', 'true');
-            el.setAttribute('data-bs-delay', '4000');
-            el.innerHTML = '<div class="d-flex"><div class="toast-body"><i class="bi ' + icon + ' me-1"></i> ' + message + '</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>';
-            document.getElementById('toast-container').appendChild(el);
-            var toast = new bootstrap.Toast(el);
-            toast.show();
-            el.addEventListener('hidden.bs.toast', function () { el.remove(); });
-        }
+        // showToast(mensaje, tipo) está en partials/toast-js (lo comparte el panel).
 
         // Actualizar badge del carrito (mobile y desktop)
         function updateCartBadge(cantidad) {

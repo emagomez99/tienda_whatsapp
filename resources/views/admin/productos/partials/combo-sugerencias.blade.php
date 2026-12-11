@@ -127,7 +127,9 @@
             if (escrito !== '' && !existe && !input.hasAttribute('data-combo-sin-nuevo')) {
                 var nuevo = document.createElement('div');
                 nuevo.className = 'combo-item combo-nuevo';
-                nuevo.innerHTML = '<i class="bi bi-plus-circle"></i> Crear «' + escrito.replace(/</g, '&lt;') + '»';
+                // Lo escrito va como texto: "R&B" se ve "R&B" y nada de lo tipeado es HTML.
+                nuevo.innerHTML = '<i class="bi bi-plus-circle"></i> ';
+                nuevo.appendChild(document.createTextNode('Crear «' + escrito + '»'));
                 nuevo.addEventListener('mousedown', function (e) { e.preventDefault(); elegir(escrito); });
                 lista.appendChild(nuevo);
                 opciones.push({ el: nuevo, valor: escrito });

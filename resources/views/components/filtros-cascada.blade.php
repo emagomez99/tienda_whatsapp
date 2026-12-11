@@ -99,6 +99,13 @@
             let debounceTimer = null;
 
             // Obtener término de búsqueda
+            // Texto que va dentro de un HTML armado a mano (innerHTML).
+            function escaparHtml(texto) {
+                const nodo = document.createElement('span');
+                nodo.textContent = texto;
+                return nodo.innerHTML;
+            }
+
             function obtenerBusqueda() {
                 return inputBuscar ? inputBuscar.value.trim() : '';
             }
@@ -187,8 +194,9 @@
                 cargandoProductos = true;
 
                 // Mostrar loading
+                // Lo que escribió el visitante va escapado: se arma como HTML.
                 const mensajeCarga = busqueda
-                    ? `Buscando "<strong>${busqueda}</strong>" en productos filtrados...`
+                    ? `Buscando "<strong>${escaparHtml(busqueda)}</strong>" en productos filtrados...`
                     : 'Buscando productos...';
 
                 productosContainer.innerHTML = `
@@ -333,15 +341,18 @@
                 // "Todos" aparece si está permitido (independiente del modo).
                 // En Individual sin Todos → disabled para que no sea seleccionable.
                 // En Compuesto sin Todos → no disabled (el select mismo puede estar disabled).
-                let opcionVacia;
+                // Con nodos y textContent: el nombre de la característica lo escribe alguien
+                // del equipo de la tienda y no tiene que poder meter HTML acá.
+                const opcionVacia = document.createElement('option');
+                opcionVacia.value = '';
                 if (mostrarTodosEsta) {
-                    opcionVacia = '<option value="">Todos</option>';
-                } else if (!filtrosRequeridos) {
-                    opcionVacia = `<option value="" disabled>Seleccionar ${nombre}...</option>`;
+                    opcionVacia.textContent = 'Todos';
                 } else {
-                    opcionVacia = `<option value="">Seleccionar ${nombre}...</option>`;
+                    opcionVacia.textContent = 'Seleccionar ' + nombre + '...';
+                    opcionVacia.disabled = !filtrosRequeridos;
                 }
-                selectElement.innerHTML = opcionVacia;
+                selectElement.innerHTML = '';
+                selectElement.appendChild(opcionVacia);
                 valores.forEach(valor => {
                     const option = document.createElement('option');
                     option.value = valor;
