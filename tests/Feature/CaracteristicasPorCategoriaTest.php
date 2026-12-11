@@ -113,7 +113,7 @@ class CaracteristicasPorCategoriaTest extends TestCase
 
         $this->actingAs($admin)->get($this->urlTenant('admin/categorias/' . $this->ids['remeras'] . '/edit'))
             ->assertOk()
-            ->assertSee('Datos que se piden al cargar un producto');
+            ->assertSee('Lo que se pide al cargar un producto de esta categoría');
 
         $this->actingAs($admin)->put($this->urlTenant('admin/categorias/' . $this->ids['celulares']), [
             'nombre' => 'Celulares', 'visible' => 1,
@@ -140,40 +140,31 @@ class CaracteristicasPorCategoriaTest extends TestCase
     }
 
     /** @test */
-    public function todos_los_productos_se_configura_desde_categorias()
+    public function lo_que_piden_todos_los_productos_se_ve_y_se_cambia_en_caracteristicas()
     {
         $admin = $this->enTenant(function () {
             return User::create(['name' => 'Admin', 'email' => 'todos@' . self::TENANT_DOMAIN, 'password' => bcrypt('x'), 'is_admin' => true, 'activo' => true]);
         });
 
-        // La fila de arriba del árbol dice qué se pide a todos (Marca es global en este test).
+        // Categorías es sólo el árbol: ya no tiene la tarjeta "Todos los productos".
         $this->actingAs($admin)->get($this->urlTenant('admin/categorias'))
             ->assertOk()
-            ->assertSee('Todos los productos')
-            ->assertSee('Pide: Marca');
-        $this->actingAs($admin)->get($this->urlTenant('admin/categorias/todos'))
+            ->assertDontSee('Todos los productos');
+
+        // Cada característica dice dónde se pide (Marca es global en este test; Memoria la pide Celulares).
+        $this->actingAs($admin)->get($this->urlTenant('admin/etiquetas'))
             ->assertOk()
-            ->assertSee('Datos que se piden al cargar un producto');
+            ->assertSee('Se pide en todos los productos')
+            ->assertSee('La pide: Celulares');
 
-        // Marca pasa a obligatoria, se suma una nueva (Origen) y Talle (no global) queda como estaba.
-        $this->actingAs($admin)->put($this->urlTenant('admin/categorias/todos'), ['caracteristicas' => [
-            ['etiqueta_id' => $this->ids['marca'], 'obligatoria' => 1],
-            ['nueva' => 'Origen', 'obligatoria' => 0],
-        ]])->assertRedirect()->assertSessionHasNoErrors();
-
+        // Se cambia en la característica: Marca pasa a obligatoria para todos.
+        $this->actingAs($admin)->put($this->urlTenant('admin/etiquetas/' . $this->ids['marca']), [
+            'nombre' => 'Marca', 'visible_usuarios' => 1, 'global' => 1, 'obligatoria_global' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->enTenant(function () {
             $this->assertTrue(Etiqueta::find($this->ids['marca'])->obligatoria_global);
-            $origen = Etiqueta::where('nombre', 'Origen')->firstOrFail();
-            $this->assertTrue($origen->global);
-            $this->assertFalse($origen->obligatoria_global);
-            $this->assertFalse(Etiqueta::find($this->ids['talle'])->global);
         });
-
-        // Sin filas: ya no se pide nada a todos.
-        $this->actingAs($admin)->put($this->urlTenant('admin/categorias/todos'), [])->assertSessionHasNoErrors();
-        $this->enTenant(function () {
-            $this->assertSame(0, Etiqueta::where('global', true)->count());
-            $this->assertFalse(Etiqueta::find($this->ids['marca'])->obligatoria_global);
-        });
+        $this->actingAs($admin)->get($this->urlTenant('admin/etiquetas'))
+            ->assertSee('Se pide en todos los productos (obligatoria)');
     }
 }

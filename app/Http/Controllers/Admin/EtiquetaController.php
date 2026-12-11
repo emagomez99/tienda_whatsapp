@@ -71,7 +71,16 @@ class EtiquetaController extends Controller
                 ->get();
         }
 
-        return view('admin.etiquetas.index', compact('etiquetas', 'valoresPorEtiqueta', 'buscar'));
+        // Dónde se pide cada una (las que no piden todos): los nombres de sus categorías.
+        $categoriasQuePiden = DB::table('categoria_caracteristica')
+            ->join('categorias', 'categorias.id', '=', 'categoria_caracteristica.categoria_id')
+            ->whereIn('categoria_caracteristica.etiqueta_id', $etiquetas->getCollection()->pluck('id'))
+            ->orderBy('categorias.nombre')
+            ->get(['categoria_caracteristica.etiqueta_id', 'categorias.nombre'])
+            ->groupBy('etiqueta_id')
+            ->map(function ($filas) { return $filas->pluck('nombre')->all(); });
+
+        return view('admin.etiquetas.index', compact('etiquetas', 'valoresPorEtiqueta', 'buscar', 'categoriasQuePiden'));
     }
 
     /** Todos los valores de una etiqueta, con búsqueda y paginados. */
@@ -117,6 +126,8 @@ class EtiquetaController extends Controller
             'obligatoria_global' => 'boolean',
         ]);
 
+        $this->exigirNombreLibre($validated['nombre']);
+
         Etiqueta::create($this->conInterruptores($validated, $request));
 
         return redirect()->route('admin.etiquetas.index')
@@ -143,6 +154,12 @@ class EtiquetaController extends Controller
             'obligatoria_global' => 'boolean',
         ]);
 
+        // Sólo si le cambian el nombre: una que ya estaba repetida de antes se tiene
+        // que poder seguir editando (ocultarla, pedirla en todos) sin renombrarla.
+        if (mb_strtolower(trim($validated['nombre']), 'UTF-8') !== mb_strtolower(trim((string) $etiqueta->nombre), 'UTF-8')) {
+            $this->exigirNombreLibre($validated['nombre'], $etiqueta->id);
+        }
+
         $datos = $this->conInterruptores($validated, $request);
 
         // Volver a "un solo valor" dejaría productos con dos: primero hay que elegir uno.
@@ -160,6 +177,20 @@ class EtiquetaController extends Controller
 
         return redirect()->route('admin.etiquetas.index')
             ->with('success', 'Característica actualizada correctamente');
+    }
+
+    /**
+     * "marca" es "Marca" y "Presentacion" es "Presentación": la regla unique de la
+     * base compara letra por letra y las dejaba pasar como dos distintas.
+     */
+    private function exigirNombreLibre(string $nombre, ?int $salvoId = null): void
+    {
+        $otra = Etiqueta::otraConElNombre($nombre, $salvoId);
+        if ($otra) {
+            throw ValidationException::withMessages([
+                'nombre' => "Ya hay una característica que se llama «{$otra->nombre}». Usá esa o elegí otro nombre.",
+            ]);
+        }
     }
 
     /** Los interruptores del formulario; obligatoria sólo tiene sentido si es global. */

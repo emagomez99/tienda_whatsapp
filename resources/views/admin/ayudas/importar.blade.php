@@ -8,7 +8,7 @@
 <h6 class="ayuda-titulo">Paso a paso</h6>
 <div class="ayuda-item">
     <span class="ayuda-icono">1</span>
-    <div><strong>Bajá la plantilla.</strong><br>Elegí la categoría, por ejemplo «Gaseosas»: la planilla trae una columna por cada dato que pide (Sabor, Contenido…). Los que tienen * son obligatorios.</div>
+    <div><strong>Bajá la plantilla.</strong><br>Elegí la categoría, por ejemplo «Gaseosas»: la planilla trae una columna por cada característica que pide (Sabor, Contenido…). Las que tienen * son obligatorias.</div>
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono">2</span>

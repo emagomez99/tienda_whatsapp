@@ -13,7 +13,7 @@
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono">3</span>
-    <div><strong>Completá sus datos.</strong><br>Al elegir «Gaseosas» aparecen los datos que pide: Marca, Sabor, Contenido. Los que tienen <span class="text-danger">*</span> son obligatorios. Mientras escribís, te sugiere lo que ya usaste, así no queda «Arcor» en uno y «Arcorr» en otro.</div>
+    <div><strong>Completá sus características.</strong><br>Al elegir «Gaseosas» aparecen las que pide: Marca, Sabor, Contenido. Las que tienen <span class="text-danger">*</span> son obligatorias. Mientras escribís, te sugiere lo que ya usaste, así no queda «Arcor» en uno y «Arcorr» en otro.</div>
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono">4</span>
@@ -22,7 +22,7 @@
 
 <div class="ayuda-ejemplo">
     <div class="fw-semibold mb-1">¿Características u «Otros datos»?</div>
-    <strong>Características:</strong> datos que tienen todas las gaseosas y sirven para buscar. Sabor: Cola, Contenido: 1,5 litros.<br>
+    <strong>Características:</strong> lo que tienen todas las gaseosas y sirve para buscar. Sabor: Cola, Contenido: 1,5 litros.<br>
     <strong>Otros datos:</strong> algo especial de este producto. Envase: Retornable, Edición: Navidad.
 </div>
 

@@ -30,7 +30,7 @@
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono">2</span>
-    <div><strong>Decí qué hay que anotar de cada producto.</strong><br>De una gaseosa hay que saber el sabor y cuánto trae (1,5 litros). Entrá a «Gaseosas» y agregalos en <em>Datos que se piden al cargar un producto</em>. Si los marcás <span class="badge text-bg-danger">Obligatoria</span>, nadie puede guardar una gaseosa sin ese dato.</div>
+    <div><strong>Decí qué características tienen sus productos.</strong><br>De una gaseosa hay que saber el sabor y cuánto trae (1,5 litros). Entrá a «Gaseosas» y agregalas en <em>Características</em>. Si marcás una <span class="badge text-bg-danger">Obligatoria</span>, nadie puede guardar una gaseosa sin completarla.</div>
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono">3</span>
@@ -39,7 +39,17 @@
 
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-globe"></i></span>
-    <div><strong>¿Un dato que tienen todos?</strong><br>La marca la tiene una gaseosa, unos fideos y un detergente. En vez de pedirla en cada estante, pedila una vez en <em>Todos los productos</em>, arriba de todo.</div>
+    <div><strong>¿Una característica que tienen todos?</strong><br>La marca la tiene una gaseosa, unos fideos y un detergente. En vez de pedirla en cada estante, pedila una sola vez: tocá <em>Características</em>, después el lápiz <i class="bi bi-pencil"></i> de «Marca», y prendé <em>Pedirla en todos los productos</em>.</div>
+</div>
+
+<h6 class="ayuda-titulo">Corregir algo mal escrito</h6>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-ui-checks"></i></span>
+    <div><strong>Tocá <em>Características</em>, arriba en Categorías.</strong><br>Ahí están todas (Marca, Sabor…) con lo que se escribió en cada una. Si alguien puso «Arcorr», corregilo y se arregla en todos los productos de una vez. Si ya existía «Arcor», te pregunta si querés juntarlos.</div>
+</div>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-eye"></i></span>
+    <div><strong>¿Una característica que es sólo para vos?</strong><br>En esa misma pantalla, el ojito la oculta en la tienda: la seguís viendo vos, tus clientes no.</div>
 </div>
 
 <h6 class="ayuda-titulo">Ordenar</h6>

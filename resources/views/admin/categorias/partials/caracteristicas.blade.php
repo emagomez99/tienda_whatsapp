@@ -1,14 +1,14 @@
 {{--
-    "Datos que se piden al cargar un producto" en el formulario de categoría (maqueta B del plan).
+    "Características" en el formulario de categoría (maqueta B del plan). En lo que
+    lee el dueño de la tienda se dice siempre "características", nunca "datos": dos
+    palabras para lo mismo confundían.
 
     Una sola lista con todo lo que se va a pedir al cargar un producto en esta
     categoría. Cada fila dice de dónde sale: las que vienen de una categoría de
     arriba o de "todos los productos" se ven bloqueadas, con un enlace a donde se
-    cambian; las de esta categoría se marcan opcional u obligatoria, se ordenan y
-    se quitan. Se agregan eligiendo una existente o escribiendo una nueva.
-
-    Opcionales: $explicacionCaracteristicas (el texto de arriba) y $ordenable (false
-    oculta las flechas, para "Todos los productos", que no guarda orden).
+    cambian (la categoría de arriba, o la característica si la piden todos); las de
+    esta categoría se marcan opcional u obligatoria, se ordenan y se quitan. Se
+    agregan eligiendo una existente o escribiendo una nueva.
 
     Recibe $todasLasCaracteristicas, $caracteristicasPropias, $heredablesPorMadre
     (madre → [{id, nombre, obligatoria, origen}]) y $caracteristicasGlobales.
@@ -26,16 +26,16 @@
 
 <div class="card mb-3" id="card-caracteristicas">
     <div class="card-header">
-        <i class="bi bi-ui-checks"></i> Datos que se piden al cargar un producto
-        <small class="text-muted d-block">{{ $explicacionCaracteristicas ?? 'Cuando cargues un producto en esta categoría, el formulario te va a pedir estos datos. Las obligatorias hay que completarlas para poder guardar.' }}</small>
+        <i class="bi bi-ui-checks"></i> Características
+        <small class="text-muted d-block">Lo que se pide al cargar un producto de esta categoría. Sin las obligatorias no se puede guardar.</small>
     </div>
     <div class="card-body">
         <ul class="list-group mb-2" id="caracteristicas-propias"></ul>
-        <div class="text-muted small mb-2" id="caracteristicas-vacio">Todavía no se pide ningún dato. Agregá uno abajo (ej: Sabor, Contenido).</div>
+        <div class="text-muted small mb-2" id="caracteristicas-vacio">Todavía no pide ninguna. Agregá una abajo (ej.: Sabor, Contenido).</div>
 
         <div class="input-group" style="max-width: 420px;">
             <input type="text" class="form-control" id="caracteristica-nueva" list="caracteristicas-existentes"
-                   placeholder="Agregar un dato…" title="Elegí uno de la lista o escribí uno nuevo" maxlength="255" autocomplete="off"
+                   placeholder="Agregar una característica…" title="Elegí una de la lista o escribí una nueva" maxlength="255" autocomplete="off"
                    aria-label="Característica a agregar">
             <button type="button" class="btn btn-outline-primary" id="caracteristica-agregar"><i class="bi bi-plus-lg"></i> Agregar</button>
         </div>
@@ -54,8 +54,8 @@
 <style>
     #caracteristicas-propias .list-group-item { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
     #caracteristicas-propias .nombre { flex: 1 1 8rem; font-weight: 500; }
-    #caracteristicas-propias .heredada { background: #f8f9fa; }
-    #caracteristicas-propias .heredada .nombre { color: #495057; }
+    #caracteristicas-propias .heredada { background: var(--panel-superficie-suave); }
+    #caracteristicas-propias .heredada .nombre { color: var(--panel-texto-suave); }
 </style>
 @endpush
 
@@ -66,11 +66,12 @@
     var POR_MADRE = @json((object) $heredablesPorMadre);
     var GLOBALES  = @json($caracteristicasGlobales);
     var propias   = @json(array_values($propiasIniciales));
-    var ORDENABLE = @json($ordenable ?? true);   // "Todos los productos" no guarda orden
 
     var madre     = document.getElementById('parent_id');
     var lista     = document.getElementById('caracteristicas-propias');
     var URL_EDITAR = @json(route('admin.categorias.edit', ['categoria' => '__ID__']));
+    var URL_CARACTERISTICA = @json(auth()->user()->puede('etiquetas.editar') ? route('admin.etiquetas.edit', ['etiqueta' => '__ID__']) : null);
+    var URL_VALORES = @json(auth()->user()->puede('etiquetas.ver') ? route('admin.etiquetas.show', ['etiqueta' => '__ID__']) : null);
     var campos    = document.getElementById('caracteristicas-campos');
     var entrada   = document.getElementById('caracteristica-nueva');
     var aviso     = document.getElementById('caracteristica-aviso');
@@ -111,12 +112,44 @@
             enlace.title = 'Se cambia en «' + c.origen + '»';
             nota.appendChild(enlace);
         } else {
-            nota.appendChild(document.createTextNode('Se pide en todos los productos (se cambia en Características)'));
+            // Que se pida a todos es algo de la característica: se cambia en ella.
+            var deTodos = 'Se pide en todos los productos';
+            if (URL_CARACTERISTICA && c.id) {
+                var cambiar = document.createElement('a');
+                cambiar.href = URL_CARACTERISTICA.replace('__ID__', c.id);
+                cambiar.target = '_blank';
+                cambiar.rel = 'noopener';
+                cambiar.textContent = deTodos;
+                cambiar.title = 'Se cambia en la característica «' + c.nombre + '» (se abre en otra pestaña)';
+                nota.appendChild(cambiar);
+            } else {
+                nota.appendChild(document.createTextNode(deTodos));
+            }
         }
         nombre.appendChild(nota);
         item.appendChild(nombre);
         item.appendChild(etiquetaDeEstado(c.obligatoria));
+        var valores = enlaceAValores(c.id, c.nombre);
+        if (valores) item.appendChild(valores);
         return item;
+    }
+
+    /**
+     * De cada característica se llega a sus valores (corregir uno mal escrito, juntar, ocultar):
+     * Características no tiene opción propia en el menú. En otra pestaña, para no
+     * perder lo que se está cambiando en la categoría. Null si no hay a dónde ir.
+     */
+    function enlaceAValores(etiquetaId, nombreDelDato) {   // nombreDelDato: «Marca»
+        if (!URL_VALORES || !etiquetaId) return null;
+        var enlace = document.createElement('a');
+        enlace.className = 'btn btn-sm btn-light';
+        enlace.href = URL_VALORES.replace('__ID__', etiquetaId);
+        enlace.target = '_blank';
+        enlace.rel = 'noopener';
+        enlace.title = 'Ver y corregir los valores de «' + nombreDelDato + '» (se abre en otra pestaña)';
+        enlace.setAttribute('aria-label', 'Ver y corregir los valores de ' + nombreDelDato);
+        enlace.innerHTML = '<i class="bi bi-list-ul"></i>';
+        return enlace;
     }
 
     function el(tag, clase) {
@@ -182,7 +215,7 @@
             });
             item.appendChild(grupo);
 
-            (ORDENABLE ? [['arriba', 'bi-arrow-up', i > 0], ['abajo', 'bi-arrow-down', i < propias.length - 1]] : []).forEach(function (b) {
+            [['arriba', 'bi-arrow-up', i > 0], ['abajo', 'bi-arrow-down', i < propias.length - 1]].forEach(function (b) {
                 var boton = document.createElement('button');
                 boton.type = 'button';
                 boton.className = 'btn btn-sm btn-light';
@@ -196,6 +229,9 @@
                 });
                 item.appendChild(boton);
             });
+
+            var valores = enlaceAValores(c.etiqueta_id, c.nombre);
+            if (valores) item.appendChild(valores);
 
             var quitar = document.createElement('button');
             quitar.type = 'button';

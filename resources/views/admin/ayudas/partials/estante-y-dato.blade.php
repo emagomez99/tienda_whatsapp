@@ -9,7 +9,7 @@
     La usan las ayudas de Categorías y de Características.
 --}}
 <figure class="estante-y-dato" role="img"
-        aria-label="Animación: la categoría es el estante donde va el producto (una Coca-Cola entra al estante Gaseosas); la característica es un dato del producto (Marca Coca-Cola, Sabor Cola, 1,5 litros); con los datos el cliente elige (al tocar Marca Coca-Cola quedan sólo las Coca-Cola).">
+        aria-label="Animación: la categoría es el estante donde va el producto (una Coca-Cola entra al estante Gaseosas); la característica es un dato del producto (Marca Coca-Cola, Sabor Cola, 1,5 litros); con las características el cliente elige (al tocar Marca Coca-Cola quedan sólo las Coca-Cola).">
     <div class="ed-escenario" aria-hidden="true">
         <div class="ed-gondola">
             <div class="ed-cartel"><i class="bi bi-bookshelf"></i> Gaseosas</div>
@@ -31,7 +31,7 @@
     <figcaption class="ed-pasos">
         <div class="ed-paso ed-paso-1"><span class="ed-numero">1</span> <strong>La categoría es el estante:</strong> dónde va el producto.</div>
         <div class="ed-paso ed-paso-2"><span class="ed-numero">2</span> <strong>La característica es un dato:</strong> cómo es el producto.</div>
-        <div class="ed-paso ed-paso-3"><span class="ed-numero">3</span> <strong>Con los datos, el cliente elige</strong> dentro del estante.</div>
+        <div class="ed-paso ed-paso-3"><span class="ed-numero">3</span> <strong>Con las características, el cliente elige</strong> dentro del estante.</div>
     </figcaption>
 </figure>
 

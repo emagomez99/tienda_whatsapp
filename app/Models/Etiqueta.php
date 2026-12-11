@@ -75,6 +75,24 @@ class Etiqueta extends Model
             ->orderBy('id')->first();
     }
 
+    /**
+     * Otra característica que se llama igual (sin importar mayúsculas, espacios ni
+     * tildes), o null. Para no dejar crear "marca" si ya está "Marca": en el producto
+     * y en el Excel se buscan por nombre, y dos iguales son dos columnas que nadie distingue.
+     */
+    public static function otraConElNombre(string $nombre, ?int $salvoId = null): ?self
+    {
+        $limpio = EtiquetaValor::limpiar($nombre);
+
+        return static::where(function ($q) use ($limpio) {
+                $q->whereRaw('lower(trim(nombre)) = ?', [mb_strtolower($limpio, 'UTF-8')])
+                  ->orWhereRaw(BusquedaDeTexto::columnaPlana('trim(nombre)') . ' = ?', [BusquedaDeTexto::aplanar($limpio)]);
+            })
+            ->when($salvoId, function ($q) use ($salvoId) { $q->where('id', '!=', $salvoId); })
+            ->orderBy('id')
+            ->first();
+    }
+
     /** Cuántos productos tienen más de un valor cargado en esta característica. */
     public function productosConVariosValores(): int
     {

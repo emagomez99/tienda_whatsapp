@@ -11,7 +11,7 @@ use App\Models\User;
  * Es una lista de datos y no una cadena de @if en el layout: así se ve de un vistazo
  * qué hay, en qué grupo y con qué permiso, y el layout sólo la dibuja (ver
  * docs/plan-diseno-panel.md). Cada opción: [texto, ícono, ruta, rutas que la marcan
- * activa, permiso].
+ * activa (una o varias), permiso, y opcional: permiso con el que la opción sobra].
  */
 class MenuDelPanel
 {
@@ -24,9 +24,12 @@ class MenuDelPanel
         ],
         'Catálogo' => [
             ['Productos', 'bi-box-seam', 'admin.productos.index', 'admin.productos.*', 'productos.ver'],
-            // Categorías y Características van juntas: cada estante dice qué datos pide.
-            ['Categorías', 'bi-diagram-3', 'admin.categorias.index', 'admin.categorias.*', 'categorias.ver'],
-            ['Características', 'bi-ui-checks', 'admin.etiquetas.index', 'admin.etiquetas.*', 'etiquetas.ver'],
+            // Una sola opción para las dos: cada estante dice qué datos pide, y a
+            // Características (corregir valores, ocultar) se entra desde Categorías.
+            // Por eso Categorías también queda marcada estando en Características.
+            ['Categorías', 'bi-diagram-3', 'admin.categorias.index', ['admin.categorias.*', 'admin.etiquetas.*'], 'categorias.ver'],
+            // Sólo para quien no puede entrar a Categorías: sin esto no tendría cómo llegar.
+            ['Características', 'bi-ui-checks', 'admin.etiquetas.index', 'admin.etiquetas.*', 'etiquetas.ver', 'categorias.ver'],
             ['Proveedores', 'bi-truck', 'admin.proveedores.index', 'admin.proveedores.*', 'proveedores.ver'],
         ],
         'Tienda' => [
@@ -53,14 +56,15 @@ class MenuDelPanel
         foreach (self::GRUPOS as $titulo => $opciones) {
             foreach ($opciones as $opcion) {
                 [$texto, $icono, $ruta, $patron, $permiso] = $opcion;
-                if (!$usuario->puede($permiso)) {
+                $sobraSiPuede = $opcion[5] ?? null;
+                if (!$usuario->puede($permiso) || ($sobraSiPuede !== null && $usuario->puede($sobraSiPuede))) {
                     continue;
                 }
                 $grupos[(string) $titulo][] = [
                     'texto'  => $texto,
                     'icono'  => $icono,
                     'url'    => route($ruta),
-                    'activa' => request()->routeIs($patron),
+                    'activa' => request()->routeIs(...(array) $patron),
                 ];
             }
         }

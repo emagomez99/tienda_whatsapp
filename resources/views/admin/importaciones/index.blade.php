@@ -29,7 +29,7 @@
                     <span class="ayuda-icono">1</span>
                     <h5 class="mb-0">Bajá la plantilla</h5>
                 </div>
-                <p class="text-muted small">Elegí la categoría de los productos que vas a cargar: la planilla trae una columna por cada dato que pide (los obligatorios con *) y una hoja que explica cómo completarla.</p>
+                <p class="text-muted small">Elegí la categoría de los productos que vas a cargar: la planilla trae una columna por cada característica que pide (las obligatorias con *) y una hoja que explica cómo completarla.</p>
                 <form action="{{ route('admin.importaciones.plantilla') }}" method="GET" class="d-flex flex-wrap gap-2">
                     <select name="categoria" class="form-select" style="max-width: 320px;" aria-label="Categoría de la plantilla">
                         <option value="">Todas las categorías</option>

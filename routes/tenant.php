@@ -108,9 +108,10 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         // Sin "show": ningún controlador del panel lo tiene y nadie enlaza a esas
         // direcciones; escritas a mano daban error 500 en vez de "no encontrado".
         Route::resource('productos', ProductoController::class)->except(['show']);
+        // "Todos los productos" ya no es una pantalla: se configura en cada característica.
+        // La dirección vieja (favoritos, enlaces) lleva a Características en vez de dar error.
         // Antes del resource: si no, categorias/{categoria} se queda con "todos".
-        Route::get('/categorias/todos', [CategoriaController::class, 'editarTodos'])->name('categorias.todos');
-        Route::put('/categorias/todos', [CategoriaController::class, 'actualizarTodos'])->name('categorias.todos.update');
+        Route::redirect('/categorias/todos', '/admin/etiquetas')->name('categorias.todos');
         Route::post('/categorias/reordenar', [CategoriaController::class, 'reordenar'])->name('categorias.reordenar');
         Route::post('/categorias/rapida', [CategoriaController::class, 'crearRapida'])->name('categorias.rapida');
         Route::get('/categorias/{categoria}/productos-para-destacar', [CategoriaController::class, 'productosParaDestacar'])->name('categorias.productos-para-destacar');

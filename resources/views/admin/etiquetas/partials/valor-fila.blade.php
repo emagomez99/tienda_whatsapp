@@ -13,7 +13,7 @@
             @csrf
             @method('PATCH')
             <button type="submit" class="btn btn-sm btn-link p-0 {{ $valor->visible ? 'text-success' : 'text-muted' }}"
-                    title="{{ $valor->visible ? 'Se muestra en la tienda. Click para ocultarlo.' : 'Oculto en la tienda. Click para mostrarlo.' }}">
+                    title="{{ $valor->visible ? 'Se muestra en la tienda. Tocá para ocultarlo.' : 'Oculto en la tienda. Tocá para mostrarlo.' }}">
                 <i class="bi {{ $valor->visible ? 'bi-eye' : 'bi-eye-slash' }}"></i>
             </button>
         </form>
@@ -35,13 +35,13 @@
             @method('PUT')
             <div class="input-group input-group-sm">
                 <input type="text" name="valor" class="form-control" value="{{ $valor->valor }}" maxlength="255" required>
-                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i></button>
-                <button type="button" class="btn btn-outline-secondary" data-valor-cancelar><i class="bi bi-x-lg"></i></button>
+                <button type="submit" class="btn btn-primary" title="Guardar" aria-label="Guardar"><i class="bi bi-check-lg"></i></button>
+                <button type="button" class="btn btn-outline-secondary" data-valor-cancelar title="Cancelar" aria-label="Cancelar"><i class="bi bi-x-lg"></i></button>
             </div>
         </form>
 
         <div class="valor-acciones d-flex gap-1">
-            <button type="button" class="btn btn-sm btn-outline-primary" data-valor-editar title="Renombrar">
+            <button type="button" class="btn btn-sm btn-outline-primary" data-valor-editar title="Corregir cómo está escrito">
                 <i class="bi bi-pencil"></i>
             </button>
             @if($valor->asignaciones_count === 0)

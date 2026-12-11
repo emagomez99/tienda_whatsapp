@@ -49,6 +49,16 @@ otra pantalla, dentro de cada característica. Cambio:
   "lo pide Gaseosas"), para que nadie se pregunte por qué aparece.
 - En el menú lateral, Categorías y Características van juntas, bajo "Catálogo".
 
+**Revisado el 2026-11-12 (con el dueño): una sola opción en el menú y menos cosas en Categorías.**
+- En el menú lateral queda sólo **Categorías**. A Características se entra con el botón
+  "Características" de arriba del árbol (y vuelve con "Volver"); desde cada dato de una categoría
+  se llega a sus valores. En la Ayuda general el tema es uno solo, Categorías.
+- Se quitó la fila **"Todos los productos"** y su pantalla (`categorias/todos`): era una tercera
+  cosa a entender en la pantalla principal. Que un dato lo pidan todos es algo de la
+  característica: se prende en ella ("Pedirla en todos los productos") y la lista de
+  Características dice dónde se pide cada una ("Se pide en todos los productos" / "La piden:
+  Gaseosas, Aguas").
+
 ## 2. Front: sistema de diseño preparado para un tema (tipo Material)
 
 **Diagnóstico del panel actual ("tosco"):**

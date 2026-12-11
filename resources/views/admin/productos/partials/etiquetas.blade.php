@@ -29,14 +29,14 @@
     <div class="card-body">
         <div id="etiquetas-sin-categoria" class="text-center text-muted py-4">
             <i class="bi bi-arrow-up-circle fs-4 d-block mb-1"></i>
-            Elegí una <strong>categoría</strong> para que te pidamos los datos que importan.
+            Elegí una <strong>categoría</strong> y te pedimos sus características.
         </div>
 
         <div id="etiquetas-sin-configurar" class="text-center text-muted py-4 d-none">
             <i class="bi bi-ui-checks fs-4 d-block mb-1"></i>
-            Sus categorías todavía no piden ningún dato.
+            Sus categorías todavía no piden ninguna característica.
             @if(auth()->user()->puede('categorias.gestionar'))
-                <br><small>Se definen en <a href="{{ route('admin.categorias.index') }}" target="_blank">Categorías</a>, en "Datos que se piden al cargar un producto".</small>
+                <br><small>Se agregan en <a href="{{ route('admin.categorias.index') }}" target="_blank">Categorías</a>, al editar cada una.</small>
             @endif
         </div>
 
@@ -45,7 +45,8 @@
         <small class="text-muted d-none" id="etiquetas-leyenda"><span class="text-danger">*</span> obligatoria: sin completarla no se puede guardar.</small>
 
         @error('etiquetas')
-            <div class="text-danger small mt-2"><i class="bi bi-exclamation-circle"></i> {{ $message }}</div>
+            {{-- Sólo dice qué obligatoria faltaba: se va sola cuando ya están todas completas. --}}
+            <div class="text-danger small mt-2" id="etiquetas-error-servidor"><i class="bi bi-exclamation-circle"></i> {{ $message }}</div>
         @enderror
     </div>
 </div>
@@ -199,12 +200,44 @@
      * Una fila: nombre de la etiqueta, campo de valor con sugerencias y el aviso de
      * abajo. Las que ya no pide ninguna de sus categorías se pueden quitar.
      */
-    /** "Lo pide Gaseosas", "Lo piden Gaseosas y Ofertas" o "Todos los productos". */
+    /**
+     * Una obligatoria vacía al guardar: se marca en rojo con su nombre y se lleva a
+     * la primera que falta (el navegador manda un "invalid" por cada una).
+     */
+    var yaSeLlevoALaPrimera = false;
+    function avisarQueFalta(input, estado, nombre) {
+        input.classList.add('is-invalid');
+        estado.className = 'etiqueta-estado small mt-1 text-danger';
+        estado.innerHTML = '';
+        estado.appendChild(el('i', 'bi bi-exclamation-circle me-1'));
+        estado.appendChild(document.createTextNode('Completá «' + nombre + '»: es obligatoria para guardar.'));
+
+        if (!yaSeLlevoALaPrimera) {
+            yaSeLlevoALaPrimera = true;
+            input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            input.focus({ preventScroll: true });
+            setTimeout(function () { yaSeLlevoALaPrimera = false; }, 0);
+        }
+    }
+
+    /** El aviso del servidor ("Falta una característica obligatoria…") se va cuando ya no falta ninguna. */
+    function revisarErrorDelServidor() {
+        var aviso = document.getElementById('etiquetas-error-servidor');
+        if (!aviso) return;
+        var falta = Array.prototype.some.call(contenedor.querySelectorAll('.etiqueta-valor'), function (campo) {
+            return campo.required && campo.value.trim() === '';
+        });
+        aviso.classList.toggle('d-none', !falta);
+    }
+    contenedor.addEventListener('input', revisarErrorDelServidor);
+    contenedor.addEventListener('change', revisarErrorDelServidor);
+
+    /** "La pide Gaseosas", "La piden Gaseosas y Ofertas" o "Se pide en todos los productos". */
     function quienLoPide(origenes) {
         if (origenes.indexOf(null) !== -1) return 'Se pide en todos los productos';
         var nombres = origenes.filter(Boolean);
         if (!nombres.length) return '';
-        return (nombres.length === 1 ? 'Lo pide ' : 'Lo piden ') + nombres.join(' y ');
+        return (nombres.length === 1 ? 'La pide ' : 'La piden ') + nombres.join(' y ');
     }
 
     function fila(etiqueta, tipo, origen) {
@@ -226,7 +259,7 @@
             ojo.title = 'No se muestra en la tienda';
             label.appendChild(ojo);
         }
-        // Debajo del nombre, quién lo pide: así nadie se pregunta por qué aparece.
+        // Debajo del nombre, quién la pide: así nadie se pregunta por qué aparece.
         if (origen) {
             label.appendChild(el('small', 'd-block text-muted fw-normal etiqueta-origen-dato', origen));
         }
@@ -248,6 +281,12 @@
         input.autocomplete = 'off';
         input.required = tipo === 'obligatoria';
         input.setAttribute('data-combo', URL_VALORES.replace('__ID__', id));
+        // Si falta, el aviso es propio y dice cuál (el globo del navegador sólo decía "Completá este campo").
+        input.addEventListener('invalid', function (e) {
+            e.preventDefault();
+            avisarQueFalta(input, estado, etiqueta.nombre);
+        });
+        input.addEventListener('input', function () { input.classList.remove('is-invalid'); });
 
         if (etiqueta.varios) {
             // Varios valores: fichitas arriba y el campo para sumar otro.
@@ -265,8 +304,8 @@
 
         var estado = el('div', 'etiqueta-estado small mt-1');
         if (tipo === 'no-aplica') {
-            estado.classList.add('text-warning');
-            estado.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Ninguna de sus categorías pide este dato: podés quitarlo o dejarlo.';
+            estado.classList.add('text-warning-emphasis');
+            estado.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Ninguna de sus categorías pide esta característica: podés quitarla o dejarla.';
         }
         col.appendChild(estado);
         row.appendChild(col);

@@ -2,7 +2,7 @@
     Formulario de característica (tabla etiquetas), compartido por alta y edición.
 
     Qué productos la piden ya no se define acá (antes era por proveedor): la piden
-    las categorías ("Datos que se piden al cargar un producto") o, si es global, todos los productos.
+    las categorías (su tarjeta "Características") o, si es global, todos los productos.
     En edición se listan las categorías que la piden, para ir a cambiarlo.
 
     Recibe $etiqueta (nueva o existente) y, en edición, $categoriasQueLaPiden
@@ -22,7 +22,7 @@
                            id="nombre" name="nombre" value="{{ old('nombre', $etiqueta->nombre) }}"
                            placeholder="Ej: Marca, Sabor, Contenido" required maxlength="255">
                     @error('nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    <div class="form-text">El dato que se carga en cada producto. El valor (Arcor, Frutilla, 500 g…) se escribe en el producto.</div>
+                    <div class="form-text">Es la pregunta; la respuesta se escribe en cada producto. Ej.: Marca → Arcor, Sabor → Frutilla.</div>
                 </div>
 
                 <input type="hidden" name="visible_usuarios" value="0">
@@ -30,7 +30,7 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="visible_usuarios" name="visible_usuarios" value="1"
                            {{ old('visible_usuarios', $etiqueta->exists ? $etiqueta->visible_usuarios : true) ? 'checked' : '' }}>
                     <label class="form-check-label" for="visible_usuarios">Mostrarla en la tienda</label>
-                    <div class="form-text">Apagada, sirve sólo para uso interno: el cliente no la ve en el producto ni en los filtros.</div>
+                    <div class="form-text">Apagada, la ves sólo vos: tus clientes no la ven en el producto ni en los filtros.</div>
                 </div>
 
                 <input type="hidden" name="varios_valores" value="0">
@@ -38,8 +38,9 @@
                     <input class="form-check-input @error('varios_valores') is-invalid @enderror" type="checkbox" role="switch" id="varios_valores" name="varios_valores" value="1"
                            {{-- Si no se pudo apagar, sigue prendido: es como quedó guardado. --}}
                            {{ ($errors->has('varios_valores') ? $etiqueta->varios_valores : old('varios_valores', $etiqueta->varios_valores)) ? 'checked' : '' }}>
-                    <label class="form-check-label" for="varios_valores">Un producto puede tener varios</label>
-                    <div class="form-text">Por ejemplo, «Apto para: Niños y Adultos». La Marca, en cambio, es una sola. (Para talles y colores con su propio stock no hace falta: se cargan en el producto, en Variantes.)</div>
+                    <label class="form-check-label" for="varios_valores">Un producto puede tener más de un valor</label>
+                    <div class="form-text">Prendelo si un mismo producto puede llevar dos o más. Ej.: un pack de gaseosas con Sabor «Cola» y «Lima». Apagado, lleva uno solo, como la Marca.</div>
+                    <div class="form-text"><i class="bi bi-grid-3x3-gap"></i> ¿Talles o colores, cada uno con su stock? Eso no va acá: se carga en el producto, en <em>Variantes</em>.</div>
                 </div>
 
                 <input type="hidden" name="global" value="0">
@@ -47,13 +48,13 @@
                     <input class="form-check-input" type="checkbox" role="switch" id="global" name="global" value="1"
                            {{ old('global', $etiqueta->global) ? 'checked' : '' }}>
                     <label class="form-check-label" for="global">Pedirla en todos los productos</label>
-                    <div class="form-text">Para datos que tiene cualquier producto, como Marca. Si no, la piden sólo las categorías que la elijan.</div>
+                    <div class="form-text">Prendelo si la tiene cualquier producto, como la Marca. Apagado, la piden sólo las categorías donde la agregues.</div>
                 </div>
-                {{-- El mismo control que en "Datos que se piden" de la categoría, para
+                {{-- El mismo control que en "Características" de la categoría, para
                      que obligatoria/opcional se elija igual en los dos lugares. --}}
                 @php $obligatoriaGlobal = (bool) old('obligatoria_global', $etiqueta->obligatoria_global); @endphp
                 <div class="ms-5 mt-2" id="global-obligatoria">
-                    <div class="small text-muted mb-1">En todos los productos, este dato es:</div>
+                    <div class="small text-muted mb-1">En todos los productos es:</div>
                     <div class="btn-group btn-group-sm" role="group" aria-label="Opcional u obligatoria">
                         <input type="radio" class="btn-check" name="obligatoria_global" id="obligatoria_global_0" value="0" {{ $obligatoriaGlobal ? '' : 'checked' }}>
                         <label class="btn btn-outline-secondary" for="obligatoria_global_0">Opcional</label>
@@ -80,7 +81,7 @@
                 @if($categoriasQueLaPiden->isEmpty())
                     @unless($etiqueta->global)
                         <div class="card-body text-muted small">
-                            Ninguna. Se agrega al editar una categoría, en "Datos que se piden al cargar un producto".
+                            Ninguna todavía. Para que una categoría la pida, editá esa categoría y agregala en «Características».
                         </div>
                     @endunless
                 @else

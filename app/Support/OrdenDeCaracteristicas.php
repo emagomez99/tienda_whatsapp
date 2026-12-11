@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * y Marca solía ir última. Ahora es uno solo y lógico:
  *   1. las globales (Marca), por nombre;
  *   2. las que piden las categorías, recorriendo el árbol en su orden y, dentro
- *      de cada categoría, en el orden configurado ("Datos que se piden");
+ *      de cada categoría, en el orden configurado (su tarjeta "Características");
  *   3. el resto, por nombre (lo resuelve la consulta: no están en la lista).
  *
  * Decisión: un orden único para toda la tienda y no uno por producto. Ordenar por

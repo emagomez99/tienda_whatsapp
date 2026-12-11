@@ -11,6 +11,13 @@
         <x-ayuda id="ayuda-categorias" titulo="Cómo funcionan las categorías">
             @include('admin.ayudas.categorias')
         </x-ayuda>
+        {{-- Características no tiene opción propia en el menú: se entra por acá. --}}
+        @if(auth()->user()->puede('etiquetas.ver'))
+            <a href="{{ route('admin.etiquetas.index') }}" class="btn btn-outline-secondary"
+               title="Marca, Sabor, Contenido… y lo que se escribió en cada una: corregí algo mal escrito, juntá repetidos u ocultalas en la tienda">
+                <i class="bi bi-ui-checks"></i> Características
+            </a>
+        @endif
         @if($puedeEditar)
             <a href="{{ route('admin.categorias.create') }}" class="btn btn-primary">
                 <i class="bi bi-plus-circle"></i> Crear categoría
@@ -29,29 +36,6 @@
         @endif
     </div>
 @endif
-
-{{-- Lo que se pide en todos los productos, sea cual sea su estante: se configura acá,
-     junto con lo que pide cada categoría (ver CategoriaController::editarTodos). --}}
-<div class="card mb-3" id="todos-los-productos">
-    <div class="card-body d-flex flex-wrap align-items-center gap-3 py-3">
-        <span class="ayuda-icono flex-shrink-0"><i class="bi bi-globe"></i></span>
-        <div class="flex-grow-1" style="min-width: 220px;">
-            <strong>Todos los productos</strong>
-            <div class="small text-muted">
-                @if($globales->isEmpty())
-                    No se pide nada a todos los productos. Por ejemplo, podés pedir la marca.
-                @else
-                    Pide: {{ $globales->map(function ($e) { return $e->nombre . ($e->obligatoria_global ? ' (obligatoria)' : ''); })->implode(', ') }}
-                @endif
-            </div>
-        </div>
-        @if($puedeEditar)
-            <a href="{{ route('admin.categorias.todos') }}" class="btn btn-sm btn-outline-secondary">
-                <i class="bi bi-pencil"></i> Editar
-            </a>
-        @endif
-    </div>
-</div>
 
 @if($categorias->count() > 0)
     <div class="card">

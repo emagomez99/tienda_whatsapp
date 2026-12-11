@@ -16,10 +16,15 @@
             <i class="bi bi-plus-circle"></i> Crear característica
         </a>
         @endif
+        @if(auth()->user()->puede('categorias.ver'))
+        <a href="{{ route('admin.categorias.index') }}" class="btn btn-outline-secondary" title="Volver a Categorías">
+            <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Volver</span>
+        </a>
+        @endif
     </div>
 </div>
 
-<p class="text-muted mb-4">Los datos que se cargan en cada producto: Marca, Sabor, Contenido… Qué datos pide cada producto se elige en su <a href="{{ route('admin.categorias.index') }}">categoría</a>.</p>
+<p class="text-muted mb-4">Marca, Sabor, Contenido… y lo que se escribió en cada una. Acá corregís algo mal escrito, juntás repetidos o las ocultás en la tienda. Cuáles lleva cada producto se elige en su <a href="{{ route('admin.categorias.index') }}">categoría</a>.</p>
 
 @include('admin.etiquetas.partials.fusion-propuesta')
 
@@ -27,7 +32,7 @@
            :campos="[
                ['nombre' => 'global', 'titulo' => 'Se pide en', 'todos' => 'Todas', 'opciones' => ['1' => 'Todos los productos', '0' => 'Algunas categorías']],
                ['nombre' => 'visible', 'titulo' => 'En la tienda', 'todos' => 'Todas', 'opciones' => ['1' => 'Se muestra', '0' => 'Oculta']],
-               ['nombre' => 'varios', 'titulo' => 'Un producto puede tener varios', 'ficha' => 'Varios valores', 'todos' => 'Todas', 'opciones' => ['1' => 'Sí', '0' => 'No']],
+               ['nombre' => 'varios', 'titulo' => 'Un producto puede tener más de un valor', 'ficha' => 'Varios valores', 'todos' => 'Todas', 'opciones' => ['1' => 'Sí', '0' => 'No']],
            ]" />
 
 @if($etiquetas->isEmpty())
@@ -39,12 +44,15 @@
                 @php
                     $valores = $valoresPorEtiqueta[$etiqueta->id];
                     $abierta = $buscar !== '';
+                    // Dónde se pide: en todos los productos, o en qué categorías (hasta 3 a la vista).
+                    $categorias = $categoriasQuePiden[$etiqueta->id] ?? [];
+                    $seVeEn = implode(', ', array_slice($categorias, 0, 3)) . (count($categorias) > 3 ? ' y ' . (count($categorias) - 3) . ' más' : '');
                 @endphp
                 <li class="list-group-item p-0">
                     <div class="d-flex align-items-center gap-2 px-3 py-2">
                         <button type="button" class="btn btn-sm btn-link text-secondary p-0 etiqueta-toggle {{ $abierta ? '' : 'collapsed' }}"
                                 data-bs-toggle="collapse" data-bs-target="#valores-{{ $etiqueta->id }}"
-                                aria-expanded="{{ $abierta ? 'true' : 'false' }}" title="Ver valores">
+                                aria-expanded="{{ $abierta ? 'true' : 'false' }}" title="Ver lo que se escribió en los productos">
                             <i class="bi bi-chevron-right"></i>
                         </button>
 
@@ -53,18 +61,23 @@
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" class="btn btn-sm btn-link p-0 {{ $etiqueta->visible_usuarios ? 'text-success' : 'text-muted' }}"
-                                        title="{{ $etiqueta->visible_usuarios ? 'Se muestra en la tienda. Click para ocultarla.' : 'Oculta en la tienda. Click para mostrarla.' }}">
+                                        title="{{ $etiqueta->visible_usuarios ? 'Se muestra en la tienda. Tocá para ocultarla.' : 'Oculta en la tienda. Tocá para mostrarla.' }}">
                                     <i class="bi {{ $etiqueta->visible_usuarios ? 'bi-eye' : 'bi-eye-slash' }}"></i>
                                 </button>
                             </form>
                         @endif
 
-                        <div class="flex-grow-1" role="button" data-bs-toggle="collapse" data-bs-target="#valores-{{ $etiqueta->id }}">
+                        <div class="flex-grow-1 texto-largo" role="button" data-bs-toggle="collapse" data-bs-target="#valores-{{ $etiqueta->id }}">
                             <strong class="{{ $etiqueta->visible_usuarios ? '' : 'text-muted' }}">{{ $etiqueta->nombre }}</strong>
                             <span class="text-muted small ms-2">
                                 {{ $etiqueta->valores_count }} {{ $etiqueta->valores_count === 1 ? 'valor' : 'valores' }}
                                 · {{ $etiqueta->productos_count }} {{ $etiqueta->productos_count === 1 ? 'producto' : 'productos' }}
                             </span>
+                            @if($etiqueta->global)
+                                <div class="small text-muted"><i class="bi bi-globe"></i> Se pide en todos los productos{{ $etiqueta->obligatoria_global ? ' (obligatoria)' : '' }}</div>
+                            @elseif($seVeEn !== '')
+                                <div class="small text-muted"><i class="bi bi-bookshelf"></i> La {{ count($categorias) === 1 ? 'pide' : 'piden' }}: {{ $seVeEn }}</div>
+                            @endif
                         </div>
 
                         <div class="btn-group">
@@ -79,7 +92,8 @@
                                   data-confirmar-detalle="{{ $etiqueta->valores_count === 0
                                       ? 'No tiene valores: ningún producto la usa.'
                                       : 'Se ' . ($etiqueta->valores_count === 1 ? 'borra también su único valor' : 'borran también sus ' . $etiqueta->valores_count . ' valores')
-                                        . ($etiqueta->productos_count === 0 ? ', que ningún producto usa.' : ' y se quita de ' . $etiqueta->productos_count . ($etiqueta->productos_count === 1 ? ' producto.' : ' productos.')) }}"
+                                        . ($etiqueta->productos_count === 0 ? ', que ningún producto usa.' : ' y se quita de ' . $etiqueta->productos_count . ($etiqueta->productos_count === 1 ? ' producto.' : ' productos.'))
+                                      . (count($categorias) ? ' Además, ' . (count($categorias) === 1 ? 'la categoría ' : 'las categorías ') . $seVeEn . ' ya no la ' . (count($categorias) === 1 ? 'va' : 'van') . ' a pedir.' : '') }}"
                                   data-confirmar-boton="Sí, eliminar">
                                 @csrf
                                 @method('DELETE')
@@ -117,8 +131,8 @@
 @endif
 
 <p class="text-muted small mt-3">
-    <i class="bi bi-eye"></i> indica qué ve el cliente en la tienda. Si ocultás un valor, el cliente no lo ve en ningún lado,
-    pero tus productos lo siguen teniendo: un menú armado con ese valor sigue mostrando esos productos.
+    El ojito <i class="bi bi-eye"></i> dice si tus clientes lo ven en la tienda. Ocultar no borra nada: tus productos lo siguen
+    teniendo, y un menú armado con ese valor sigue mostrando esos productos.
 </p>
 @endsection
 

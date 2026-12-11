@@ -121,7 +121,7 @@ class EtiquetaValorAdminTest extends TestCase
             ->assertStatus(200)
             ->assertSee('La piden todos los productos')
             ->assertSee('(obligatoria)', false)
-            ->assertDontSee('Ninguna. Se agrega')
+            ->assertDontSee('Ninguna todavía')
             ->assertSee('id="obligatoria_global_1" value="1" checked', false);
     }
 
@@ -131,26 +131,31 @@ class EtiquetaValorAdminTest extends TestCase
         $this->comoAdmin()
             ->get($this->urlTenant('admin/etiquetas/' . $this->ids['marca'] . '/edit'))
             ->assertStatus(200)
-            ->assertSee('Ninguna. Se agrega')
+            ->assertSee('Ninguna todavía')
             ->assertDontSee('La piden todos los productos');
     }
 
     /**
-     * Características está en el primer nivel del menú (al lado de Categorías), no
-     * escondida en Configuración, y es la que se marca activa.
+     * Características no tiene opción propia en el menú: se entra desde Categorías
+     * (botón "Características"), que es la que queda marcada activa, y se vuelve a ella.
      *
      * @test
      */
-    public function caracteristicas_esta_en_el_primer_nivel_del_menu()
+    public function a_caracteristicas_se_entra_desde_categorias()
     {
         $html = $this->comoAdmin()
             ->get($this->urlTenant('admin/etiquetas'))
             ->assertStatus(200)
+            ->assertSee('Volver a Categorías')
             ->getContent();
 
-        // Opción propia del menú lateral, en el grupo Catálogo, marcada activa.
-        $this->assertMatchesRegularExpression('/class="panel-menu-item active"\s*aria-current="page"\s*>\s*<i class="bi bi-ui-checks"><\/i> Características/', $html);
-        $this->assertMatchesRegularExpression('/Catálogo<\/div>.*Categorías.*Características/s', $html);
+        $this->assertMatchesRegularExpression('/class="panel-menu-item active"\s*aria-current="page"\s*>\s*<i class="bi bi-diagram-3"><\/i> Categorías/', $html);
+        $this->assertDoesNotMatchRegularExpression('/class="panel-menu-item[^"]*"[^>]*>\s*<i class="bi bi-ui-checks"><\/i> Características/', $html);
+
+        $this->get($this->urlTenant('admin/categorias'))
+            ->assertStatus(200)
+            ->assertSee('<i class="bi bi-ui-checks"></i> Características', false)
+            ->assertSee($this->urlTenant('admin/etiquetas'), false);
     }
 
     /** @test */

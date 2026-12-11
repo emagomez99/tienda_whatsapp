@@ -48,10 +48,7 @@ class CategoriaController extends Controller
         // Las vacías no aparecen en el menú de la tienda: se avisa en su fila.
         $conProductos = Categoria::idsConProductos();
 
-        // Lo que se pide a todos los productos, en la fila de arriba del árbol.
-        $globales = Etiqueta::where('global', true)->orderBy('nombre')->get();
-
-        return view('admin.categorias.index', compact('categorias', 'productosPorCategoria', 'sinCategoria', 'conProductos', 'globales'));
+        return view('admin.categorias.index', compact('categorias', 'productosPorCategoria', 'sinCategoria', 'conProductos'));
     }
 
     public function create(Request $request)
@@ -172,43 +169,6 @@ class CategoriaController extends Controller
         $categoria->destacar(array_values(array_filter($pedidos, function ($id) use ($validos) {
             return in_array($id, $validos, true);
         })));
-    }
-
-    /**
-     * "Todos los productos": lo que se pide al cargar cualquier producto, tenga la
-     * categoría que tenga (las características globales). Se edita con el mismo
-     * editor que una categoría, para que todo lo que se pide se configure en
-     * Categorías. Ver docs/plan-diseno-panel.md, punto 1.
-     */
-    public function editarTodos()
-    {
-        $globales = Etiqueta::where('global', true)->orderBy('nombre')->get();
-
-        return view('admin.categorias.todos', [
-            'todasLasCaracteristicas' => Etiqueta::orderBy('nombre')->get(['id', 'nombre']),
-            'caracteristicasPropias'  => $globales->map(function (Etiqueta $e) {
-                return ['etiqueta_id' => $e->id, 'nombre' => $e->nombre, 'obligatoria' => (bool) $e->obligatoria_global];
-            })->values()->all(),
-            'heredablesPorMadre'      => [],
-            'caracteristicasGlobales' => [],
-        ]);
-    }
-
-    public function actualizarTodos(Request $request)
-    {
-        DB::transaction(function () use ($request) {
-            $lista = $this->caracteristicasDelFormulario($request);
-
-            // Las que dejaron de pedirse a todos vuelven a ser de las categorías que las elijan.
-            Etiqueta::where('global', true)->whereNotIn('id', array_keys($lista) ?: [0])
-                ->update(['global' => false, 'obligatoria_global' => false]);
-
-            foreach ($lista as $id => $obligatoria) {
-                Etiqueta::where('id', $id)->update(['global' => true, 'obligatoria_global' => $obligatoria]);
-            }
-        });
-
-        return redirect()->route('admin.categorias.index')->with('success', 'Se guardó lo que se pide en todos los productos.');
     }
 
     /**
@@ -357,7 +317,7 @@ class CategoriaController extends Controller
     }
 
     /**
-     * La lista de "Datos que se piden" tal como vino del formulario, en su orden:
+     * La lista de "Características" de la categoría tal como vino del formulario, en su orden:
      * etiqueta_id => obligatoria. El formulario manda siempre la lista completa (sin
      * filas = no se pide nada). Una escrita que no existe se crea; si ya hay una con
      * ese nombre ("talle" y "Talle"), se usa esa en vez de duplicarla.
