@@ -316,7 +316,7 @@
     }
     .tipo-opcion {
         display: flex; gap: .75rem; align-items: flex-start;
-        border: 1px solid #dee2e6; border-radius: .5rem; padding: .65rem .85rem; margin-bottom: .5rem; cursor: pointer;
+        border: 1px solid var(--panel-borde); border-radius: .5rem; padding: .65rem .85rem; margin-bottom: .5rem; cursor: pointer;
     }
     .tipo-opcion:has(input:checked) { border-color: var(--bs-primary); background: rgba(13,110,253,.04); }
     .tipo-opcion input { margin-top: .2rem; flex-shrink: 0; }

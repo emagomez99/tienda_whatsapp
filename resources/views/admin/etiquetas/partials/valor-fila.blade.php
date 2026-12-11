@@ -9,7 +9,7 @@
 --}}
 <div class="valor-fila d-flex align-items-center gap-2 py-1 px-2 rounded">
     @if($puedeEditar)
-        <form action="{{ route('admin.etiqueta-valores.visibilidad', $valor) }}" method="POST" class="m-0">
+        <form action="{{ route('admin.etiqueta-valores.visibilidad', $valor) }}" method="POST" class="m-0" data-mantener-lugar>
             @csrf
             @method('PATCH')
             <button type="submit" class="btn btn-sm btn-link p-0 {{ $valor->visible ? 'text-success' : 'text-muted' }}"

@@ -33,7 +33,7 @@
             <span>
                 Las cotizaciones se escriben contra ella, así que hasta configurarla no se pueden
                 convertir precios.
-                <a href="{{ route('admin.configuraciones.index') }}" class="fw-semibold">Ir a Ajustes</a>.
+                <a href="{{ route('admin.configuraciones.index') }}#pane-tienda" class="fw-semibold">Ir a Configuración › Datos de la tienda</a>.
             </span>
         </div>
     </div>
@@ -80,7 +80,7 @@
                                         <span class="badge bg-primary ms-1" title="Es la moneda en la que trabaja tu tienda">Tu moneda</span>
                                     @endif
                                     @if($moneda->es_default)
-                                        <span class="badge bg-info ms-1" title="Viene elegida al cargar un producto nuevo">Favorita</span>
+                                        <span class="badge text-bg-info ms-1" title="Viene elegida al cargar un producto nuevo">Favorita</span>
                                     @endif
                                     @if(!$moneda->activa)
                                         <span class="badge bg-secondary ms-1 d-md-none">Inactiva</span>

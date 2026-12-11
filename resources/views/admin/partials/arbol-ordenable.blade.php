@@ -22,30 +22,30 @@
 <style>
     .arbol-lista { list-style: none; margin: 0; padding: 0; }
     /* Sangría con una guía punteada que muestra de quién cuelga cada submenú. */
-    .arbol-lista .arbol-lista { margin-left: 1.9rem; border-left: 1px dashed #dee2e6; }
+    .arbol-lista .arbol-lista { margin-left: 1.9rem; border-left: 1px dashed var(--panel-borde); }
 
     .arbol-fila {
         display: flex; align-items: center; gap: .5rem;
-        padding: .55rem .75rem; background: #fff; border-bottom: 1px solid #f1f3f5;
+        padding: .55rem .75rem; background: var(--panel-superficie); border-bottom: 1px solid var(--panel-borde);
     }
-    .arbol-fila:hover { background: #f8f9fa; }
+    .arbol-fila:hover { background: var(--panel-superficie-suave); }
 
-    .arbol-arrastrar { cursor: grab; color: #ced4da; padding: 0 .1rem; touch-action: none; }
-    .arbol-fila:hover .arbol-arrastrar { color: #6c757d; }
-    .arbol-plegar { border: 0; background: none; padding: 0; width: 1.1rem; color: #6c757d; line-height: 1; }
+    .arbol-arrastrar { cursor: grab; color: var(--panel-borde-fuerte); padding: 0 .1rem; touch-action: none; }
+    .arbol-fila:hover .arbol-arrastrar { color: var(--panel-texto-suave); }
+    .arbol-plegar { border: 0; background: none; padding: 0; width: 1.1rem; color: var(--panel-texto-suave); line-height: 1; }
     .arbol-plegar i { display: inline-block; transition: transform .15s; }
     .arbol-plegar-vacio { width: 1.1rem; flex-shrink: 0; }
 
     .arbol-texto { flex: 1 1 auto; min-width: 0; }
-    .arbol-nombre { font-weight: 600; color: #212529; text-decoration: none; }
+    .arbol-nombre { font-weight: 600; color: var(--panel-texto); text-decoration: none; }
     .arbol-nombre:hover { text-decoration: underline; }
-    .arbol-detalle { font-size: .8rem; color: #6c757d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .arbol-detalle { font-size: .8rem; color: var(--panel-texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .arbol-cuenta {
-        flex-shrink: 0; font-size: .75rem; color: #6c757d; white-space: nowrap;
-        background: #f1f3f5; border-radius: 1rem; padding: .15rem .6rem;
+        flex-shrink: 0; font-size: .75rem; color: var(--panel-texto-suave); white-space: nowrap;
+        background: var(--panel-borde); border-radius: 1rem; padding: .15rem .6rem;
     }
-    .arbol-cuenta.vacio { background: #fff3cd; color: #997404; }
+    .arbol-cuenta.vacio { background: var(--bs-warning-bg-subtle); color: var(--bs-warning-text-emphasis); }
 
     /* Las acciones se ven siempre (escondidas hasta pasar el mouse, un principiante
        no sabía que existían), pero tenues para no competir con el contenido: se
@@ -62,7 +62,7 @@
 
     /* Mientras se arrastra, las listas vacías se abren un poco para poder soltar
        adentro de un menú que todavía no tiene submenús. */
-    body.arrastrando-arbol .arbol-lista .arbol-lista:empty { min-height: .75rem; border-left-style: solid; border-left-color: #adb5bd; }
+    body.arrastrando-arbol .arbol-lista .arbol-lista:empty { min-height: .75rem; border-left-style: solid; border-left-color: var(--panel-texto-tenue); }
     /* Dónde va a caer lo que se arrastra: una línea azul, como en Tiendanube, con
        la sangría del nivel en el que va a quedar. La fila en sí se esconde: la que
        se ve moviéndose con el mouse es la copia que arrastra Sortable. */
@@ -77,14 +77,14 @@
         border-radius: 50%; background: var(--panel-superficie, #fff); border: 2px solid var(--panel-acento, #2563eb);
     }
     /* El menú dentro del que va a quedar lo que se arrastra. */
-    .arbol-nodo.destino-anidar > .arbol-fila { background: color-mix(in srgb, var(--admin-color) 18%, white); box-shadow: inset 3px 0 0 #6c757d; }
-    .arbol-nodo.destino-anidar > .arbol-fila .arbol-nombre::after { content: " · soltá para meterlo adentro"; font-weight: 400; font-size: .75rem; color: #6c757d; }
+    .arbol-nodo.destino-anidar > .arbol-fila { background: color-mix(in srgb, var(--admin-color) 18%, var(--panel-superficie)); box-shadow: inset 3px 0 0 var(--panel-texto-suave); }
+    .arbol-nodo.destino-anidar > .arbol-fila .arbol-nombre::after { content: " · soltá para meterlo adentro"; font-weight: 400; font-size: .75rem; color: var(--panel-texto-suave); }
     .arbol-fantasma > .arbol-lista { display: none; }
 
     /* El que se acaba de mover o al que se llegó desde la vista previa. */
     .arbol-nodo.recien-movido > .arbol-fila,
     .arbol-nodo:target > .arbol-fila { animation: recien-movido 1.6s ease-out; }
-    @keyframes recien-movido { from { background-color: #fff3cd; } to { background-color: transparent; } }
+    @keyframes recien-movido { from { background-color: var(--bs-warning-bg-subtle); } to { background-color: transparent; } }
 
     @media (max-width: 575.98px) {
         .arbol-lista .arbol-lista { margin-left: 1rem; }

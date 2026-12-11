@@ -5,8 +5,11 @@ namespace App\Support;
 use App\Models\User;
 
 /**
- * Las opciones del menú lateral del panel, agrupadas como las piensa el dueño de la
- * tienda: vender, armar el catálogo, ajustar la tienda y su equipo.
+ * Las opciones del menú lateral del panel, como en Tiendanube: un menú principal
+ * con lo del día a día (vender, armar el catálogo) y, aparte, "Configuración", que
+ * al tocarlo reemplaza al principal con todo lo que se ajusta una vez (cómo se ve
+ * la tienda, cómo se cobra, el equipo). Dentro de una pantalla de configuración el
+ * menú ya abre en esa vista.
  *
  * Es una lista de datos y no una cadena de @if en el layout: así se ve de un vistazo
  * qué hay, en qué grupo y con qué permiso, y el layout sólo la dibuja (ver
@@ -34,7 +37,24 @@ class MenuDelPanel
         ],
         'Tienda' => [
             ['Menú de la tienda', 'bi-menu-button-wide', 'admin.menus.index', 'admin.menus.*', 'menus.ver'],
-            ['Ajustes', 'bi-sliders', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver'],
+        ],
+    ];
+
+    /**
+     * El menú de Configuración. Las pestañas de Ajustes son opciones propias (como en
+     * Tiendanube cada una es una pantalla): llevan a Ajustes con su #pestaña, y la que
+     * está abierta se marca en el navegador (la dirección con # no llega al servidor).
+     */
+    private const CONFIGURACION = [
+        'Tu tienda' => [
+            ['Apariencia', 'bi-palette', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-apariencia'],
+            ['Datos de la tienda', 'bi-shop', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-tienda'],
+            ['Redes sociales', 'bi-share', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-redes'],
+            ['Google (SEO)', 'bi-search', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-seo'],
+            ['Pedidos y WhatsApp', 'bi-whatsapp', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-whatsapp'],
+            ['Avanzada', 'bi-star', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-avanzada', 'superadmin'],
+        ],
+        'Cobros' => [
             ['Medios de pago', 'bi-credit-card', 'admin.medios-pago.index', 'admin.medios-pago.*', 'medios_pago.ver'],
             ['Monedas', 'bi-currency-exchange', 'admin.monedas.index', 'admin.monedas.*', 'monedas.ver'],
         ],
@@ -45,27 +65,57 @@ class MenuDelPanel
     ];
 
     /**
-     * Los grupos con las opciones que el usuario puede ver; los grupos vacíos no
-     * aparecen.
+     * El menú principal: los grupos con las opciones que el usuario puede ver; los
+     * grupos vacíos no aparecen.
      *
-     * @return array<string, array<int, array{texto: string, icono: string, url: string, activa: bool}>>
+     * @return array<string, array<int, array{texto: string, icono: string, url: string, activa: bool, ancla: ?string}>>
      *         clave '' = sin título (Inicio)
      */
     public static function para(User $usuario): array
     {
+        return self::armar(self::GRUPOS, $usuario);
+    }
+
+    /** El menú de Configuración, con lo que el usuario puede ver (vacío: no hay botón). */
+    public static function configuracion(User $usuario): array
+    {
+        return self::armar(self::CONFIGURACION, $usuario);
+    }
+
+    /** Si la pantalla actual es de configuración: el menú abre directamente en esa vista. */
+    public static function estaEnConfiguracion(): bool
+    {
+        foreach (self::CONFIGURACION as $opciones) {
+            foreach ($opciones as $opcion) {
+                if (request()->routeIs(...(array) $opcion[3])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static function armar(array $definicion, User $usuario): array
+    {
         $grupos = [];
-        foreach (self::GRUPOS as $titulo => $opciones) {
+        foreach ($definicion as $titulo => $opciones) {
             foreach ($opciones as $opcion) {
                 [$texto, $icono, $ruta, $patron, $permiso] = $opcion;
                 $sobraSiPuede = $opcion[5] ?? null;
-                if (!$usuario->puede($permiso) || ($sobraSiPuede !== null && $usuario->puede($sobraSiPuede))) {
+                $ancla = $opcion[6] ?? null;
+                $soloSuperadmin = ($opcion[7] ?? null) === 'superadmin';
+                if (!$usuario->puede($permiso) || ($sobraSiPuede !== null && $usuario->puede($sobraSiPuede))
+                    || ($soloSuperadmin && !$usuario->esSuperAdmin())) {
                     continue;
                 }
                 $grupos[(string) $titulo][] = [
                     'texto'  => $texto,
                     'icono'  => $icono,
-                    'url'    => route($ruta),
-                    'activa' => request()->routeIs(...(array) $patron),
+                    'url'    => route($ruta) . ($ancla ? '#' . $ancla : ''),
+                    // Con ancla, cuál está abierta lo sabe el navegador (ver layouts/admin).
+                    'activa' => $ancla === null && request()->routeIs(...(array) $patron),
+                    'ancla'  => $ancla,
                 ];
             }
         }

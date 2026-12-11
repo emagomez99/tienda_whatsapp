@@ -53,7 +53,7 @@
 @push('styles')
 <style>
     .masa-barra { position: sticky; bottom: 1rem; z-index: 1020; margin-top: 1rem; padding: .75rem 1rem;
-                  background: #fff; border: 1px solid #dee2e6; border-radius: .75rem; }
+                  background: var(--panel-superficie); border: 1px solid var(--panel-borde); border-radius: .75rem; }
 </style>
 @endpush
 

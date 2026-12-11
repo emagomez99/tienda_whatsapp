@@ -16,12 +16,16 @@
  */
 
 /* ── Tokens ─────────────────────────────────────────────────────────────── */
-:root {
+/* [data-bs-theme="light"]: una vista previa de la tienda (que es clara) puede
+   pedir el tema claro para su pedazo aunque el panel esté en modo oscuro. */
+:root, [data-bs-theme="light"] {
     --panel-fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
     --panel-fondo: #f5f6f8;          /* detrás de todo */
     --panel-superficie: #ffffff;     /* tarjetas, menú, barra */
     --panel-superficie-suave: #f9fafb;
+    --panel-superficie-pulsada: #f2f4f7;
+    --panel-barra-fondo: rgba(255, 255, 255, .92);
     --panel-borde: #e4e7ec;
     --panel-borde-fuerte: #d0d5dd;
 
@@ -44,8 +48,41 @@
     --panel-barra-alto: 60px;
 }
 
+/* Modo oscuro (el botón de la luna, arriba): los mismos tokens con otros valores.
+   Se prende con data-bs-theme="dark" en <html> (ver admin/partials/preferencias-inicio),
+   que además pone en oscuro los componentes de Bootstrap. */
+[data-bs-theme="dark"] {
+    --panel-fondo: #0f1318;
+    --panel-superficie: #171c23;
+    --panel-superficie-suave: #1e242d;
+    --panel-superficie-pulsada: #262d38;
+    --panel-barra-fondo: rgba(23, 28, 35, .92);
+    --panel-borde: #2a323d;
+    --panel-borde-fuerte: #3b4553;
+
+    --panel-texto: #e6e9ee;
+    --panel-texto-suave: #a0a9b6;
+    --panel-texto-tenue: #738091;
+
+    --panel-acento: #4f8cf7;
+    --panel-acento-rgb: 79, 140, 247;
+    --panel-acento-oscuro: #a9c5ff;   /* acá es el texto sobre el acento suave: claro */
+    --panel-acento-suave: #1b2a47;
+
+    --panel-sombra: 0 1px 2px rgba(0, 0, 0, .4);
+    --panel-sombra-alta: 0 12px 32px rgba(0, 0, 0, .55);
+
+    --bs-body-bg-rgb: 23, 28, 35;
+    --bs-body-color-rgb: 230, 233, 238;
+    --bs-secondary-bg: #262d38;
+    --bs-tertiary-bg: #1e242d;
+    --bs-emphasis-color: #fff;
+}
+
 /* ── Bootstrap, con los tokens ──────────────────────────────────────────── */
-:root {
+/* En cada lugar donde cambia el tema, no sólo en :root: una variable que usa
+   var() queda resuelta donde se declara. */
+:root, [data-bs-theme="light"], [data-bs-theme="dark"] {
     --bs-body-font-family: var(--panel-fuente);
     --bs-body-color: var(--panel-texto);
     /* Blanco: Bootstrap usa este fondo también para tarjetas, campos, menús y
@@ -61,6 +98,7 @@
     --bs-link-color-rgb: var(--panel-acento-rgb);
     --bs-link-hover-color: var(--panel-acento-oscuro);
     --bs-focus-ring-color: rgba(var(--panel-acento-rgb), .2);
+    color: var(--panel-texto);
 }
 
 body {
@@ -110,11 +148,33 @@ body {
     --bs-btn-hover-bg: var(--panel-superficie-suave);
     --bs-btn-hover-color: var(--panel-texto);
     --bs-btn-hover-border-color: var(--panel-borde-fuerte);
-    --bs-btn-active-bg: #f2f4f7;
+    --bs-btn-active-bg: var(--panel-superficie-pulsada);
     --bs-btn-active-color: var(--panel-texto);
     --bs-btn-active-border-color: var(--panel-borde-fuerte);
 }
-.btn-light { --bs-btn-bg: var(--panel-superficie-suave); --bs-btn-border-color: var(--panel-borde); }
+.btn-light {
+    --bs-btn-bg: var(--panel-superficie-suave); --bs-btn-border-color: var(--panel-borde); --bs-btn-color: var(--panel-texto);
+    --bs-btn-hover-bg: var(--panel-superficie-pulsada); --bs-btn-hover-border-color: var(--panel-borde-fuerte); --bs-btn-hover-color: var(--panel-texto);
+    --bs-btn-active-bg: var(--panel-superficie-pulsada); --bs-btn-active-border-color: var(--panel-borde-fuerte); --bs-btn-active-color: var(--panel-texto);
+    --bs-btn-disabled-bg: var(--panel-superficie-suave); --bs-btn-disabled-border-color: var(--panel-borde); --bs-btn-disabled-color: var(--panel-texto-tenue);
+}
+/* En oscuro el acento es más claro (se lee como enlace): el botón lleno usa uno más profundo. */
+[data-bs-theme="dark"] .btn-primary {
+    --bs-btn-bg: #2f6fe0; --bs-btn-border-color: #2f6fe0;
+    --bs-btn-hover-bg: #2a62c8; --bs-btn-hover-border-color: #2a62c8;
+    --bs-btn-active-bg: #2a62c8; --bs-btn-active-border-color: #2a62c8;
+    --bs-btn-disabled-bg: #2f6fe0; --bs-btn-disabled-border-color: #2f6fe0;
+}
+[data-bs-theme="dark"] .pagination-modern .page-item.active .page-link,
+[data-bs-theme="dark"] .accion-rapida.destacada .accion-icono { background: #2f6fe0; border-color: #2f6fe0; }
+
+/* Las clases "claras" de Bootstrap que usan las vistas, atadas a los tokens: en modo
+   claro se ven igual y en oscuro no quedan parches blancos ni texto invisible. */
+.bg-light { background-color: var(--panel-superficie-suave) !important; }
+.bg-white { background-color: var(--panel-superficie) !important; }
+.text-dark { color: var(--panel-texto) !important; }
+.text-bg-light { background-color: var(--panel-superficie-suave) !important; color: var(--panel-texto) !important; }
+.bg-warning.text-dark, .badge.bg-warning { color: #212529 !important; }   /* sobre amarillo, siempre oscuro */
 .btn-check:checked + .btn-outline-primary,
 .btn-check:checked + .btn-outline-secondary { box-shadow: none; }
 
@@ -128,6 +188,11 @@ body {
     box-shadow: 0 0 0 .2rem rgba(var(--panel-acento-rgb), .15);
 }
 .form-check-input:checked { background-color: var(--panel-acento); border-color: var(--panel-acento); }
+/* Modo oscuro: un interruptor o casilla apagada era un círculo oscuro sobre fondo oscuro. */
+[data-bs-theme="dark"] .form-check-input:not(:checked) { border-color: var(--panel-texto-tenue); background-color: var(--panel-superficie-pulsada); }
+[data-bs-theme="dark"] .form-switch .form-check-input:not(:checked) {
+    --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='rgba%28255,255,255,.6%29'/%3e%3c/svg%3e");
+}
 .form-check-input:focus { border-color: rgba(var(--panel-acento-rgb), .6); box-shadow: 0 0 0 .2rem rgba(var(--panel-acento-rgb), .15); }
 .form-label { font-weight: 500; color: var(--panel-texto); }
 .input-group-text { background: var(--panel-superficie-suave); border-color: var(--panel-borde-fuerte); color: var(--panel-texto-suave); }
@@ -236,7 +301,7 @@ body {
     position: sticky; top: 0; z-index: 1030;
     display: flex; align-items: center; gap: .5rem;
     height: var(--panel-barra-alto); padding: 0 1rem;
-    background: rgba(255, 255, 255, .92); backdrop-filter: saturate(180%) blur(8px);
+    background: var(--panel-barra-fondo); backdrop-filter: saturate(180%) blur(8px);
     border-bottom: 1px solid var(--panel-borde);
 }
 .panel-barra-boton {
@@ -261,6 +326,21 @@ body {
         width: var(--panel-menu-ancho);
     }
     .panel-principal { margin-left: var(--panel-menu-ancho); }
+
+    /* Menú achicado (el botón de la barra, sólo en escritorio): quedan los íconos y
+       el contenido gana lugar. El texto se esconde con font-size 0, sin tocar el
+       marcado; cada opción lleva su nombre en el title. */
+    .menu-plegado { --panel-menu-ancho: 68px; }
+    .menu-plegado .panel-menu-marca { padding: 0; justify-content: center; }
+    .menu-plegado .panel-menu-marca img { max-width: 44px; }
+    .menu-plegado .panel-menu-nombre { display: none; }
+    .menu-plegado .panel-menu-opciones { padding: .75rem .5rem 1rem; scrollbar-width: none; }
+    .menu-plegado .panel-menu-opciones::-webkit-scrollbar { display: none; }   /* la barra corría los íconos */
+    .menu-plegado .panel-menu-grupo { font-size: 0; padding: 0; height: 1px; margin: .6rem .5rem; background: var(--panel-borde); }
+    .menu-plegado .panel-menu-item { font-size: 0; gap: 0; justify-content: center; padding: .6rem 0; }
+    .menu-plegado .panel-menu-item .bi { font-size: 1.15rem; }
+    .menu-plegado .panel-menu-item.active::before { left: -.5rem; }
+    .menu-plegado .panel-menu-pie { padding: .5rem; }
     .panel-barra { padding: 0 2rem; }
     .contenido-panel { padding: 2rem 2rem 3rem; }
 }
@@ -423,12 +503,12 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
 .ed-sprite { left: 62px;  background: #12b76a; animation-name: ed-otra; }
 .ed-fanta  { left: 104px; background: #f79009; animation-name: ed-otra; }
 
-.ed-dato { position: absolute; left: 166px; font-size: .72rem; background: #fff; border: 1px solid var(--panel-borde-fuerte); border-left: 3px solid var(--panel-acento); border-radius: 6px; padding: .15rem .45rem; white-space: nowrap; opacity: 0; animation: 12s infinite both; }
+.ed-dato { position: absolute; left: 166px; font-size: .72rem; background: var(--panel-superficie); border: 1px solid var(--panel-borde-fuerte); border-left: 3px solid var(--panel-acento); border-radius: 6px; padding: .15rem .45rem; white-space: nowrap; opacity: 0; animation: 12s infinite both; }
 .ed-dato-1 { top: 10px; animation-name: ed-dato-1; }
 .ed-dato-2 { top: 44px; animation-name: ed-dato-2; }
 .ed-dato-3 { top: 78px; animation-name: ed-dato-3; }
 
-.ed-filtro { position: absolute; left: 166px; top: 40px; font-size: .72rem; white-space: nowrap; border: 1px solid var(--panel-acento); color: var(--panel-acento-oscuro); background: #fff; border-radius: 999px; padding: .2rem .6rem; opacity: 0; animation: ed-filtro 12s infinite both; }
+.ed-filtro { position: absolute; left: 166px; top: 40px; font-size: .72rem; white-space: nowrap; border: 1px solid var(--panel-acento); color: var(--panel-acento-oscuro); background: var(--panel-superficie); border-radius: 999px; padding: .2rem .6rem; opacity: 0; animation: ed-filtro 12s infinite both; }
 .ed-dedo { position: absolute; left: 225px; top: 62px; font-size: 1.2rem; color: var(--panel-texto); opacity: 0; animation: ed-dedo 12s infinite both; }
 
 .ed-pasos { margin-top: .25rem; min-height: 2.6rem; position: relative; font-size: .82rem; }
@@ -452,7 +532,7 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
 @keyframes ed-dato-3 { 0%, 46% { opacity: 0; transform: translateX(-10px); } 50%, 60% { opacity: 1; transform: none; } 64%, 100% { opacity: 0; } }
 /* 3) llegan las otras, se filtra y se apagan (66–100 %) */
 @keyframes ed-otra   { 0%, 66% { opacity: 0; transform: translateY(-14px); } 71%, 78% { opacity: 1; transform: none; } 84%, 96% { opacity: .18; transform: none; } 100% { opacity: 0; } }
-@keyframes ed-filtro { 0%, 72% { opacity: 0; } 75%, 77% { opacity: 1; background: #fff; color: var(--panel-acento-oscuro); }
+@keyframes ed-filtro { 0%, 72% { opacity: 0; } 75%, 77% { opacity: 1; background: var(--panel-superficie); color: var(--panel-acento-oscuro); }
                        80%, 96% { opacity: 1; background: var(--panel-acento); color: #fff; } 100% { opacity: 0; } }
 @keyframes ed-dedo   { 0%, 73% { opacity: 0; transform: translate(14px, 14px); } 77% { opacity: 1; transform: none; } 79% { transform: scale(.85); } 82% { opacity: 1; transform: none; } 88%, 100% { opacity: 0; } }
 @keyframes ed-paso-1 { 0%, 30% { opacity: 1; } 33%, 100% { opacity: 0; } }
@@ -471,17 +551,17 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
 
 /* ── Ayuda: el panel "Cómo funciona" (components/ayuda) y la página de Ayuda ────── */
 .panel-ayuda { --bs-offcanvas-width: 380px; }
-.panel-ayuda .offcanvas-body { background: #fbfbfc; }
-.ayuda-titulo { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #6c757d; margin: 1.25rem 0 .75rem; }
+.panel-ayuda .offcanvas-body { background: var(--panel-superficie-suave); }
+.ayuda-titulo { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--panel-texto-suave); margin: 1.25rem 0 .75rem; }
 .ayuda-titulo:first-child { margin-top: 0; }
-.ayuda-item { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: .9rem; font-size: .875rem; color: #495057; line-height: 1.45; }
-.ayuda-item strong { color: #212529; font-weight: 600; }
+.ayuda-item { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: .9rem; font-size: .875rem; color: var(--panel-texto-suave); line-height: 1.45; }
+.ayuda-item strong { color: var(--panel-texto); font-weight: 600; }
 .ayuda-icono {
     flex-shrink: 0; width: 2rem; height: 2rem; border-radius: .5rem;
     display: inline-flex; align-items: center; justify-content: center;
-    background: color-mix(in srgb, var(--admin-color, #0d6efd) 22%, white); color: #212529;
+    background: var(--panel-acento-suave); color: var(--panel-acento-oscuro);
 }
-.ayuda-ejemplo { background: #fff; border: 1px solid #e9ecef; border-radius: .5rem; padding: .6rem .75rem; font-size: .85rem; margin-bottom: 1rem; }
+.ayuda-ejemplo { background: var(--panel-superficie); border: 1px solid var(--panel-borde); border-radius: .5rem; padding: .6rem .75rem; font-size: .85rem; margin-bottom: 1rem; }
 .ayuda-ejemplo .text-muted { font-size: .8rem; }
 .ayuda-pagina .ayuda-item { font-size: .95rem; }
 .ayuda-pagina .estante-y-dato { max-width: 420px; }
@@ -512,6 +592,40 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
     .tabla-variantes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .75rem; color: var(--bs-secondary-color); margin-bottom: .15rem; }
 }
 
+/* Modo oscuro: el logo de la tienda está hecho para fondo claro (puede ser negro),
+   así que conserva una base blanca, como la que tiene en modo claro. */
+[data-bs-theme="dark"] .panel-menu-marca img,
+[data-bs-theme="dark"] .panel-barra-marca img,
+[data-bs-theme="dark"] .panel-acceso-logo { background: #fff; border-radius: 6px; padding: 2px 4px; }
+
+/* Un nombre larguísimo y sin espacios (255 letras pegadas) se parte en renglones en
+   vez de ensanchar la página y dejar los botones de la fila fuera de la pantalla. */
+.texto-largo { min-width: 0; overflow-wrap: anywhere; }
+.contenido-panel h3, .arbol-nombre, .valor-fila .text-truncate, #caracteristicas-propias .nombre,
+.contenido-panel .list-group-item, .contenido-panel .col-form-label, .toast-body { overflow-wrap: anywhere; }
+/* En las tablas, break-word y no anywhere: anywhere deja achicar la columna partiendo
+   cualquier palabra ("Superadministrad/or", "$2.200,/00"); break-word sólo parte la que
+   no entra entera en ningún ancho. */
+.contenido-panel .table td { overflow-wrap: break-word; }
+.contenido-panel .d-flex > h3 { min-width: 0; }
+
 /* Logos de medios de pago (partials/medio-pago-icono): tarjetitas del mismo alto, una al lado de la otra. */
 .logos-pago { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .25rem; vertical-align: middle; }
 .logo-pago { width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+
+/* Menú principal ⇄ Configuración (layouts/admin), como en Tiendanube: las dos vistas
+   ocupan el mismo lugar y la de Configuración se desliza encima de la principal. */
+.panel-menu-vistas { position: relative; flex: 1 1 auto; overflow: hidden; }
+.panel-menu-vistas > .panel-menu-opciones { position: absolute; inset: 0; transition: transform .22s ease, visibility .22s; }
+.panel-menu-vista-configuracion { transform: translateX(100%); visibility: hidden; }
+.panel-menu.en-configuracion .panel-menu-vista-principal { transform: translateX(-100%); visibility: hidden; }
+.panel-menu.en-configuracion .panel-menu-vista-configuracion { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: reduce) {
+    .panel-menu-vistas > .panel-menu-opciones { transition: none; }
+}
+/* Los botones del menú se ven igual que sus enlaces. */
+button.panel-menu-item { width: 100%; border: 0; background: transparent; text-align: left; font-family: inherit; }
+.panel-menu-volver { font-weight: 650; margin-bottom: .25rem; }
+.panel-menu-volver .bi { color: var(--panel-texto); }
+/* Ya en Configuración, el botón de abajo sobra: arriba está "← Configuración". */
+.panel-menu.en-configuracion .panel-menu-ir-configuracion { display: none; }

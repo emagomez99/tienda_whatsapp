@@ -62,16 +62,16 @@
 @push('styles')
 <style>
     .categoria-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .4rem .25rem .65rem; border-radius: 1rem;
-                      background: #f1f3f5; font-size: .875rem; }
-    .categoria-chip button { border: 0; background: none; padding: 0 .15rem; line-height: 1; color: #6c757d; }
+                      background: var(--panel-borde); font-size: .875rem; }
+    .categoria-chip button { border: 0; background: none; padding: 0 .15rem; line-height: 1; color: var(--panel-texto-suave); }
     .categoria-chip button:hover { color: #dc3545; }
     .categoria-opcion { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-                        padding: .6rem 1rem; border-bottom: 1px solid #f1f3f5; cursor: pointer; margin: 0; }
-    .categoria-opcion:hover { background: #f8f9fa; }
-    .categoria-opcion .camino-madre { color: #6c757d; }
-    .categoria-opcion .incluida { font-size: .75rem; color: #6c757d; }
+                        padding: .6rem 1rem; border-bottom: 1px solid var(--panel-borde); cursor: pointer; margin: 0; }
+    .categoria-opcion:hover { background: var(--panel-superficie-suave); }
+    .categoria-opcion .camino-madre { color: var(--panel-texto-suave); }
+    .categoria-opcion .incluida { font-size: .75rem; color: var(--panel-texto-suave); }
     .categoria-opcion.recien-creada { animation: categoria-recien-creada 2s ease-out; }
-    @keyframes categoria-recien-creada { from { background-color: #fff3cd; } to { background-color: transparent; } }
+    @keyframes categoria-recien-creada { from { background-color: var(--bs-warning-bg-subtle); } to { background-color: transparent; } }
 </style>
 @endpush
 

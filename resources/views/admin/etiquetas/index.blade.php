@@ -57,7 +57,7 @@
                         </button>
 
                         @if($puedeEditar)
-                            <form action="{{ route('admin.etiquetas.visibilidad', $etiqueta) }}" method="POST" class="m-0">
+                            <form action="{{ route('admin.etiquetas.visibilidad', $etiqueta) }}" method="POST" class="m-0" data-mantener-lugar>
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" class="btn btn-sm btn-link p-0 {{ $etiqueta->visible_usuarios ? 'text-success' : 'text-muted' }}"

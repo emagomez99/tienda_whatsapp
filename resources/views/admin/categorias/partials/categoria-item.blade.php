@@ -80,7 +80,7 @@
                             <li><a class="dropdown-item" href="{{ route('admin.categorias.create', ['parent_id' => $categoria->id]) }}"><i class="bi bi-node-plus me-2"></i>Crear subcategoría</a></li>
                         @endif
                         <li>
-                            <form action="{{ route('admin.categorias.visibilidad', $categoria) }}" method="POST">
+                            <form action="{{ route('admin.categorias.visibilidad', $categoria) }}" method="POST" data-mantener-lugar>
                                 @csrf
                                 @method('PATCH')
                                 <button type="submit" class="dropdown-item">

@@ -61,6 +61,49 @@ class AyudaTest extends TestCase
     }
 
     /** @test */
+    public function configuracion_es_un_menu_aparte_que_abre_solo_en_sus_pantallas()
+    {
+        $entre = function (string $html, string $desde, string $hasta): string {
+            $inicio = strpos($html, $desde);
+            return substr($html, $inicio, strpos($html, $hasta, $inicio) - $inicio);
+        };
+
+        $html = $this->como(null)->get($this->urlTenant('admin'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-menu-vista="configuracion"', $html);
+        $this->assertDoesNotMatchRegularExpression('/<aside class="panel-menu[^"]*en-configuracion/', $html);
+
+        // Lo que se ajusta una vez ya no está en el menú de todos los días: está en Configuración.
+        $principal = $entre($html, 'panel-menu-vista-principal', '</nav>');
+        $configuracion = $entre($html, 'panel-menu-vista-configuracion', '</nav>');
+        foreach (['Medios de pago', 'Monedas', 'Usuarios', 'Perfiles', 'Apariencia'] as $texto) {
+            $this->assertStringNotContainsString('title="' . $texto . '"', $principal);
+            $this->assertStringContainsString('title="' . $texto . '"', $configuracion);
+        }
+        $this->assertStringContainsString('title="Pedidos"', $principal);
+        // Cada pestaña de Ajustes es una opción; "Avanzada" sólo para el superadministrador.
+        $this->assertStringContainsString('admin/configuraciones#pane-seo', $configuracion);
+        $this->assertStringNotContainsString('pane-avanzada', $configuracion);
+
+        // En una pantalla de configuración el menú ya abre ahí y marca dónde estás.
+        $html = $this->get($this->urlTenant('admin/monedas'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<aside class="panel-menu[^"]*en-configuracion/', $html);
+        $this->assertStringContainsString('title="Monedas" class="panel-menu-item active"', $html);
+    }
+
+    /** @test */
+    public function el_panel_tiene_modo_oscuro_y_menu_que_se_achica()
+    {
+        $html = $this->como(null)->get($this->urlTenant('admin'))->assertOk()->getContent();
+
+        // Los dos botones de la barra, y las preferencias aplicadas antes de los estilos (sin parpadeo).
+        $this->assertStringContainsString('id="cambiar-tema"', $html);
+        $this->assertStringContainsString('id="plegar-menu"', $html);
+        $this->assertLessThan(strpos($html, 'css/admin.css'), strpos($html, "localStorage.getItem('panel-tema')"));
+        // Achicado quedan sólo los íconos: cada opción dice su nombre en el title.
+        $this->assertStringContainsString('title="Pedidos" class="panel-menu-item', $html);
+    }
+
+    /** @test */
     public function el_dueno_ve_todos_los_temas_y_cada_uno_abre()
     {
         $this->como(null)->get($this->urlTenant('admin/ayuda'))->assertOk()

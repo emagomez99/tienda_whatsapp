@@ -182,8 +182,9 @@
 @push('styles')
 <link rel="stylesheet" href="{{ asset('vendor/quill/quill.snow.css') }}">
 <style>
-    #detalle-editor { min-height: 120px; background: #fff; }
-    .ql-toolbar { border-radius: 6px 6px 0 0; }
+    /* El editor queda claro también en modo oscuro: sus botones vienen dibujados en gris oscuro. */
+    #detalle-editor { min-height: 120px; background: #fff; color: #212529; }
+    .ql-toolbar { border-radius: 6px 6px 0 0; background: #fff; }
     .ql-container { border-radius: 0 0 6px 6px; font-size: 1rem; }
 </style>
 @endpush

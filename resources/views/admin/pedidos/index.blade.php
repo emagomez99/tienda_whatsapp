@@ -190,6 +190,17 @@
 <style>
     /* El calendario de fechas, fijo dentro del panel de filtros y de su ancho. */
     .offcanvas .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; border: 1px solid var(--panel-borde, #dee2e6); max-width: 100%; }
+    /* Modo oscuro: el calendario venía todo blanco. Se pinta con los colores del panel. */
+    [data-bs-theme="dark"] .flatpickr-calendar, [data-bs-theme="dark"] .flatpickr-months .flatpickr-month,
+    [data-bs-theme="dark"] .flatpickr-weekdays, [data-bs-theme="dark"] span.flatpickr-weekday,
+    [data-bs-theme="dark"] .flatpickr-monthDropdown-months, [data-bs-theme="dark"] .flatpickr-monthDropdown-month { background: var(--panel-superficie); color: var(--panel-texto); fill: var(--panel-texto); }
+    [data-bs-theme="dark"] .flatpickr-months .flatpickr-prev-month svg, [data-bs-theme="dark"] .flatpickr-months .flatpickr-next-month svg { fill: var(--panel-texto); }
+    [data-bs-theme="dark"] .flatpickr-current-month input.cur-year { color: var(--panel-texto); }
+    [data-bs-theme="dark"] .flatpickr-day { color: var(--panel-texto); }
+    [data-bs-theme="dark"] .flatpickr-day.prevMonthDay, [data-bs-theme="dark"] .flatpickr-day.nextMonthDay,
+    [data-bs-theme="dark"] .flatpickr-day.flatpickr-disabled { color: var(--panel-texto-tenue); }
+    [data-bs-theme="dark"] .flatpickr-day:hover, [data-bs-theme="dark"] .flatpickr-day.inRange { background: var(--panel-superficie-pulsada); border-color: var(--panel-superficie-pulsada); box-shadow: -5px 0 0 var(--panel-superficie-pulsada), 5px 0 0 var(--panel-superficie-pulsada); }
+    [data-bs-theme="dark"] .flatpickr-day.today { border-color: var(--panel-texto-tenue); }
 </style>
 @endpush
 

@@ -21,6 +21,8 @@
     @if($favicon)
         <link rel="icon" href="{{ url('storage/' . $favicon) }}" type="image/x-icon">
     @endif
+    {{-- Si eligió el modo oscuro en el panel, la entrada también se ve oscura. --}}
+    @include('admin.partials.preferencias-inicio')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">

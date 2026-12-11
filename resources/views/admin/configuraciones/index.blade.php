@@ -276,7 +276,7 @@
                                 {{-- El proveedor no está en la card del listado sino en la ficha (ver
                                      tienda/partials/producto-show-desktop.blade.php): se muestra ahí. --}}
                                 <div class="small text-muted mt-3 mb-2">Vista previa en la ficha del producto</div>
-                                <div class="border rounded p-2 small bg-white">
+                                <div class="border rounded p-2 small bg-white" data-bs-theme="light">
                                     <div class="fw-semibold">{{ $ejemploConStock ? $ejemploConStock->descripcion : 'Producto de ejemplo' }}</div>
                                     <div class="text-muted">Código: {{ $ejemploConStock && $ejemploConStock->id_proveedor ? $ejemploConStock->id_proveedor : 'ABC-123' }}</div>
                                     <div class="text-muted" data-preview-proveedor>Proveedor: {{ $proveedorEjemplo }}</div>
@@ -469,7 +469,8 @@
                         </div>
                         <div class="col-lg-5">
                             {{-- Vista previa del resultado de búsqueda, en tiempo real. --}}
-                            <div class="ajuste-tarjeta h-100">
+                            {{-- Imita un resultado de Google, que es claro: se queda claro en modo oscuro. --}}
+                            <div class="ajuste-tarjeta h-100" data-bs-theme="light">
                                 <div class="small text-muted mb-2">Vista previa</div>
                                 <div class="small text-muted text-truncate">{{ request()->getHost() }}</div>
                                 <div id="seo_preview_titulo" class="text-truncate" style="color: #1a0dab; font-size: 1.15rem;"
@@ -627,7 +628,7 @@
                         <div class="col-lg-5">
                             {{-- Vista previa con un pedido de ejemplo. La arma el servidor con la misma
                                  clase que el envío real (MensajeWhatsapp), así es exactamente lo que llega. --}}
-                            <div class="whatsapp-preview ajuste-pegada">
+                            <div class="whatsapp-preview ajuste-pegada" data-bs-theme="light">
                                 <div class="whatsapp-preview-cabecera">
                                     <i class="bi bi-whatsapp"></i>
                                     <span class="fw-semibold">Vista previa</span>

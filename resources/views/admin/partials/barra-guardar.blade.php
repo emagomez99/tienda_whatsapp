@@ -102,6 +102,8 @@
 
         var href = enlace.getAttribute('href');
         if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+        // Otra pestaña de la misma página (Configuración › Redes sociales estando en Ajustes): no se sale.
+        if (enlace.hash && enlace.pathname === location.pathname && enlace.search === location.search) return;
         if (enlace.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey) return;
 
         e.preventDefault();

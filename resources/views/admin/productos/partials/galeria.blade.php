@@ -106,22 +106,22 @@
 <style>
     .galeria { display: flex; flex-wrap: wrap; gap: .75rem; min-height: 1rem; }
     .galeria-item {
-        position: relative; width: 132px; border: 1px solid #dee2e6; border-radius: .5rem;
-        background: #fff; cursor: grab; transition: box-shadow .15s, opacity .15s;
+        position: relative; width: 132px; border: 1px solid var(--panel-borde); border-radius: .5rem;
+        background: var(--panel-superficie); cursor: grab; transition: box-shadow .15s, opacity .15s;
     }
     .galeria-item.arrastrando { opacity: .4; }
     .galeria-item.destino { box-shadow: 0 0 0 3px rgba(13,110,253,.35); }
-    .galeria-item .galeria-img { position: relative; height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: .5rem .5rem 0 0; background: #f8f9fa; }
+    .galeria-item .galeria-img { position: relative; height: 100px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: .5rem .5rem 0 0; background: var(--panel-superficie-suave); }
     .galeria-item img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
-    .galeria-item .galeria-origen { position: absolute; right: .25rem; bottom: .25rem; font-size: .65rem; background: rgba(255,255,255,.9); color: #6c757d; border-radius: .25rem; padding: 0 .25rem; }
+    .galeria-item .galeria-origen { position: absolute; right: .25rem; bottom: .25rem; font-size: .65rem; background: rgba(255,255,255,.9); color: var(--panel-texto-suave); border-radius: .25rem; padding: 0 .25rem; }
     /* Botones de 30px: se tocan con el dedo. En pantallas táctiles no hay arrastrar,
        así que estos son la única forma de ordenar. */
-    .galeria-item .galeria-acciones { display: flex; justify-content: space-between; border-top: 1px solid #eee; }
-    .galeria-item .galeria-acciones button { flex: 1; min-height: 30px; border: 0; background: none; color: #6c757d; font-size: .9rem; line-height: 1; }
-    .galeria-item .galeria-acciones button:hover { color: #212529; background: #f8f9fa; }
+    .galeria-item .galeria-acciones { display: flex; justify-content: space-between; border-top: 1px solid var(--panel-borde); }
+    .galeria-item .galeria-acciones button { flex: 1; min-height: 30px; border: 0; background: none; color: var(--panel-texto-suave); font-size: .9rem; line-height: 1; }
+    .galeria-item .galeria-acciones button:hover { color: var(--panel-texto); background: var(--panel-superficie-suave); }
     .galeria-item .galeria-principal { position: absolute; top: .35rem; left: .35rem; }
     .galeria-item:first-child { border-color: #ffc107; }
-    .galeria-vacia { color: #6c757d; font-size: .9rem; padding: 1rem 0; }
+    .galeria-vacia { color: var(--panel-texto-suave); font-size: .9rem; padding: 1rem 0; }
 </style>
 @endpush
 

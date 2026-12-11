@@ -8,7 +8,7 @@
          'Es un solo producto con variantes. En el producto, en <em>Variantes</em>, tocá <em>Agregar</em>, elegí Talle o Color, tildá los que tenés y poné cuántas hay de cada uno.',
          'variantes'],
         ['¿Por qué un producto no aparece en la tienda?',
-         'Revisá tres cosas: que tenga prendido <em>Mostrar en tienda</em>; que tenga stock (o <em>Se puede pedir igual</em>), salvo que en Ajustes muestres los productos sin stock; y que esté en un estante visible. Sin categoría no aparece al navegar por estantes, pero sí en el buscador.',
+         'Revisá tres cosas: que tenga prendido <em>Mostrar en tienda</em>; que tenga stock (o <em>Se puede pedir igual</em>), salvo que en Configuración › Datos de la tienda muestres los productos sin stock; y que esté en un estante visible. Sin categoría no aparece al navegar por estantes, pero sí en el buscador.',
          'productos'],
         ['¿Cómo cambio el precio de muchos productos juntos?',
          'Con Excel: <em>Exportá</em> tus productos, cambiá la columna Precio y subí la planilla. Antes de cambiar nada te muestra qué va a pasar.',

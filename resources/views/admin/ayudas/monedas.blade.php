@@ -6,7 +6,7 @@
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-house"></i></span>
-    <div><strong>Tu moneda es en la que cobrás.</strong><br>Se elige en Ajustes › Tienda. Es la regla con la que se miden las demás, por eso no lleva cotización.</div>
+    <div><strong>Tu moneda es en la que cobrás.</strong><br>Se elige en Configuración › Datos de la tienda. Es la regla con la que se miden las demás, por eso no lleva cotización.</div>
 </div>
 
 <h6 class="ayuda-titulo">La cotización</h6>

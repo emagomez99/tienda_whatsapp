@@ -13,7 +13,7 @@
     $imagen = ($producto ? $producto->imagen_url : null) ?: '/img/no-image.svg';
     $precio = $producto ? $producto->precio_con_moneda : $simboloEjemplo . number_format($sinStock ? 8900 : 15000, 2, ',', '.');
 @endphp
-<div class="card h-100 preview-card">
+<div class="card h-100 preview-card" data-bs-theme="light">
     <div class="position-relative" style="height: 110px;">
         <img src="{{ $imagen }}" alt="" style="width: 100%; height: 100%; object-fit: contain; background: #fff;"
              onerror="this.onerror=null;this.src='/img/no-image.svg';">

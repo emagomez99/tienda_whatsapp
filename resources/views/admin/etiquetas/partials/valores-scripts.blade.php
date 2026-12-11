@@ -1,6 +1,6 @@
 {{-- Muestra y oculta el formulario de renombre de cada fila (ver valor-fila). --}}
 <style>
-    .valor-fila:hover { background: #f8f9fa; }
+    .valor-fila:hover { background: var(--panel-superficie-suave); }
     .min-w-0 { min-width: 0; }
 </style>
 <script>

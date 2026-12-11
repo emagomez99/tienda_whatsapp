@@ -24,14 +24,14 @@
     .combo-lista {
         position: absolute; z-index: 1050; width: 100%;
         max-height: 260px; overflow-y: auto;
-        background: #fff; border: 1px solid #dee2e6; border-radius: .375rem;
+        background: var(--panel-superficie); border: 1px solid var(--panel-borde); border-radius: .375rem;
         box-shadow: 0 .5rem 1rem rgba(0,0,0,.1);
     }
     .combo-lista .combo-item { padding: .45rem .75rem; cursor: pointer; font-size: .9rem; }
     .combo-lista .combo-item:hover,
-    .combo-lista .combo-item.activo { background: #e8f0fe; }
-    .combo-lista .combo-nuevo { border-top: 1px solid #eee; color: #0d6efd; }
-    .combo-lista .combo-aviso { padding: .4rem .75rem; font-size: .8rem; color: #6c757d; }
+    .combo-lista .combo-item.activo { background: var(--panel-acento-suave); }
+    .combo-lista .combo-nuevo { border-top: 1px solid var(--panel-borde); color: var(--panel-acento); }
+    .combo-lista .combo-aviso { padding: .4rem .75rem; font-size: .8rem; color: var(--panel-texto-suave); }
     .combo-envoltorio { position: relative; }
 </style>
 

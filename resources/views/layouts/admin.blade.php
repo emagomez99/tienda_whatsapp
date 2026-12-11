@@ -10,6 +10,7 @@
     @if($favicon)
         <link rel="icon" href="{{ url('storage/' . $favicon) }}" type="image/x-icon">
     @endif
+    @include('admin.partials.preferencias-inicio')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -40,15 +41,17 @@
         $logoAdmin = App\Models\Configuracion::logo();
         $nombreAdmin = App\Models\Configuracion::nombreTienda();
         $gruposMenu = App\Support\MenuDelPanel::para($user);
+        $gruposConfiguracion = App\Support\MenuDelPanel::configuracion($user);
+        $enConfiguracion = $gruposConfiguracion && App\Support\MenuDelPanel::estaEnConfiguracion();
     @endphp
 
     {{-- ═══════════════════════════════════════════════
          MENÚ LATERAL: fijo en escritorio, cajón (☰) en celular.
          offcanvas-lg de Bootstrap: el mismo marcado sirve para los dos.
     ═══════════════════════════════════════════════ --}}
-    <aside class="panel-menu offcanvas-lg offcanvas-start" tabindex="-1" id="adminDrawer" aria-label="Menú del panel">
+    <aside class="panel-menu offcanvas-lg offcanvas-start {{ $enConfiguracion ? 'en-configuracion' : '' }}" tabindex="-1" id="adminDrawer" aria-label="Menú del panel">
         <div class="panel-menu-marca">
-            <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+            <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none" title="{{ $nombreAdmin }} — Inicio">
                 @if($logoAdmin)
                     <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}">
                 @else
@@ -59,23 +62,52 @@
             <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminDrawer" aria-label="Cerrar el menú"></button>
         </div>
 
-        <nav class="panel-menu-opciones">
-            @foreach($gruposMenu as $titulo => $opciones)
-                @if($titulo !== '')
-                    <div class="panel-menu-grupo">{{ $titulo }}</div>
-                @endif
-                @foreach($opciones as $opcion)
-                    <a href="{{ $opcion['url'] }}" class="panel-menu-item {{ $opcion['activa'] ? 'active' : '' }}"
-                       @if($opcion['activa']) aria-current="page" @endif>
-                        <i class="bi {{ $opcion['icono'] }}"></i> {{ $opcion['texto'] }}
-                    </a>
+        {{-- Dos vistas, como en Tiendanube: el menú de todos los días y el de Configuración,
+             que se desliza encima al tocar "Configuración". La que no se ve queda inert
+             (ni el tabulador ni un lector de pantalla entran). --}}
+        <div class="panel-menu-vistas">
+            <nav class="panel-menu-opciones panel-menu-vista-principal" aria-label="Menú principal" @if($enConfiguracion) inert @endif>
+                @foreach($gruposMenu as $titulo => $opciones)
+                    @if($titulo !== '')
+                        <div class="panel-menu-grupo">{{ $titulo }}</div>
+                    @endif
+                    @foreach($opciones as $opcion)
+                        {{-- title: con el menú achicado sólo se ve el ícono. --}}
+                        <a href="{{ $opcion['url'] }}" title="{{ $opcion['texto'] }}" class="panel-menu-item {{ $opcion['activa'] ? 'active' : '' }}"
+                           @if($opcion['activa']) aria-current="page" @endif>
+                            <i class="bi {{ $opcion['icono'] }}"></i> {{ $opcion['texto'] }}
+                        </a>
+                    @endforeach
                 @endforeach
-            @endforeach
-        </nav>
+            </nav>
 
-        {{-- Ayuda siempre a mano. "Ver tienda" y "Cerrar sesión" están arriba a la derecha. --}}
+            @if($gruposConfiguracion)
+                <nav class="panel-menu-opciones panel-menu-vista-configuracion" aria-label="Configuración" @unless($enConfiguracion) inert @endunless>
+                    <button type="button" class="panel-menu-item panel-menu-volver" data-menu-vista="principal" title="Volver al menú">
+                        <i class="bi bi-arrow-left"></i> Configuración
+                    </button>
+                    @foreach($gruposConfiguracion as $titulo => $opciones)
+                        <div class="panel-menu-grupo">{{ $titulo }}</div>
+                        @foreach($opciones as $opcion)
+                            <a href="{{ $opcion['url'] }}" title="{{ $opcion['texto'] }}" class="panel-menu-item {{ $opcion['activa'] ? 'active' : '' }}"
+                               @if($opcion['ancla']) data-ancla="{{ $opcion['ancla'] }}" @endif
+                               @if($opcion['activa']) aria-current="page" @endif>
+                                <i class="bi {{ $opcion['icono'] }}"></i> {{ $opcion['texto'] }}
+                            </a>
+                        @endforeach
+                    @endforeach
+                </nav>
+            @endif
+        </div>
+
+        {{-- Configuración y Ayuda siempre a mano. "Ver tienda" y "Cerrar sesión" están arriba a la derecha. --}}
         <div class="panel-menu-pie">
-            <a href="{{ route('admin.ayuda.index') }}" class="panel-menu-item {{ request()->routeIs('admin.ayuda.*') ? 'active' : '' }}"
+            @if($gruposConfiguracion)
+                <button type="button" class="panel-menu-item panel-menu-ir-configuracion" data-menu-vista="configuracion" title="Configuración">
+                    <i class="bi bi-gear"></i> Configuración
+                </button>
+            @endif
+            <a href="{{ route('admin.ayuda.index') }}" title="Ayuda" class="panel-menu-item {{ request()->routeIs('admin.ayuda.*') ? 'active' : '' }}"
                @if(request()->routeIs('admin.ayuda.*')) aria-current="page" @endif>
                 <i class="bi bi-question-circle"></i> Ayuda
             </a>
@@ -91,6 +123,11 @@
                     data-bs-toggle="offcanvas" data-bs-target="#adminDrawer" aria-controls="adminDrawer" aria-label="Abrir el menú">
                 <i class="bi bi-list"></i>
             </button>
+            {{-- En escritorio el menú no se abre y cierra: se achica a los íconos y vuelve. --}}
+            <button class="btn btn-link panel-barra-boton d-none d-lg-inline-flex" type="button" id="plegar-menu"
+                    aria-controls="adminDrawer" aria-expanded="true" title="Achicar el menú" aria-label="Achicar el menú">
+                <i class="bi bi-layout-sidebar"></i>
+            </button>
             <a class="panel-barra-marca d-lg-none" href="{{ route('admin.dashboard') }}">
                 @if($logoAdmin)
                     <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}">
@@ -103,6 +140,11 @@
                 <a class="btn btn-link panel-barra-boton d-none d-md-inline-flex" href="{{ route('tienda.index') }}" target="_blank">
                     <i class="bi bi-shop"></i><span class="ms-1">Ver tienda</span>
                 </a>
+                {{-- Sólo cambia el panel, y sólo en este navegador: la tienda no se toca. --}}
+                <button class="btn btn-link panel-barra-boton" type="button" id="cambiar-tema"
+                        title="Modo oscuro" aria-label="Modo oscuro" aria-pressed="false">
+                    <i class="bi bi-moon"></i>
+                </button>
                 <div class="dropdown">
                     <button class="btn btn-link panel-barra-boton" data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="panel-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
@@ -186,6 +228,122 @@
                 new bootstrap.Toast(el).show();
             });
         });
+
+        // Modo oscuro y menú achicado: se recuerdan en este navegador y se aplican al
+        // cargar desde el <head> (admin/partials/preferencias-inicio).
+        (function () {
+            var raiz = document.documentElement;
+
+            function recordar(clave, valor) {
+                try { valor === null ? localStorage.removeItem(clave) : localStorage.setItem(clave, valor); } catch (e) {}
+            }
+
+            var tema = document.getElementById('cambiar-tema');
+            function pintarTema() {
+                var oscuro = raiz.getAttribute('data-bs-theme') === 'dark';
+                var texto = oscuro ? 'Modo claro' : 'Modo oscuro';
+                tema.title = texto;
+                tema.setAttribute('aria-label', texto);
+                tema.setAttribute('aria-pressed', oscuro ? 'true' : 'false');
+                tema.querySelector('.bi').className = 'bi ' + (oscuro ? 'bi-sun' : 'bi-moon');
+            }
+            tema.addEventListener('click', function () {
+                var oscuro = raiz.getAttribute('data-bs-theme') === 'dark';
+                if (oscuro) { raiz.removeAttribute('data-bs-theme'); } else { raiz.setAttribute('data-bs-theme', 'dark'); }
+                recordar('panel-tema', oscuro ? null : 'oscuro');
+                pintarTema();
+            });
+            pintarTema();
+
+            var plegar = document.getElementById('plegar-menu');
+            function pintarMenu() {
+                var plegado = raiz.classList.contains('menu-plegado');
+                var texto = plegado ? 'Agrandar el menú' : 'Achicar el menú';
+                plegar.title = texto;
+                plegar.setAttribute('aria-label', texto);
+                plegar.setAttribute('aria-expanded', plegado ? 'false' : 'true');
+            }
+            plegar.addEventListener('click', function () {
+                var plegado = raiz.classList.toggle('menu-plegado');
+                recordar('panel-menu', plegado ? 'plegado' : null);
+                pintarMenu();
+            });
+            pintarMenu();
+
+            // Menú principal ⇄ Configuración: se cambia en el lugar, sin ir a otra página.
+            var menu = document.getElementById('adminDrawer');
+            var vistaPrincipal = menu.querySelector('.panel-menu-vista-principal');
+            var vistaConfiguracion = menu.querySelector('.panel-menu-vista-configuracion');
+            menu.querySelectorAll('[data-menu-vista]').forEach(function (boton) {
+                boton.addEventListener('click', function () {
+                    var aConfiguracion = boton.getAttribute('data-menu-vista') === 'configuracion';
+                    menu.classList.toggle('en-configuracion', aConfiguracion);
+                    vistaPrincipal.inert = aConfiguracion;
+                    if (vistaConfiguracion) vistaConfiguracion.inert = !aConfiguracion;
+                    // El foco sigue al menú que aparece (teclado y lector de pantalla).
+                    var primero = aConfiguracion ? vistaConfiguracion.querySelector('.panel-menu-volver') : vistaPrincipal.querySelector('.panel-menu-item');
+                    if (primero) primero.focus({ preventScroll: true });
+                });
+            });
+
+            // En Ajustes, la pestaña abierta marca su opción del menú (el #pestaña no llega al servidor).
+            function marcarPestania() {
+                var abierta = document.querySelector('#tabs-config .nav-link.active');
+                var ancla = abierta ? (abierta.getAttribute('data-bs-target') || '').replace('#', '') : null;
+                menu.querySelectorAll('[data-ancla]').forEach(function (opcion) {
+                    var es = ancla !== null && opcion.getAttribute('data-ancla') === ancla;
+                    opcion.classList.toggle('active', es);
+                    if (es) { opcion.setAttribute('aria-current', 'page'); } else { opcion.removeAttribute('aria-current'); }
+                });
+            }
+            document.addEventListener('DOMContentLoaded', marcarPestania);
+            document.addEventListener('shown.bs.tab', marcarPestania);
+            // Otra pestaña estando ya en Ajustes no recarga la página: en el celular, cerrar el cajón.
+            menu.querySelectorAll('[data-ancla]').forEach(function (opcion) {
+                opcion.addEventListener('click', function () {
+                    if (opcion.pathname === location.pathname && menu.classList.contains('show') && window.bootstrap) {
+                        bootstrap.Offcanvas.getOrCreateInstance(menu).hide();
+                    }
+                });
+            });
+        })();
+    </script>
+    <script>
+        // Los botones que recargan la página para algo chico (ocultar/mostrar en una
+        // lista) llevan data-mantener-lugar: al volver, la página queda donde estaba
+        // y no arriba de todo, con los desplegables que estaban abiertos. Sólo si se
+        // vuelve a la misma dirección.
+        (function () {
+            var CLAVE = 'panel-lugar';
+            try {
+                var guardado = JSON.parse(sessionStorage.getItem(CLAVE) || 'null');
+                sessionStorage.removeItem(CLAVE);
+                if (guardado && guardado.url === location.pathname + location.search) {
+                    (guardado.abiertos || []).forEach(function (id) {
+                        var caja = document.getElementById(id);
+                        if (!caja || !caja.classList.contains('collapse')) return;
+                        caja.classList.add('show');
+                        document.querySelectorAll('[data-bs-target="#' + id + '"]').forEach(function (b) {
+                            b.classList.remove('collapsed');
+                            b.setAttribute('aria-expanded', 'true');
+                        });
+                    });
+                    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+                    window.scrollTo(0, guardado.y);
+                }
+            } catch (e) {}
+
+            document.addEventListener('submit', function (e) {
+                if (!e.target.closest('[data-mantener-lugar]') || e.defaultPrevented) return;
+                try {
+                    sessionStorage.setItem(CLAVE, JSON.stringify({
+                        url: location.pathname + location.search,
+                        y: window.scrollY,
+                        abiertos: Array.prototype.map.call(document.querySelectorAll('.collapse.show[id]'), function (c) { return c.id; })
+                    }));
+                } catch (err) {}
+            });
+        })();
     </script>
     @include('partials.modal-confirmar')
     @stack('scripts')
