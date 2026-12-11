@@ -64,9 +64,35 @@
     function revisar() {
         clearTimeout(espera);
         espera = setTimeout(function () {
-            aviso.classList.toggle('d-none', !hayCambios());
+            var cambios = hayCambios();
+            aviso.classList.toggle('d-none', !cambios);
+            if (cambios) cuidarElAtras();
         }, 150);
     }
+
+    /**
+     * El botón "Atrás" del navegador: con el primer cambio se agrega un paso al
+     * historial en la misma dirección. Así "Atrás" no sale de la página sino que
+     * vuelve a ese paso, y se puede preguntar con el modal propio en vez del aviso
+     * del navegador.
+     */
+    var atrasCuidado = false;
+    function cuidarElAtras() {
+        if (atrasCuidado || !window.history || !history.pushState) return;
+        atrasCuidado = true;
+        history.pushState({ sinGuardar: true }, '', location.href);
+    }
+
+    window.addEventListener('popstate', function (e) {
+        if (!atrasCuidado || (e.state && e.state.sinGuardar)) return;
+        atrasCuidado = false;
+        if (!hayCambios()) {   // deshizo los cambios: "Atrás" sale como siempre
+            history.back();
+            return;
+        }
+        cuidarElAtras();   // se queda en la página mientras decide
+        confirmarSalida(function () { history.go(-2); });
+    });
 
     // La foto se toma cuando los componentes ya armaron sus campos (etiquetas,
     // editor, imágenes): antes, el propio armado contaría como cambio.
@@ -129,8 +155,9 @@
         });
     }, true);
 
-    // Cerrar la pestaña o recargar: el navegador no deja mostrar un modal propio en
-    // ese momento, sólo su aviso estándar.
+    // Cerrar la pestaña, recargar o escribir otra dirección: el navegador no deja
+    // mostrar un modal propio en ese momento, sólo su aviso estándar. Los enlaces,
+    // otros formularios y el botón "Atrás" sí usan el modal propio (arriba).
     window.addEventListener('beforeunload', function (e) {
         if (!hayCambios()) return;
         e.preventDefault();

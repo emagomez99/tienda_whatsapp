@@ -148,6 +148,29 @@ class CategoriaAdminTest extends TestCase
     }
 
     /** @test */
+    public function dentro_de_solo_ofrece_donde_entra_con_sus_subcategorias()
+    {
+        // Ofertas > Liquidación: dos niveles, ahí adentro "Remeras" entraría (tercer nivel) pero "Ropa", con hijas, no.
+        $ids = $this->enTenant(function () {
+            $liquidacion = Categoria::resolverCamino('Ofertas > Liquidación', true);
+            return ['ofertas' => $liquidacion->parent_id, 'liquidacion' => $liquidacion->id];
+        });
+
+        $madres = function ($categoria) {
+            return $this->como()->get($this->urlTenant('admin/categorias/' . $categoria . '/edit'))->assertOk()
+                ->viewData('madres')->pluck('id')->all();
+        };
+
+        // Ropa tiene a Remeras adentro: sólo puede ir al primer nivel de otra raíz.
+        $this->assertSame([$ids['ofertas']], $madres($this->ids['ropa']));
+        // Remeras no tiene hijas: puede ir dentro de una raíz o de una de segundo nivel, pero no dentro de sí misma.
+        $paraRemeras = $madres($this->ids['remeras']);
+        $this->assertContains($ids['liquidacion'], $paraRemeras);
+        $this->assertContains($this->ids['ropa'], $paraRemeras);
+        $this->assertNotContains($this->ids['remeras'], $paraRemeras);
+    }
+
+    /** @test */
     public function el_operador_ve_pero_no_edita()
     {
         // El botón no está (la ayuda sí nombra "Crear categoría": se busca el enlace).

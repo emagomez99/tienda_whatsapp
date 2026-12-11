@@ -117,7 +117,7 @@
                 {{-- Por encargue sólo importa cuando no hay stock; "Sin stock" en rojo al
                      lado de "Disponible por encargue" se leía como una contradicción. --}}
                 @if($producto->stock > 0)
-                    <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle"></i> En stock ({{ $producto->stock }} disponibles)</span>
+                    <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle"></i> En stock ({{ $producto->stock }} {{ (int) $producto->stock === 1 ? 'disponible' : 'disponibles' }})</span>
                 @elseif($producto->por_encargue)
                     <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-clock"></i> Sin stock ahora: lo encargamos para vos</span>
                 @elseif($producto->stock !== null)

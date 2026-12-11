@@ -369,24 +369,27 @@ class CategoriaController extends Controller
 
     /**
      * Las categorías que pueden ser madre, en el orden del árbol: las que admiten
-     * subcategorías y no son la propia ni una de las suyas.
+     * subcategorías, no son la propia ni una de las suyas, y donde entra con todo lo
+     * que tiene adentro sin pasar de los niveles permitidos (las mismas reglas que
+     * validar(): así no se ofrece nada que después se rechace).
      */
     private function madresPosibles(Categoria $excepto = null)
     {
         $excluir = $excepto && $excepto->exists ? Categoria::idsConDescendientes([$excepto->id]) : [];
+        $altura = $excepto && $excepto->exists ? $this->altura($excepto) : 0;
         $resultado = collect();
 
-        $agregar = function ($categorias) use (&$agregar, $resultado, $excluir) {
+        $agregar = function ($categorias, int $nivel) use (&$agregar, $resultado, $excluir, $altura) {
             foreach ($categorias as $categoria) {
-                if (in_array($categoria->id, $excluir, true) || !$categoria->admiteSubcategorias()) {
+                if (in_array($categoria->id, $excluir, true) || $nivel + 1 + $altura > Categoria::NIVEL_MAXIMO) {
                     continue;
                 }
                 $resultado->push($categoria);
-                $agregar($categoria->children);
+                $agregar($categoria->children, $nivel + 1);
             }
         };
 
-        $agregar(Categoria::whereNull('parent_id')->orderBy('orden')->orderBy('id')->with('children')->get());
+        $agregar(Categoria::whereNull('parent_id')->orderBy('orden')->orderBy('id')->with('children')->get(), 0);
 
         return $resultado;
     }

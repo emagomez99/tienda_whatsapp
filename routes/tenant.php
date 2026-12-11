@@ -158,6 +158,15 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         Route::get('/menus/contar-productos', [MenuController::class, 'contarProductos'])->name('menus.contar-productos');
         Route::patch('/menus/origen', [MenuController::class, 'cambiarOrigen'])->name('menus.origen');
         Route::resource('menus', MenuController::class)->except(['show']);
+
+        // Estas pantallas no tienen "ver": abrir /admin/categorias/12 (un enlace a mano,
+        // un favorito) daba un error 405. Va a editar, que es lo que se busca.
+        foreach (['productos', 'categorias', 'proveedores', 'usuarios', 'perfiles', 'monedas', 'menus'] as $seccion) {
+            // Sólo GET y con nombre propio: `route:cache` no acepta dos rutas con el mismo nombre.
+            Route::get('/' . $seccion . '/{id}', '\Illuminate\Routing\RedirectController')
+                ->defaults('destination', '/admin/' . $seccion . '/{id}/edit')->defaults('status', 302)
+                ->where('id', '[0-9]+')->name($seccion . '.ver');
+        }
         Route::post('/menus/reordenar', [MenuController::class, 'reordenar'])->name('menus.reordenar');
         Route::post('/menus/{menu}/mover', [MenuController::class, 'mover'])->name('menus.mover');
         Route::get('/menus/etiqueta/{etiqueta}/valores', [MenuController::class, 'valoresEtiqueta'])->name('menus.etiqueta.valores');

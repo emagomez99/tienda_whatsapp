@@ -124,9 +124,13 @@
             <div id="propiedad-grupos"></div>
         </div>
     </div>
-    <div class="offcanvas-footer border-top p-3 d-flex justify-content-end gap-2">
-        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="propiedad-crear">Crear</button>
+    <div class="offcanvas-footer border-top p-3">
+        {{-- Lo que falta se avisa acá, dentro del panel: un aviso flotante tapaba estos botones. --}}
+        <div class="alert alert-warning small py-2 mb-2 d-none" id="propiedad-error" role="alert"></div>
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancelar</button>
+            <button type="button" class="btn btn-primary" id="propiedad-crear">Crear</button>
+        </div>
     </div>
 </div>
 
@@ -423,6 +427,17 @@
     var botonCrear = document.getElementById('propiedad-crear');
     var offcanvas = bootstrap.Offcanvas.getOrCreateInstance(panel);
     var editando  = null;   // índice de la propiedad que se edita, o null al crear
+    var cajaError = document.getElementById('propiedad-error');
+
+    function avisar(texto) {
+        cajaError.textContent = texto;
+        cajaError.classList.toggle('d-none', !texto);
+    }
+
+    // Cualquier cambio en el panel saca el aviso, y al cerrarlo no queda nada colgado.
+    panel.addEventListener('input', function () { avisar(''); });
+    panel.addEventListener('change', function () { avisar(''); });
+    panel.addEventListener('hidden.bs.offcanvas', function () { avisar(''); });
 
     function casilla(contenedor, valor, marcada) {
         var id = 'propiedad-valor-' + Math.random().toString(36).slice(2);
@@ -558,6 +573,7 @@
         tipo.disabled = !!actual;
         campoNombre.value = '';
         armarValores(actual ? actual.valores : []);
+        avisar('');
         offcanvas.show();
     }
 
@@ -576,11 +592,12 @@
 
         var nombre = tipo.value === '__nueva' ? limpiarNombre(campoNombre.value) : tipo.value;
         var valores = valoresMarcados();
-        if (!nombre) { showToast('Escribí el nombre de la propiedad (por ejemplo, Sabor).', 'warning'); campoNombre.focus(); return; }
-        if (!valores.length) { showToast('Elegí o agregá al menos un valor.', 'warning'); nuevoValor.focus(); return; }
+        if (tipo.value === '') { avisar('Elegí qué propiedad es (Color, Talle u otra).'); tipo.focus(); return; }
+        if (!nombre) { avisar('Escribí el nombre de la propiedad (por ejemplo, Sabor).'); campoNombre.focus(); return; }
+        if (!valores.length) { avisar('Elegí o agregá al menos un valor.'); nuevoValor.focus(); return; }
 
         var repetida = propiedades.some(function (p, i) { return i !== editando && normal(p.nombre) === normal(nombre); });
-        if (repetida) { showToast('El producto ya tiene «' + nombre + '».', 'warning'); return; }
+        if (repetida) { avisar('El producto ya tiene «' + nombre + '».'); return; }
 
         if (editando === null) {
             propiedades.push({ nombre: nombre, valores: valores });
