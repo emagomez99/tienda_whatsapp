@@ -15,7 +15,7 @@
         <x-ayuda id="ayuda-pedidos" titulo="Cómo funcionan los pedidos">
             @include('admin.ayudas.pedidos')
         </x-ayuda>
-        <a href="{{ route('admin.pedidos.index') }}" class="btn btn-outline-secondary" title="Volver">
+        <a href="{{ $volver }}" class="btn btn-outline-secondary" title="Volver a la lista">
             <i class="bi bi-arrow-left"></i><span class="d-none d-sm-inline"> Volver</span>
         </a>
     </div>

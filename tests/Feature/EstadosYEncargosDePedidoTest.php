@@ -283,6 +283,24 @@ class EstadosYEncargosDePedidoTest extends TestCase
     }
 
     /** @test */
+    public function volver_lleva_a_la_lista_con_sus_filtros_aunque_se_haya_hecho_algo_en_el_pedido()
+    {
+        [$pedidoId] = $this->pedidoDe('Gorra', 10, 1);
+        // En orden alfabético: así la guarda Laravel (fullUrl ordena los parámetros).
+        $lista = $this->urlTenant('admin/pedidos?' . http_build_query(['buscar' => 'juan', 'desde' => '', 'hasta' => '', 'pago' => 'no']));
+
+        $this->admin()->get($lista)->assertOk();
+        $this->patch($this->url($pedidoId, '/pagado'), ['pagado' => 1]);
+        $this->get($this->url($pedidoId))->assertOk()
+            ->assertSee('href="' . e($lista) . '"', false);
+
+        // Sin haber pasado por la lista, la de siempre.
+        $this->flushSession();
+        $this->admin()->get($this->url($pedidoId))->assertOk()
+            ->assertSee('href="' . $this->urlTenant('admin/pedidos') . '" class="btn btn-outline-secondary" title="Volver a la lista"', false);
+    }
+
+    /** @test */
     public function las_pestanas_filtran_por_estado_y_el_tablero_por_etapa()
     {
         [$pendienteId] = $this->pedidoDe('Gorra', 10, 1);

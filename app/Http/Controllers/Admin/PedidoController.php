@@ -105,7 +105,23 @@ class PedidoController extends Controller
             // pierde: sin esto, la página 2 volvía a "últimos 30 días".
             ->appends($request->query->has('desde') || $request->query->has('hasta') ? $rango->parametros() : []));
 
+        // "Volver" desde un pedido lleva a la lista como estaba (pestaña, búsqueda, fechas,
+        // página). Va en la sesión y no en la dirección del pedido: confirmar, cambiar
+        // el estado o marcar pagado recargan el pedido y la perderían.
+        $request->session()->put(self::LISTA_EN_SESION, $request->fullUrl());
+
         return view('admin.pedidos.index', compact('pedidos', 'rango', 'porEstado', 'estados', 'estadoElegido', 'etapa'));
+    }
+
+    private const LISTA_EN_SESION = 'pedidos.lista';
+
+    /** La lista como se vio por última vez, o la de siempre. Sólo una de Pedidos de este panel. */
+    private function volverALaLista(): string
+    {
+        $lista = session(self::LISTA_EN_SESION);
+        $base = route('admin.pedidos.index');
+
+        return is_string($lista) && ($lista === $base || strpos($lista, $base . '?') === 0) ? $lista : $base;
     }
 
     public function create()
@@ -220,7 +236,11 @@ class PedidoController extends Controller
         // A cuáles se puede pasar sin mover el stock: los de su misma etapa.
         $estadosDeSuEtapa = PedidoEstado::where('etapa', $pedido->estado)->orderBy('orden')->orderBy('id')->get();
 
-        return view('admin.pedidos.show', compact('pedido', 'estadosDeSuEtapa'));
+        return view('admin.pedidos.show', [
+            'pedido'           => $pedido,
+            'estadosDeSuEtapa' => $estadosDeSuEtapa,
+            'volver'           => $this->volverALaLista(),
+        ]);
     }
 
     public function cambiarEstado(Request $request, Pedido $pedido)
