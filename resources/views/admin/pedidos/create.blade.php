@@ -44,7 +44,7 @@
     <div class="position-relative">
         <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted" style="left:14px;pointer-events:none;z-index:1;"></i>
         <input type="text" id="buscar-cliente" class="form-control form-control-lg ps-5"
-               placeholder="Buscar cliente, o elegir tipo..." autocomplete="off">
+               placeholder="Escribí nombre, celular o email del cliente" autocomplete="off">
         <div id="drop-cliente" class="list-group shadow"
              style="position:fixed;z-index:1055;display:none;max-height:320px;overflow-y:auto;"></div>
     </div>
@@ -206,17 +206,28 @@
         drop.style.width = Math.max(rect.width, 340) + 'px';
     }
 
-    function renderDrop(clientes) {
+    /**
+     * Lo que muestra la lista, según lo escrito:
+     *  - Nada todavía: cómo buscar un cliente que ya compró, y las dos opciones de
+     *    siempre (Consumidor final, Nuevo cliente).
+     *  - Buscando: "Buscando…".
+     *  - Con resultados: los clientes y, al final, "Nuevo cliente" con lo escrito.
+     *  - Sin resultados: que no está, "Nuevo cliente" con lo escrito ya cargado, y
+     *    Consumidor final.
+     */
+    function renderDrop(clientes, buscando) {
         drop.innerHTML = '';
+        var buscado = queryActual.length >= 2;
 
-        // 1. Consumidor Final — solo cuando no hay búsqueda activa
-        if (!queryActual) {
-            drop.appendChild(itemEstatico('🧾', 'Consumidor Final', 'Sin datos de cliente', function () {
-                seleccionar('final', null);
-            }));
+        if (!buscado) {
+            drop.appendChild(itemNota('bi-search', '¿Ya compró antes? Escribí su nombre, celular o email para buscarlo.'));
+        } else if (buscando) {
+            drop.appendChild(itemNota('bi-hourglass-split', 'Buscando «' + esc(queryActual) + '»…'));
+        } else if (!clientes.length) {
+            drop.appendChild(itemNota('bi-person-x', 'No hay clientes con «' + esc(queryActual) + '».'));
         }
 
-        // 2. Clientes encontrados
+        // Clientes encontrados
         clientes.forEach(function (s) {
             var nombre  = [s.nombre, s.apellido].filter(Boolean).join(' ');
             var detalle = [s.celular, s.email].filter(Boolean).join(' · ');
@@ -230,13 +241,38 @@
             drop.appendChild(btn);
         });
 
-        // 3. Nuevo cliente (siempre último)
-        drop.appendChild(itemEstatico('✨', 'Nuevo cliente', 'Ingresar datos manualmente', function () {
-            seleccionar('nuevo', null);
-        }));
+        // Nuevo cliente: con lo escrito ya cargado (nombre, celular o email).
+        var nuevo = buscado ? datosDesdeLaBusqueda(queryActual) : null;
+        drop.appendChild(itemEstatico('✨',
+            nuevo ? 'Nuevo cliente: «' + esc(queryActual) + '»' : 'Nuevo cliente',
+            nuevo ? 'Cargar el resto de sus datos' : 'Cargar sus datos',
+            function () { seleccionar('nuevo', nuevo); }));
+
+        // Consumidor final: venta sin datos. No aparece si la búsqueda encontró clientes.
+        if (!buscado || (!buscando && !clientes.length)) {
+            drop.appendChild(itemEstatico('🧾', 'Consumidor final', 'Venta rápida, sin datos del cliente', function () {
+                seleccionar('final', null);
+            }));
+        }
 
         posDrop();
         drop.style.display = '';
+    }
+
+    /** Una línea de ayuda dentro de la lista: no se elige. */
+    function itemNota(icono, texto) {
+        var nota = document.createElement('div');
+        nota.className = 'list-group-item text-muted small py-2 px-3 d-flex align-items-center gap-2';
+        nota.innerHTML = '<i class="bi ' + icono + '"></i><span>' + texto + '</span>';
+        return nota;
+    }
+
+    /** Lo escrito en el buscador, como datos del cliente nuevo: un email, un celular o el nombre. */
+    function datosDesdeLaBusqueda(texto) {
+        if (texto.indexOf('@') !== -1) return { email: texto };
+        if (/^[\d\s+()-]{6,}$/.test(texto)) return { celular: texto };
+        var partes = texto.split(/\s+/);
+        return { nombre: partes.shift(), apellido: partes.join(' ') };
     }
 
     function itemEstatico(icon, label, sub, onClick) {
@@ -270,6 +306,7 @@
             renderDrop([]);
             return;
         }
+        renderDrop([], true);
         debTimer = setTimeout(function () {
             fetch(urlClientes + '?q=' + encodeURIComponent(queryActual), {
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
@@ -336,6 +373,8 @@
             campos.forEach(function (f) { setField(f, data[f] || ''); });
             inputBuscar.value = [data.nombre, data.apellido].filter(Boolean).join(' ');
         } else {
+            // Nuevo: lo que se escribió en el buscador ya queda cargado.
+            campos.forEach(function (f) { if (data && data[f]) setField(f, data[f]); });
             inputBuscar.value = '';
         }
 
