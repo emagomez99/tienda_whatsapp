@@ -39,6 +39,7 @@
     @php
         $user = auth()->user();
         $logoAdmin = App\Models\Configuracion::logo();
+        $logoConFondo = $logoAdmin && App\Models\Configuracion::logoNecesitaFondoClaro();
         $nombreAdmin = App\Models\Configuracion::nombreTienda();
         $gruposMenu = App\Support\MenuDelPanel::para($user);
         $gruposConfiguracion = App\Support\MenuDelPanel::configuracion($user);
@@ -53,7 +54,7 @@
         <div class="panel-menu-marca">
             <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none" title="{{ $nombreAdmin }} — Inicio">
                 @if($logoAdmin)
-                    <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}">
+                    <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}" class="{{ $logoConFondo ? 'logo-con-fondo' : '' }}">
                 @else
                     <span class="panel-menu-inicial">{{ mb_strtoupper(mb_substr($nombreAdmin, 0, 1)) }}</span>
                     <span class="panel-menu-nombre">{{ $nombreAdmin }}</span>
@@ -61,6 +62,14 @@
             </a>
             <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminDrawer" aria-label="Cerrar el menú"></button>
         </div>
+
+        {{-- En escritorio el menú no se abre y cierra: se achica a los íconos y vuelve.
+             Botón redondo sobre el borde del menú, con una flecha que apunta hacia
+             donde va (‹ achica, › agranda). --}}
+        <button type="button" class="panel-menu-plegar d-none d-lg-inline-flex" id="plegar-menu"
+                aria-controls="adminDrawer" aria-expanded="true" title="Achicar el menú" aria-label="Achicar el menú">
+            <i class="bi bi-chevron-left"></i>
+        </button>
 
         {{-- Dos vistas, como en Tiendanube: el menú de todos los días y el de Configuración,
              que se desliza encima al tocar "Configuración". La que no se ve queda inert
@@ -123,14 +132,9 @@
                     data-bs-toggle="offcanvas" data-bs-target="#adminDrawer" aria-controls="adminDrawer" aria-label="Abrir el menú">
                 <i class="bi bi-list"></i>
             </button>
-            {{-- En escritorio el menú no se abre y cierra: se achica a los íconos y vuelve. --}}
-            <button class="btn btn-link panel-barra-boton d-none d-lg-inline-flex" type="button" id="plegar-menu"
-                    aria-controls="adminDrawer" aria-expanded="true" title="Achicar el menú" aria-label="Achicar el menú">
-                <i class="bi bi-layout-sidebar"></i>
-            </button>
             <a class="panel-barra-marca d-lg-none" href="{{ route('admin.dashboard') }}">
                 @if($logoAdmin)
-                    <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}">
+                    <img src="{{ url('storage/' . $logoAdmin) }}" alt="{{ $nombreAdmin }}" class="{{ $logoConFondo ? 'logo-con-fondo' : '' }}">
                 @else
                     {{ $nombreAdmin }}
                 @endif

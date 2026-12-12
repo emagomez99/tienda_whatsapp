@@ -327,6 +327,34 @@ body {
     }
     .panel-principal { margin-left: var(--panel-menu-ancho); }
 
+    /* El logo, centrado en su franja (en el celular comparte la fila con la X). */
+    .panel-menu-marca { justify-content: center; padding: 0 1rem; }
+
+    /* Achicar / agrandar: botón redondo sobre el borde derecho del menú, a la altura
+       de la línea bajo el logo (como Linear, Vercel o Supabase). La flecha apunta
+       hacia donde va y gira al achicarse. El menú y el contenido se acomodan con una
+       transición corta. */
+    .panel-menu, .panel-principal { transition: width .2s ease, margin-left .2s ease; }
+    .panel-menu-plegar {
+        position: absolute; top: calc(var(--panel-barra-alto) - 13px); right: -13px; z-index: 2;
+        width: 26px; height: 26px; padding: 0; border-radius: 50%;
+        align-items: center; justify-content: center;
+        background: var(--panel-superficie); color: var(--panel-texto-suave);
+        border: 1px solid var(--panel-borde); box-shadow: 0 1px 3px rgba(0, 0, 0, .12);
+        font-size: .8rem; line-height: 1; cursor: pointer;
+        transition: color .15s ease, background-color .15s ease, border-color .15s ease, transform .2s ease;
+    }
+    .panel-menu-plegar:hover, .panel-menu-plegar:focus-visible {
+        color: var(--panel-acento-oscuro); border-color: var(--panel-acento); background: var(--panel-acento-suave);
+    }
+    .panel-menu-plegar .bi { transition: transform .2s ease; }
+    .menu-plegado .panel-menu-plegar .bi { transform: rotate(180deg); }
+}
+@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+    .panel-menu, .panel-principal, .panel-menu-plegar, .panel-menu-plegar .bi { transition: none; }
+}
+@media (min-width: 992px) {
+
     /* Menú achicado (el botón de la barra, sólo en escritorio): quedan los íconos y
        el contenido gana lugar. El texto se esconde con font-size 0, sin tocar el
        marcado; cada opción lleva su nombre en el title. */
@@ -592,11 +620,10 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
     .tabla-variantes td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .75rem; color: var(--bs-secondary-color); margin-bottom: .15rem; }
 }
 
-/* Modo oscuro: el logo de la tienda está hecho para fondo claro (puede ser negro),
-   así que conserva una base blanca, como la que tiene en modo claro. */
-[data-bs-theme="dark"] .panel-menu-marca img,
-[data-bs-theme="dark"] .panel-barra-marca img,
-[data-bs-theme="dark"] .panel-acceso-logo { background: #fff; border-radius: 6px; padding: 2px 4px; }
+/* Modo oscuro: un logo oscuro (negro o azul sobre transparente) desaparecería sobre
+   el fondo, así que lleva una base blanca. Uno claro o dorado va directo: la base le
+   quedaba como una calcomanía. Lo decide Configuracion::logoNecesitaFondoClaro(). */
+[data-bs-theme="dark"] .logo-con-fondo { background: #fff; border-radius: 8px; padding: 3px 6px; }
 
 /* Un nombre larguísimo y sin espacios (255 letras pegadas) se parte en renglones en
    vez de ensanchar la página y dejar los botones de la fila fuera de la pantalla. */

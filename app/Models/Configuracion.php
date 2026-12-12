@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Support\ColorHex;
+use App\Support\LogoEnModoOscuro;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 
 class Configuracion extends Model
 {
@@ -83,6 +85,28 @@ class Configuracion extends Model
     public static function logo()
     {
         return self::obtener('logo', null);
+    }
+
+    /**
+     * Si el logo lleva base blanca en el panel con modo oscuro: los oscuros sí (si no,
+     * desaparecen), los claros o dorados no (les quedaba como una calcomanía). Ver
+     * LogoEnModoOscuro. Se calcula una vez por logo y se guarda junto con su ruta: al
+     * subir otro, la ruta cambia y se vuelve a calcular.
+     */
+    public static function logoNecesitaFondoClaro()
+    {
+        $logo = self::logo();
+        if (!$logo) {
+            return false;
+        }
+
+        [$deLogo, $valor] = array_pad(explode('|', (string) self::obtener('logo_en_modo_oscuro', ''), 2), 2, null);
+        if ($deLogo !== $logo) {
+            $valor = LogoEnModoOscuro::necesitaFondoClaro(Storage::disk('public')->path($logo)) ? 'con_fondo' : 'sin_fondo';
+            self::establecer('logo_en_modo_oscuro', $logo . '|' . $valor, 'Si el logo lleva base blanca en el panel oscuro (se calcula solo)');
+        }
+
+        return $valor === 'con_fondo';
     }
 
     // Alto del logo en la cabecera de la tienda, en px. El ancho se ajusta solo.

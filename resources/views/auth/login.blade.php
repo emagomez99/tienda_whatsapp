@@ -41,7 +41,8 @@
         <div class="panel-acceso-caja">
             <div class="text-center mb-4">
                 @if($logoLogin)
-                    <img src="{{ url('storage/' . $logoLogin) }}" alt="{{ $nombreTienda }}" class="panel-acceso-logo">
+                    <img src="{{ url('storage/' . $logoLogin) }}" alt="{{ $nombreTienda }}"
+                         class="panel-acceso-logo {{ App\Models\Configuracion::logoNecesitaFondoClaro() ? 'logo-con-fondo' : '' }}">
                 @else
                     <span class="panel-menu-inicial panel-acceso-inicial">{{ mb_strtoupper(mb_substr($nombreTienda, 0, 1)) }}</span>
                 @endif
