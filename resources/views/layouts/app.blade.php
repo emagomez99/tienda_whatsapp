@@ -130,7 +130,7 @@
                 {{-- Derecha: carrito --}}
                 <div class="barra-movil-lado barra-movil-lado-derecho">
                     <a href="{{ route('carrito.index') }}"
-                       class="icono-barra text-sobre-primario text-decoration-none position-relative p-1 {{ request()->routeIs('carrito.*') ? 'opacity-75' : '' }}">
+                       class="icono-barra text-sobre-menu text-decoration-none position-relative p-1 {{ request()->routeIs('carrito.*') ? 'opacity-75' : '' }}">
                         <i class="bi bi-cart3"></i>
                         <span class="cart-badge-mobile badge-carrito badge bg-danger rounded-pill position-absolute top-0 start-100 translate-middle{{ $cantidadCarrito > 0 ? '' : ' d-none' }}">
                             {{ $cantidadCarrito ?: '' }}
@@ -198,7 +198,7 @@
     {{-- Drawer mobile --}}
     <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="menuDrawer" aria-labelledby="menuDrawerLabel">
         <div class="offcanvas-header">
-            <a class="text-sobre-primario text-decoration-none fw-bold fs-5" href="{{ route('tienda.index') }}" id="menuDrawerLabel">
+            <a class="text-sobre-menu text-decoration-none fw-bold fs-5" href="{{ route('tienda.index') }}" id="menuDrawerLabel">
                 @if($logoTienda)
                     <img src="{{ url('storage/' . $logoTienda) }}" alt="{{ $nombreTienda }}" class="logo-tienda-drawer">
                     @if($mostrarNombre) <span class="ms-2">{{ $nombreTienda }}</span> @endif

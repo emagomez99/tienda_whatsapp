@@ -126,6 +126,9 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 /* El color de marca como texto (precios, totales): legible aun en tiendas de color claro. */
 .text-primary { color: var(--tienda-marca-tinta) !important; }
 .text-sobre-primario { color: var(--tienda-marca-texto) !important; }
+/* Sobre la barra del menú (y el cajón del celular), que puede tener otro color que la
+   marca: con marca dorada y menú negro, la letra de la marca (oscura) no se veía. */
+.text-sobre-menu { color: var(--tienda-menu-texto) !important; }
 .bg-primary { background-color: var(--tienda-marca) !important; color: var(--tienda-marca-texto); }
 .cifras { font-variant-numeric: tabular-nums; }
 
