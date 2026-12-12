@@ -974,6 +974,10 @@ footer { margin-top: auto; }
     border: 0; outline: 0; background: transparent; color: inherit; font: inherit;
     padding-right: .25rem; cursor: pointer; appearance: auto;
 }
+/* La lista que se despliega la dibuja el navegador con fondo blanco, pero las opciones
+   heredaban la letra de la píldora: con el fondo de la tienda oscuro quedaba blanco
+   sobre blanco. Colores fijos y legibles, sea cual sea el tema. */
+.refinar-pildora select option { background-color: #ffffff; color: #1d2433; }
 .refinar-boton { cursor: pointer; }
 .refinar-cuenta {
     min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
