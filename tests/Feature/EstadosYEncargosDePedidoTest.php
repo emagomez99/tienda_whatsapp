@@ -319,6 +319,8 @@ class EstadosYEncargosDePedidoTest extends TestCase
         $this->patch($this->url($pendienteId, '/estado'), ['volver' => 'lista', 'pedido_estado_id' => $this->estado('Entregado')->id])
             ->assertRedirect($lista);
         $this->assertSame('Entregado', $this->estadoDe($pendienteId));
+        // Entregado: no ofrece volver atrás (eso se corrige desde el pedido).
+        $this->get($lista)->assertDontSee('Marcar como confirmado');
 
         // Si falta stock, al pedido: ahí se ve qué falta.
         $this->enTenant(function () { Producto::where('descripcion', 'Remera')->update(['stock' => 0]); });

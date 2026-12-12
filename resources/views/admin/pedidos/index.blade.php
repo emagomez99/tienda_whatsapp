@@ -253,6 +253,9 @@
     .menu-acciones .dropdown-item .bi { width: 1.1rem; text-align: center; font-size: 1.05rem; }
     /* En el celular el ⋮ va encima del enlace que cubre la tarjeta (stretched-link, z-index 1). */
     .acciones-sobre-enlace { position: relative; z-index: 2; }
+    /* Con su menú abierto, la tarjeta va por encima de las demás: si no, el ⋮ de la
+       tarjeta de abajo (también en z-index 2, y más adelante) quedaba sobre el menú. */
+    .list-group-item:has(.dropdown-menu.show) { z-index: 3; }
     /* El color de cada estado, en su pestaña. */
     .punto-estado { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .2rem; vertical-align: middle; }
     /* El calendario de fechas, fijo dentro del panel de filtros y de su ancho. */

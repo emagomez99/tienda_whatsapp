@@ -1,15 +1,19 @@
 {{--
     El menú ⋮ de un pedido en la lista, como en Tiendanube: el pago, confirmar,
-    pasarlo a otro estado sin tocar el stock, verlo y cancelarlo. Cada acción vuelve a
+    pasarlo al paso siguiente sin tocar el stock, verlo y cancelarlo. Cada acción vuelve a
     la lista con sus filtros (volver=lista). Lo que mueve stock pide confirmación.
 
     Recibe $pedido y $estados (todos, en orden).
 --}}
 @php
-    // Los de su etapa, menos el que ya tiene: pasar a ésos no mueve el stock.
-    $otrosEstados = $pedido->esCancelado()
+    // Los pasos que siguen en la lista, de su misma etapa (pasar a ésos no mueve el
+    // stock). Volver atrás ("Marcar como confirmado" a uno entregado) confundía: para
+    // corregir un error está "¿En qué paso está?" en el pedido.
+    $enOrden = $estados->values();
+    $posicion = $enOrden->search(function ($e) use ($pedido) { return $e->id === $pedido->pedido_estado_id; });
+    $otrosEstados = $pedido->esCancelado() || $posicion === false
         ? collect()
-        : $estados->where('etapa', $pedido->estado)->where('id', '!=', $pedido->pedido_estado_id);
+        : $enOrden->slice($posicion + 1)->where('etapa', $pedido->estado);
     $cliente = trim($pedido->nombre . ' ' . $pedido->apellido);
 @endphp
 <div class="dropdown">
