@@ -337,7 +337,8 @@
         // Actualizar badge del carrito (mobile y desktop)
         // Para llamar la atención al agregar: la foto vuela al carrito de la barra y, al
         // llegar, el carrito se sacude y el número salta (ver .vuelo-al-carrito y
-        // .carrito-salta en tienda.css). Con "reducir movimiento", nada se mueve.
+        // .carrito-salta en tienda.css). Con "reducir movimiento" no vuela nada y el
+        // carrito parpadea en vez de saltar.
         var cantidadEnCarrito = {{ (int) $cantidadCarrito }};
         var volandoAlCarrito = false;
         var sinMovimiento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -407,7 +408,8 @@
                 }
             });
             // Sumó algo: el carrito se sacude (si hay una foto volando, lo hace al llegar).
-            if (cantidad > cantidadEnCarrito && !volandoAlCarrito && !sinMovimiento) sacudirCarrito();
+            // Con "reducir movimiento" también: tienda.css lo cambia por un parpadeo quieto.
+            if (cantidad > cantidadEnCarrito && !volandoAlCarrito) sacudirCarrito();
             cantidadEnCarrito = cantidad;
         }
     </script>

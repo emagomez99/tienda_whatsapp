@@ -239,8 +239,22 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     40% { scale: 1.5; }
 }
 .badge-salta { animation: badge-salta .5s ease; }
+/* Con "reducir movimiento" (Android "Quitar animaciones", iPhone "Reducir movimiento",
+   algunos ahorros de batería) nada salta ni vuela, pero el aviso sigue: el carrito
+   parpadea y el número se ilumina con un halo, sin moverse. */
+@keyframes carrito-brilla {
+    0%, 100% { opacity: 1; }
+    25% { opacity: .3; }
+    50% { opacity: 1; }
+    75% { opacity: .5; }
+}
+@keyframes badge-brilla {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+    40% { box-shadow: 0 0 0 6px rgba(220, 53, 69, .45); }
+}
 @media (prefers-reduced-motion: reduce) {
-    .carrito-salta, .badge-salta { animation: none; }
+    .carrito-salta { animation: carrito-brilla .9s ease; }
+    .badge-salta { animation: badge-brilla .9s ease; }
 }
 
 /* "2 en stock · 1 por encargue" (partials/encargue-js, LineaDeCarrito::avisoDeEncargue).
