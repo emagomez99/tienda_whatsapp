@@ -188,6 +188,17 @@ class ColorPrimarioTest extends TestCase
 
         $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_menu' => 'negro'])
             ->assertSessionHasErrors('color_menu');
+
+        // Tarjetas con color propio: negras sobre la página blanca, con su texto claro.
+        $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_tarjeta' => '#111111'])
+            ->assertSessionHasNoErrors();
+        $html = $this->get($this->urlTenant('/'))->assertOk()->getContent();
+        $this->assertStringContainsString('--tarjeta-fondo: #111111;', $html);
+        $this->assertStringContainsString('--tarjeta-texto: #f2f4f7;', $html);
+
+        $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_tarjeta' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertStringContainsString('--tarjeta-fondo: #ffffff;', $this->get($this->urlTenant('/'))->getContent());
     }
 
     public function test_color_oscuro_mantiene_texto_blanco_en_la_tienda()

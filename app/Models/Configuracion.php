@@ -172,10 +172,18 @@ class Configuracion extends Model
         return ColorHex::esValido($color) ? ColorHex::desde($color) : null;
     }
 
-    /** Los tres colores juntos, como variables CSS para la tienda (ver ColoresDeLaTienda). */
+    /** Color de las tarjetas (productos, carrito, checkout), o null: automático. */
+    public static function colorTarjeta()
+    {
+        $color = self::obtener('color_tarjeta', '');
+
+        return ColorHex::esValido($color) ? ColorHex::desde($color) : null;
+    }
+
+    /** Los colores juntos, como variables CSS para la tienda (ver ColoresDeLaTienda). */
     public static function coloresDeLaTienda()
     {
-        return new ColoresDeLaTienda(self::colorPrimario(), self::colorMenu(), self::colorFondo());
+        return new ColoresDeLaTienda(self::colorPrimario(), self::colorMenu(), self::colorFondo(), self::colorTarjeta());
     }
 
     // Paletas cerradas que existían antes de liberar el color. Solo se usan de

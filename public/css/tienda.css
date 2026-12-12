@@ -49,6 +49,17 @@
     --tienda-marca-oscuro: color-mix(in srgb, var(--color-primary) 85%, black);
     --tienda-marca-suave: color-mix(in srgb, var(--color-primary) 10%, var(--tienda-superficie));
 
+    /* Tarjetas (productos, carrito, checkout): las mismas de la página salvo que la
+       tienda elija un color propio (los redefine el layout; ver .card más abajo). */
+    --tarjeta-fondo: var(--tienda-superficie);
+    --tarjeta-suave: var(--tienda-superficie-suave);
+    --tarjeta-borde: var(--tienda-borde);
+    --tarjeta-texto: var(--tienda-texto);
+    --tarjeta-texto-suave: var(--tienda-texto-suave);
+    --tarjeta-texto-tenue: var(--tienda-texto-tenue);
+    --tarjeta-tinta: var(--color-primary-tinta);
+    --tarjeta-foto: var(--tienda-foto-fondo);
+
     /* Barra del menú (y cajón del celular): su propio color, o el de marca. */
     --tienda-menu: var(--color-menu, var(--color-primary));
     --tienda-menu-texto: var(--color-menu-texto, var(--color-primary-texto));
@@ -217,6 +228,30 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     --bs-card-cap-bg: var(--tienda-superficie);
     --bs-card-cap-padding-y: .85rem;
     box-shadow: var(--tienda-sombra);
+}
+/* Adentro de una tarjeta, los tokens salen de su color (Configuración › Apariencia ›
+   Tarjetas): texto, chips, bordes, precio y campos se leen aunque la tarjeta sea
+   oscura sobre una página clara, o al revés. Sin color propio son los de la página. */
+.card {
+    --tienda-superficie: var(--tarjeta-fondo);
+    --tienda-superficie-suave: var(--tarjeta-suave);
+    --tienda-borde: var(--tarjeta-borde);
+    --tienda-borde-fuerte: var(--tarjeta-borde);
+    --tienda-texto: var(--tarjeta-texto);
+    --tienda-texto-suave: var(--tarjeta-texto-suave);
+    --tienda-texto-tenue: var(--tarjeta-texto-tenue);
+    --tienda-marca-tinta: var(--tarjeta-tinta);
+    --tienda-marca-suave: color-mix(in srgb, var(--tienda-marca) 10%, var(--tarjeta-fondo));
+    --tienda-foto-fondo: var(--tarjeta-foto);
+    --bs-body-bg: var(--tarjeta-fondo);
+    --bs-body-color: var(--tarjeta-texto);
+    --bs-emphasis-color: var(--tarjeta-texto);
+    --bs-secondary-color: var(--tarjeta-texto-suave);
+    --bs-border-color: var(--tarjeta-borde);
+    --bs-link-color: var(--tarjeta-tinta);
+    --bs-card-bg: var(--tarjeta-fondo);
+    --bs-card-color: var(--tarjeta-texto);
+    color: var(--tarjeta-texto);
 }
 .card-header { font-weight: 600; }
 .card-header h5, .card-header h6 { font-size: 1rem; font-weight: 600; }

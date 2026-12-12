@@ -79,6 +79,7 @@ class ConfiguracionController extends Controller
             // Vacíos: la barra va con el principal y el fondo, blanco.
             'color_menu'                 => ['nullable', 'regex:' . ColorHex::PATRON],
             'color_fondo'                => ['nullable', 'regex:' . ColorHex::PATRON],
+            'color_tarjeta'              => ['nullable', 'regex:' . ColorHex::PATRON],
             'posicion_menu'              => 'required|in:superior,lateral',
             'pedir_direccion_envio'      => 'required|in:true,false',
             'template_whatsapp'          => 'nullable|string|max:2000',
@@ -115,7 +116,12 @@ class ConfiguracionController extends Controller
         Configuracion::establecer('nombre_tienda', $request->nombre_tienda, 'Nombre de la tienda');
         Configuracion::establecer('logo_alto', (string) ($request->input('logo_alto') ?: Configuracion::LOGO_ALTO_DEFAULT), 'Alto del logo en la cabecera (px)');
         Configuracion::establecer('color_primario', ColorHex::desde($request->color_primario)->hex(), 'Color principal de la tienda');
-        foreach (['color_menu' => 'Color de la barra del menú de la tienda', 'color_fondo' => 'Color del fondo de la tienda'] as $clave => $descripcion) {
+        $colores = [
+            'color_menu'    => 'Color de la barra del menú de la tienda',
+            'color_fondo'   => 'Color del fondo de la tienda',
+            'color_tarjeta' => 'Color de las tarjetas de la tienda',
+        ];
+        foreach ($colores as $clave => $descripcion) {
             if ($request->has($clave)) {
                 $color = $request->input($clave);
                 Configuracion::establecer($clave, $color ? ColorHex::desde($color)->hex() : '', $descripcion);

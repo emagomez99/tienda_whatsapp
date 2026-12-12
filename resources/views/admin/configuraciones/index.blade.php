@@ -69,6 +69,9 @@
                         $fondoGuardado = optional(App\Models\Configuracion::colorFondo())->hex() ?: '';
                         $fondoElegido  = (string) old('color_fondo', $fondoGuardado);
                         $fondoBlanco   = ! App\Support\ColorHex::esValido($fondoElegido);
+                        $tarjetaGuardada = optional(App\Models\Configuracion::colorTarjeta())->hex() ?: '';
+                        $tarjetaElegida  = (string) old('color_tarjeta', $tarjetaGuardada);
+                        $tarjetaAuto     = ! App\Support\ColorHex::esValido($tarjetaElegida);
                         $colorCabecera = $menuIgual ? $colorPreview : App\Support\ColorHex::desde($menuElegido);
 
                         $mostrarNombrePreview = old('mostrar_nombre_tienda', App\Models\Configuracion::obtener('mostrar_nombre_tienda', 'true')) === 'true';
@@ -233,7 +236,7 @@
                          arma sola un tema oscuro (App\Support\ColoresDeLaTienda). --}}
                     <div class="ajuste-seccion mt-4">Colores de la tienda</div>
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-xl-3">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_primario" class="fw-semibold d-block">Botones, precios y detalles</label>
                                 <div class="small text-muted ajuste-color-ayuda">Agregar, Comprar, los precios y los links.</div>
@@ -247,7 +250,7 @@
                                 @enderror
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-xl-3">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_menu_elegir" class="fw-semibold d-block">Barra del menú</label>
                                 <div class="small text-muted ajuste-color-ayuda">La franja de arriba, con el logo y el menú.</div>
@@ -266,7 +269,7 @@
                                 @enderror
                             </div>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6 col-xl-3">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_fondo_elegir" class="fw-semibold d-block">Fondo de la página</label>
                                 <div class="small text-muted ajuste-color-ayuda">Detrás de los productos. Si es oscuro, todo se acomoda solo.</div>
@@ -281,6 +284,25 @@
                                 </div>
                                 <input type="hidden" name="color_fondo" id="color_fondo" value="{{ $fondoBlanco ? '' : $fondoElegido }}">
                                 @error('color_fondo')
+                                    <div class="small text-danger mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-xl-3">
+                            <div class="ajuste-tarjeta h-100">
+                                <label for="color_tarjeta_elegir" class="fw-semibold d-block">Tarjetas</label>
+                                <div class="small text-muted ajuste-color-ayuda">Productos, carrito y checkout. Su texto se acomoda solo.</div>
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <input type="color" class="form-control form-control-color @error('color_tarjeta') is-invalid @enderror"
+                                           id="color_tarjeta_elegir" value="{{ $tarjetaAuto ? '#ffffff' : $tarjetaElegida }}" title="Elegir color" {{ $tarjetaAuto ? 'disabled' : '' }}>
+                                    <span id="color_tarjeta_valor" class="font-monospace text-muted">{{ $tarjetaAuto ? 'automático' : $tarjetaElegida }}</span>
+                                </div>
+                                <div class="form-check mt-2 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="color_tarjeta_auto" {{ $tarjetaAuto ? 'checked' : '' }}>
+                                    <label class="form-check-label small" for="color_tarjeta_auto">Automático</label>
+                                </div>
+                                <input type="hidden" name="color_tarjeta" id="color_tarjeta" value="{{ $tarjetaAuto ? '' : $tarjetaElegida }}">
+                                @error('color_tarjeta')
                                     <div class="small text-danger mt-1">{{ $message }}</div>
                                 @enderror
                             </div>
@@ -1122,6 +1144,10 @@ document.querySelectorAll('input[type=file][data-miniatura]').forEach(function (
     var fondoValor  = document.getElementById('color_fondo_valor');
     var fondoBlanco = document.getElementById('color_fondo_blanco');
     var fondoCampo  = document.getElementById('color_fondo');
+    var tarjetaElegir = document.getElementById('color_tarjeta_elegir');
+    var tarjetaValor  = document.getElementById('color_tarjeta_valor');
+    var tarjetaAuto   = document.getElementById('color_tarjeta_auto');
+    var tarjetaCampo  = document.getElementById('color_tarjeta');
     var pagina      = document.getElementById('pagina_preview');
     var tarjeta     = document.getElementById('pagina_preview_tarjeta');
     var precio      = document.getElementById('pagina_preview_precio');
@@ -1171,15 +1197,23 @@ document.querySelectorAll('input[type=file][data-miniatura]').forEach(function (
         fondoValor.textContent = fondoBlanco.checked ? 'blanco' : fondo;
         fondoCampo.value = fondoBlanco.checked ? '' : fondo;
 
-        // Mismo criterio que ColoresDeLaTienda: con fondo oscuro, tarjetas un poco más claras que él.
+        // Mismo criterio que ColoresDeLaTienda: automáticas, las tarjetas son blancas, o
+        // con fondo oscuro un poco más claras que él; con color propio, su texto sale de él.
         var oscuro = esOscuro(fondo);
-        var superficie = oscuro ? mezclar(fondo, '#ffffff', 0.08) : '#ffffff';
+        var automatica = oscuro ? mezclar(fondo, '#ffffff', 0.08) : '#ffffff';
+        tarjetaElegir.disabled = tarjetaAuto.checked;
+        if (tarjetaAuto.checked) tarjetaElegir.value = automatica;
+        var colorTarjeta = tarjetaElegir.value.toLowerCase();
+        tarjetaValor.textContent = tarjetaAuto.checked ? 'automático' : colorTarjeta;
+        tarjetaCampo.value = tarjetaAuto.checked ? '' : colorTarjeta;
+        var tarjetaOscura = esOscuro(colorTarjeta);
+
         pagina.style.backgroundColor = fondo;
         paginaTexto.style.color = oscuro ? '#b8bfcb' : '#5f6878';
-        tarjeta.style.backgroundColor = superficie;
-        tarjeta.style.color = oscuro ? '#f2f4f7' : '#1d2433';
-        tarjeta.style.border = '1px solid ' + (oscuro ? mezclar(fondo, '#ffffff', 0.16) : '#e7e9ee');
-        precio.style.color = legibleSobre(hex, superficie);
+        tarjeta.style.backgroundColor = colorTarjeta;
+        tarjeta.style.color = tarjetaOscura ? '#f2f4f7' : '#1d2433';
+        tarjeta.style.border = '1px solid ' + (tarjetaOscura ? mezclar(colorTarjeta, '#ffffff', 0.16) : mezclar(colorTarjeta, '#000000', 0.10));
+        precio.style.color = legibleSobre(hex, colorTarjeta);
         boton.style.backgroundColor = hex;
         boton.style.color = textoLegibleSobre(hex);
 
@@ -1208,8 +1242,8 @@ document.querySelectorAll('input[type=file][data-miniatura]').forEach(function (
         lector.readAsDataURL(archivo.files[0]);
     });
 
-    [color, alto, campoNombre, menuElegir, fondoElegir].forEach(function (el) { el.addEventListener('input', actualizar); });
-    [mostrarNombre, eliminar, menuIgual, fondoBlanco].forEach(function (el) { if (el) el.addEventListener('change', actualizar); });
+    [color, alto, campoNombre, menuElegir, fondoElegir, tarjetaElegir].forEach(function (el) { el.addEventListener('input', actualizar); });
+    [mostrarNombre, eliminar, menuIgual, fondoBlanco, tarjetaAuto].forEach(function (el) { if (el) el.addEventListener('change', actualizar); });
 
     actualizar();
 })();

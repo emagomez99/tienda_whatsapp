@@ -9,13 +9,48 @@ use Tests\TestCase;
 /** Los tres colores de la tienda (botones, barra del menú y fondo) como variables CSS. */
 class ColoresDeLaTiendaTest extends TestCase
 {
-    private function colores(string $marca, ?string $menu = null, ?string $fondo = null): ColoresDeLaTienda
+    private function colores(string $marca, ?string $menu = null, ?string $fondo = null, ?string $tarjeta = null): ColoresDeLaTienda
     {
         return new ColoresDeLaTienda(
             ColorHex::desde($marca),
             $menu ? ColorHex::desde($menu) : null,
-            $fondo ? ColorHex::desde($fondo) : null
+            $fondo ? ColorHex::desde($fondo) : null,
+            $tarjeta ? ColorHex::desde($tarjeta) : null
         );
+    }
+
+    /** @test */
+    public function sin_color_de_tarjeta_son_blancas_con_los_tonos_de_siempre()
+    {
+        $v = $this->colores('#0d6efd')->variables();
+
+        $this->assertSame('#ffffff', $v['--tarjeta-fondo']);
+        $this->assertSame('#e7e9ee', $v['--tarjeta-borde']);
+        $this->assertSame('#1d2433', $v['--tarjeta-texto']);
+    }
+
+    /** @test */
+    public function una_tarjeta_oscura_sobre_una_pagina_clara_tiene_su_propio_texto()
+    {
+        $v = $this->colores('#c9a24a', '#000000', '#e6e6fa', '#111111')->variables();
+
+        // La página sigue clara (texto oscuro de siempre); adentro de la tarjeta, texto claro.
+        $this->assertArrayNotHasKey('--tienda-texto', $v);
+        $this->assertSame('#111111', $v['--tarjeta-fondo']);
+        $this->assertSame(ColoresDeLaTienda::TEXTO_OSCURO, $v['--tarjeta-texto']);
+        $this->assertGreaterThanOrEqual(4.5, ColorHex::desde($v['--tarjeta-texto'])->contrasteCon(ColorHex::desde('#111111')));
+        // El precio dorado se lee sobre la tarjeta negra.
+        $this->assertGreaterThanOrEqual(3.0, ColorHex::desde($v['--tarjeta-tinta'])->contrasteCon(ColorHex::desde('#111111')));
+    }
+
+    /** @test */
+    public function una_tarjeta_clara_de_color_tiene_texto_oscuro_y_bordes_de_su_tono()
+    {
+        $v = $this->colores('#0d6efd', null, null, '#fdf6e3')->variables();
+
+        $this->assertSame('#1d2433', $v['--tarjeta-texto']);
+        $this->assertNotSame('#e7e9ee', $v['--tarjeta-borde']);
+        $this->assertSame('#ffffff', $v['--tarjeta-foto']);
     }
 
     /** @test */
