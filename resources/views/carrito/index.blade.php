@@ -120,6 +120,9 @@
                                         <input type="number"
                                                value="{{ $item['cantidad'] }}"
                                                min="1"
+                                               data-encargue="{{ $prod->por_encargue ? 1 : 0 }}"
+                                               data-en-stock="{{ max(0, (int) $item['linea']->origen()->stock) }}"
+                                               data-aviso-siempre
                                                class="form-control form-control-sm text-center qty-input mx-1">
                                         <button type="button"
                                                 class="btn btn-outline-secondary btn-sm btn-increment">
@@ -148,6 +151,9 @@
                                 </div>
 
                                 <div class="qty-feedback text-warning-emphasis small mt-1"></div>
+                                {{-- "2 en stock · 1 por encargue": de entrada, y al cambiar la cantidad (partials/encargue-js). --}}
+                                @php $avisoEncargue = $item['linea']->avisoDeEncargue(); @endphp
+                                <div class="aviso-encargue {{ $avisoEncargue ? '' : 'd-none' }}" aria-live="polite">{{ $avisoEncargue }}</div>
                             </div>
                         </div>
                     @endforeach
@@ -227,6 +233,7 @@
         input.value = nuevaCantidad;
         btnDec.disabled = nuevaCantidad <= 1;
         feedback.textContent = '';
+        if (window.avisarEncargue) window.avisarEncargue(input);
 
         clearTimeout(timers[productoId]);
         timers[productoId] = setTimeout(function () {
@@ -248,6 +255,7 @@
                 const cantidadFinal = data.cantidad;
                 input.value = cantidadFinal;
                 btnDec.disabled = cantidadFinal <= 1;
+                if (window.avisarEncargue) window.avisarEncargue(input);
 
                 const subtotalEl = document.getElementById('subtotal-' + productoId);
                 if (subtotalEl) {

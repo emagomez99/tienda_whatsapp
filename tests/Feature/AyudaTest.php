@@ -98,6 +98,8 @@ class AyudaTest extends TestCase
         // Los dos botones de la barra, y las preferencias aplicadas antes de los estilos (sin parpadeo).
         $this->assertStringContainsString('id="cambiar-tema"', $html);
         $this->assertStringContainsString('id="plegar-menu"', $html);
+        // Los campos de números no dejan escribir "e", "+" ni lo que no corresponde.
+        $this->assertStringContainsString('id="numeros-sin-letras"', $html);
         $this->assertLessThan(strpos($html, 'css/admin.css'), strpos($html, "localStorage.getItem('panel-tema')"));
         // Achicado quedan sólo los íconos: cada opción dice su nombre en el title.
         $this->assertStringContainsString('title="Pedidos" class="panel-menu-item', $html);

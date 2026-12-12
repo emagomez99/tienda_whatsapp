@@ -164,6 +164,9 @@
                                 <div class="ms-2 me-auto">
                                     <div class="fw-bold">{{ $item['linea']->descripcion() }}</div>
                                     <small class="text-muted">Cantidad: {{ $item['cantidad'] }}</small>
+                                    @if($avisoEncargue = $item['linea']->avisoDeEncargue())
+                                        <div class="aviso-encargue">{{ $avisoEncargue }}</div>
+                                    @endif
                                     @if($item['linea']->codigo())
                                         <br><small class="text-muted">Cod: {{ $item['linea']->codigo() }}</small>
                                     @endif

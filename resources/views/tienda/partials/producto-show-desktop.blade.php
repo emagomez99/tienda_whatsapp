@@ -135,6 +135,7 @@
                         </button>
                         <input type="number" name="cantidad" value="1" min="1"
                                @if($maxStock !== null) max="{{ $maxStock }}" @endif
+                               data-encargue="{{ $producto->por_encargue ? 1 : 0 }}" data-en-stock="{{ max(0, (int) $producto->stock) }}"
                                class="form-control text-center input-cantidad">
                         <button type="button" class="btn btn-outline-secondary btn-increment" {{ $maxStock === 1 ? 'disabled' : '' }}>
                             <i class="bi bi-plus"></i>
@@ -143,6 +144,7 @@
                             <i class="bi bi-cart-plus"></i> Agregar al carrito
                         </button>
                     </div>
+                    <div class="aviso-encargue d-none" aria-live="polite"></div>
                 </form>
             @endif
 

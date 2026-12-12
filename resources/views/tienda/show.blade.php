@@ -99,6 +99,11 @@
 
             if (elegida) {
                 maxStock = elegida.sePide ? elegida.stock : 0;
+                // Para "2 en stock · 1 por encargue" (partials/encargue-js): el stock de la opción.
+                document.querySelectorAll('.input-cantidad').forEach(function (campo) {
+                    campo.dataset.encargue = elegida.sePide && elegida.stock === null ? '1' : '0';
+                    campo.dataset.enStock = elegida.cantidad;
+                });
                 document.querySelectorAll('.ficha-precio, .ficha-precio-movil').forEach(function (el) { el.textContent = elegida.precio; });
                 // El precio tachado, si esta opción usa la oferta del producto.
                 document.querySelectorAll('.ficha-precio-anterior').forEach(function (el) {
@@ -155,6 +160,7 @@
             if (maxStock !== null && maxStock > 0 && val > maxStock) { val = maxStock; input.value = val; }
             if (maxStock !== null) { input.max = Math.max(maxStock, 1); } else { input.removeAttribute('max'); }
             actualizarBotones(val);
+            if (window.avisarEncargue) window.avisarEncargue(input);
         });
 
         btnDec.addEventListener('click', function () {

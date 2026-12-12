@@ -82,6 +82,35 @@ final class LineaDeCarrito
         return ($this->variante && $this->variante->codigo) ? $this->variante->codigo : $this->producto->id_proveedor;
     }
 
+    /**
+     * Cuántas de esta línea no hay en stock y se encargan: sólo si el producto se puede
+     * pedir sin stock ("Se puede pedir sin stock"); si no, la cantidad nunca pasa el stock.
+     */
+    public function porEncargue(): int
+    {
+        if (!$this->producto->por_encargue) {
+            return 0;
+        }
+
+        return max(0, $this->cantidad - max(0, (int) $this->origen()->stock));
+    }
+
+    /**
+     * Para que el cliente (y la tienda, en el WhatsApp) sepa qué sale ya y qué hay que
+     * esperar: "2 en stock · 1 por encargue", "Por encargue" si no hay ninguna, o null
+     * si sale todo del stock.
+     */
+    public function avisoDeEncargue(): ?string
+    {
+        $porEncargue = $this->porEncargue();
+        if ($porEncargue === 0) {
+            return null;
+        }
+        $enStock = $this->cantidad - $porEncargue;
+
+        return $enStock > 0 ? "{$enStock} en stock · {$porEncargue} por encargue" : 'Por encargue';
+    }
+
     /** Para las URLs de actualizar, quitar y consultar stock de esta línea. */
     public function parametros(): array
     {

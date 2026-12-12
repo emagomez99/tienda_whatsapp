@@ -215,6 +215,11 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 }
 /* El botón de agregar no se parte en dos renglones en un celular angosto. */
 .selector-cantidad .btn-primary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* "2 en stock · 1 por encargue" (partials/encargue-js, LineaDeCarrito::avisoDeEncargue).
+   Con los tokens de la tarjeta: se lee en cualquier color de tarjeta. */
+.aviso-encargue { margin-top: .4rem; font-size: .82rem; font-weight: 500; color: var(--tienda-texto-suave); }
+.aviso-encargue::before { font-family: 'bootstrap-icons'; content: '\f293'; margin-right: .3rem; vertical-align: -.1em; }
 @media (max-width: 575.98px) { .selector-cantidad-grande { --tienda-control-alto: 40px; } }
 .selector-cantidad input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .selector-cantidad input[type=number]::-webkit-outer-spin-button,

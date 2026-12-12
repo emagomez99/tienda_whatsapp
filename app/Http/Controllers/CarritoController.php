@@ -244,6 +244,10 @@ class CarritoController extends Controller
                 $lineaBase .= ' (' . $linea->codigo() . ')';
             }
             $lineaBase .= " x{$linea->cantidad}";
+            // La tienda ve en el mensaje cuántas tiene que encargar.
+            if ($aviso = $linea->avisoDeEncargue()) {
+                $lineaBase .= " ({$aviso})";
+            }
             if ($mostrarPrecios) {
                 $lineaBase .= " - {$simbolo}" . number_format($linea->subtotal(), 2, ',', '.');
             }

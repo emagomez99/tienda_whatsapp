@@ -92,6 +92,7 @@
                                     </button>
                                     <input type="number" name="cantidad" value="1" min="1"
                                            @if($maxGrid !== null) max="{{ $maxGrid }}" @endif
+                                           data-encargue="{{ $producto->por_encargue ? 1 : 0 }}" data-en-stock="{{ max(0, (int) $producto->stock) }}"
                                            class="form-control form-control-sm text-center qty-grid">
                                     <button type="button" class="btn btn-outline-secondary btn-sm btn-inc" {{ $maxGrid === 1 ? 'disabled' : '' }}>
                                         <i class="bi bi-plus"></i>
@@ -100,6 +101,8 @@
                                         <i class="bi bi-cart-plus"></i> Agregar
                                     </button>
                                 </div>
+                                {{-- "2 en stock · 1 por encargue" (partials/encargue-js). --}}
+                                <div class="aviso-encargue d-none" aria-live="polite"></div>
                             </form>
                         @else
                             <button class="btn btn-light btn-sm w-100 text-muted producto-sin-stock-boton" disabled>

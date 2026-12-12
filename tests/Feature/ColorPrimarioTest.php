@@ -143,6 +143,8 @@ class ColorPrimarioTest extends TestCase
         $this->assertStringContainsString('--color-primary: #ffeb3b;', $html);
         $this->assertStringContainsString('--color-primary-texto: #212529;', $html);
         $this->assertStringContainsString('navbar-light navbar-custom', $html);
+        // La tienda también limpia los campos de números (la cantidad).
+        $this->assertStringContainsString('id="numeros-sin-letras"', $html);
     }
 
     public function test_el_admin_usa_el_mismo_color_con_texto_legible()

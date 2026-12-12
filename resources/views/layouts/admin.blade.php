@@ -226,6 +226,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     {{-- showToast(): lo usan pantallas del panel (Variantes del producto) y antes sólo existía en la tienda. --}}
     @include('partials.toast-js')
+    @include('partials.numeros-js')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('#toast-container .toast').forEach(function (el) {
