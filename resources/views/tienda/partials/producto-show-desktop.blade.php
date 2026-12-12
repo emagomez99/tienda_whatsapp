@@ -70,41 +70,14 @@
                 <p class="text-muted small mb-1">Proveedor: {{ $producto->proveedor->nombre }}</p>
             @endif
 
-            @if($producto->detalle)
-                <div class="my-3 ficha-detalle">{!! \App\Support\HtmlSeguro::limpiar($producto->detalle) !!}</div>
-                <hr>
-            @endif
-
+            {{-- Como en Tiendanube: arriba lo que decide la compra (precio, opción, stock,
+                 agregar) y abajo la descripción y los datos. Antes una descripción larga
+                 empujaba el precio fuera de la pantalla. --}}
             @if($mostrarPrecios)
                 <div class="my-3">
                     @include('tienda.partials.precio-anterior', ['clase' => ''])
                     <div class="ficha-precio text-primary">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
                     @include('tienda.partials.segun-como-pague')
-                </div>
-            @endif
-
-            @if($producto->etiquetasPublicas->isNotEmpty())
-                <div class="mb-3">
-                    <div class="ficha-rotulo">Características:</div>
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach(App\Models\Producto::agruparCaracteristicas($producto->etiquetasPublicas) as $caracteristica)
-                            <span class="tienda-chip tienda-chip-grande">{{ $caracteristica['etiqueta']->nombre }}: {{ $caracteristica['texto'] }}</span>
-                        @endforeach
-                    </div>
-                </div>
-            @endif
-
-            @if($producto->especificaciones->count() > 0)
-                <div class="mb-3">
-                    <div class="ficha-rotulo">Especificaciones:</div>
-                    <table class="table table-sm table-striped ficha-especificaciones mt-2">
-                        @foreach($producto->especificaciones as $espec)
-                            <tr>
-                                <td class="fw-bold">{{ $espec->clave }}</td>
-                                <td>{{ $espec->valor }}</td>
-                            </tr>
-                        @endforeach
-                    </table>
                 </div>
             @endif
 
@@ -156,6 +129,39 @@
                     <i class="bi bi-share me-1"></i> Compartir
                 </button>
             </div>
+
+            @if($producto->detalle || $producto->etiquetasPublicas->isNotEmpty() || $producto->especificaciones->count() > 0)
+                <hr class="my-4">
+            @endif
+
+            @if($producto->detalle)
+                <div class="mb-3 ficha-detalle">{!! \App\Support\HtmlSeguro::limpiar($producto->detalle) !!}</div>
+            @endif
+
+            @if($producto->etiquetasPublicas->isNotEmpty())
+                <div class="mb-3">
+                    <div class="ficha-rotulo">Características:</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach(App\Models\Producto::agruparCaracteristicas($producto->etiquetasPublicas) as $caracteristica)
+                            <span class="tienda-chip tienda-chip-grande">{{ $caracteristica['etiqueta']->nombre }}: {{ $caracteristica['texto'] }}</span>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            @if($producto->especificaciones->count() > 0)
+                <div class="mb-3">
+                    <div class="ficha-rotulo">Especificaciones:</div>
+                    <table class="table table-sm table-striped ficha-especificaciones mt-2">
+                        @foreach($producto->especificaciones as $espec)
+                            <tr>
+                                <td class="fw-bold">{{ $espec->clave }}</td>
+                                <td>{{ $espec->valor }}</td>
+                            </tr>
+                        @endforeach
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
 </div>

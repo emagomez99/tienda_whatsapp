@@ -75,7 +75,10 @@
 </style>
 @endpush
 
-@push('scripts')
+{{-- prepend y no push: la definición tiene que ir antes que los scripts que la usan, y
+     en Laravel 8 los push se ordenan por la profundidad de cada vista, no por el orden
+     en que aparecen (mover el bloque de precio arriba del de categorías los invertía). --}}
+@prepend('scripts')
 <script>
 /**
  * Lista con búsqueda y alta rápida de categorías dentro de un offcanvas.
@@ -258,5 +261,5 @@ function PanelDeCategorias(panel, elegidas, alCambiar) {
     pintarLista();
 }
 </script>
-@endpush
+@endprepend
 @endonce

@@ -85,6 +85,9 @@
             </div>
         </div>
 
+        {{-- El precio, enseguida del nombre: es lo que más se mira y se cambia (como en Tiendanube). --}}
+        @include('admin.productos.partials.card-precio')
+
         {{-- Inventario --}}
         <div class="card mb-4">
             <div class="card-header">
@@ -169,7 +172,6 @@
         @include('admin.productos.partials.etiquetas', ['valoresIniciales' => $etiquetasIniciales])
         @include('admin.productos.partials.variantes')
         @include('admin.productos.partials.especificaciones', ['especificacionesIniciales' => $especificacionesIniciales])
-        @include('admin.productos.partials.card-precio')
         @include('admin.productos.partials.galeria')
         @include('admin.productos.partials.card-seo')
     </div>
