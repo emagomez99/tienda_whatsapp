@@ -50,6 +50,8 @@ class ColoresDeLaTiendaTest extends TestCase
         $this->assertSame('#000000', $v['--color-menu']);
         $this->assertSame('#ffffff', $v['--color-menu-texto']);
         $this->assertSame(ColoresDeLaTienda::TEXTO_OSCURO, $v['--tienda-texto']);
+        // Las fotos (casi siempre con fondo blanco) van sobre blanco, no sobre la tarjeta oscura.
+        $this->assertSame('#ffffff', $v['--tienda-foto-fondo']);
 
         // Las tarjetas, un poco más claras que el fondo; el texto claro se lee encima.
         $superficie = ColorHex::desde($v['--tienda-superficie']);

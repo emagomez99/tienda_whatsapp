@@ -103,6 +103,10 @@ class ColoresDeLaTienda
             '--tienda-texto'            => self::TEXTO_OSCURO,
             '--tienda-texto-suave'      => self::TEXTO_SUAVE_OSCURO,
             '--tienda-texto-tenue'      => self::TEXTO_TENUE_OSCURO,
+            // Las fotos de producto casi siempre vienen con fondo blanco: sobre la
+            // tarjeta oscura quedaban como un recuadro suelto. La zona de la foto va
+            // blanca de borde a borde y el blanco de la foto se funde con ella.
+            '--tienda-foto-fondo'       => self::BLANCO,
         ];
     }
 }

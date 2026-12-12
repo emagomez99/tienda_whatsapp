@@ -236,7 +236,7 @@
                         <div class="col-md-4">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_primario" class="fw-semibold d-block">Botones, precios y detalles</label>
-                                <div class="small text-muted">Agregar, Comprar, los precios y los links.</div>
+                                <div class="small text-muted ajuste-color-ayuda">Agregar, Comprar, los precios y los links.</div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <input type="color" class="form-control form-control-color @error('color_primario') is-invalid @enderror"
                                            id="color_primario" name="color_primario" value="{{ $colorElegido }}" title="Elegir color">
@@ -250,7 +250,7 @@
                         <div class="col-md-4">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_menu_elegir" class="fw-semibold d-block">Barra del menú</label>
-                                <div class="small text-muted">La franja de arriba, con el logo y el menú.</div>
+                                <div class="small text-muted ajuste-color-ayuda">La franja de arriba, con el logo y el menú.</div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <input type="color" class="form-control form-control-color @error('color_menu') is-invalid @enderror"
                                            id="color_menu_elegir" value="{{ $menuIgual ? $colorElegido : $menuElegido }}" title="Elegir color" {{ $menuIgual ? 'disabled' : '' }}>
@@ -269,7 +269,7 @@
                         <div class="col-md-4">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="color_fondo_elegir" class="fw-semibold d-block">Fondo de la página</label>
-                                <div class="small text-muted">Detrás de los productos. Si es oscuro, los textos y las tarjetas se acomodan solos.</div>
+                                <div class="small text-muted ajuste-color-ayuda">Detrás de los productos. Si es oscuro, todo se acomoda solo.</div>
                                 <div class="d-flex align-items-center gap-2 mt-2">
                                     <input type="color" class="form-control form-control-color @error('color_fondo') is-invalid @enderror"
                                            id="color_fondo_elegir" value="{{ $fondoBlanco ? '#ffffff' : $fondoElegido }}" title="Elegir color" {{ $fondoBlanco ? 'disabled' : '' }}>
@@ -797,6 +797,9 @@
     /* .ajuste-seccion, .ajuste-tarjeta, .ajuste-opcion: en public/css/admin.css.
        Acá queda sólo lo que imita a la tienda, a Google o a WhatsApp, con sus colores. */
     .preview-card { font-size: .85rem; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.07); border: none; }
+    /* Colores de la tienda: la ayuda de las tres tarjetas ocupa siempre dos renglones,
+       así los selectores y las casillas quedan a la misma altura aunque una sea más larga. */
+    .ajuste-color-ayuda { min-height: calc(2 * 1.5em); }
     .preview-card-nombre { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .preview-card-precio { color: var(--preview-primario, #0d6efd); font-size: 1rem; }
     .preview-card-boton { background: var(--preview-primario, #0d6efd) !important; border-color: var(--preview-primario, #0d6efd) !important; color: var(--preview-primario-texto, #fff) !important; opacity: 1 !important; }

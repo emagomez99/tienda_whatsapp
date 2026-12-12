@@ -33,6 +33,7 @@
     --tienda-fondo: #ffffff;              /* detrás de todo */
     --tienda-superficie: #ffffff;         /* tarjetas, menús, barras */
     --tienda-superficie-suave: #f6f7f9;   /* pie, fondos de imagen, chips */
+    --tienda-foto-fondo: var(--tienda-superficie);   /* detrás de las fotos de producto */
     --tienda-borde: #e7e9ee;
     --tienda-borde-fuerte: #d4d8e0;
 
@@ -526,7 +527,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     overflow: hidden;
     flex-shrink: 0;
     height: var(--tienda-imagen-alto);
-    background: var(--tienda-superficie);
+    background: var(--tienda-foto-fondo);
     border-bottom: 1px solid var(--tienda-borde);
 }
 .producto-img-wrap .card-img-top {
@@ -534,7 +535,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     height: 100%;
     object-fit: contain;
     padding: .75rem;
-    background: var(--tienda-superficie);
+    background: var(--tienda-foto-fondo);
     border-radius: 0;
     transition: opacity .15s, transform .35s ease;
 }
@@ -642,7 +643,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     height: var(--tienda-ficha-imagen-alto);
     border-radius: var(--tienda-radio);
     border: 1px solid var(--tienda-borde);
-    background: var(--tienda-superficie);
+    background: var(--tienda-foto-fondo);
     overflow: hidden;
 }
 .ficha-galeria img { padding: 1rem; }
@@ -683,7 +684,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 .ficha-acciones .btn { height: var(--tienda-control-alto); }
 
 /* Celular: imagen arriba de todo, botones flotantes y barra de compra fija. */
-.ficha-movil-imagen { height: var(--tienda-ficha-imagen-alto-movil); background: var(--tienda-superficie); border-bottom: 1px solid var(--tienda-borde); }
+.ficha-movil-imagen { height: var(--tienda-ficha-imagen-alto-movil); background: var(--tienda-foto-fondo); border-bottom: 1px solid var(--tienda-borde); }
 .ficha-movil-imagen img { padding: .75rem; }
 .ficha-movil-imagen .carousel-control-prev-icon,
 .ficha-movil-imagen .carousel-control-next-icon { filter: invert(1) brightness(.4); }
@@ -751,7 +752,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     width: 64px; height: 64px;
     border-radius: var(--tienda-radio-control);
     border: 1px solid var(--tienda-borde);
-    background: var(--tienda-superficie);
+    background: var(--tienda-foto-fondo);
 }
 .ci-img img { padding: 4px; }
 .ci-name  { grid-column: 2; grid-row: 1; min-width: 0; }
