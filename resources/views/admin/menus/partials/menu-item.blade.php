@@ -41,8 +41,13 @@
                     <i class="bi bi-folder2"></i> Agrupa{{ $hijos->count() ? ' · ' . $hijos->count() . ($hijos->count() === 1 ? ' submenú' : ' submenús') : '' }}
                 @elseif($menu->tipo_enlace === 'proveedor')
                     <i class="bi bi-truck"></i> {{ $menu->nombre_enlace }}
+                @elseif($menu->tipo_enlace === 'categoria' && !$menu->categoria)
+                    {{-- Roto: no muestra nada en la tienda. Que se vea, no que pase callado. --}}
+                    <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> Su categoría ya no existe: no muestra nada. Editalo.</span>
+                @elseif($menu->tipo_enlace === 'etiqueta' && !$menu->etiqueta)
+                    <span class="text-danger"><i class="bi bi-exclamation-triangle"></i> Su característica ya no existe: no muestra nada. Editalo.</span>
                 @elseif($menu->tipo_enlace === 'categoria')
-                    <i class="bi bi-diagram-3"></i> {{ $menu->nombre_enlace ?? 'Categoría eliminada' }}
+                    <i class="bi bi-diagram-3"></i> {{ $menu->nombre_enlace }}
                 @elseif($menu->tipo_enlace === 'especificacion')
                     <i class="bi bi-list-ul"></i> {{ $menu->enlace_valor }}
                 @else

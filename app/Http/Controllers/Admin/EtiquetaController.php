@@ -215,6 +215,17 @@ class EtiquetaController extends Controller
                 . (count($conVariantes) >= 3 ? ' y quizás otros' : '') . '. Primero sacá esas variantes del producto.');
         }
 
+        // Un menú que muestra "los que tienen esta característica" quedaría vacío sin
+        // avisar (le pasó a "En stock" al borrar Género). Igual que con las categorías.
+        $menus = $etiqueta->menusQueLaUsan();
+        if (!empty($menus)) {
+            $uno = count($menus) === 1;
+            return redirect()->route('admin.etiquetas.index')->with('error',
+                "No se borró «{$etiqueta->nombre}»: la usa " . ($uno ? 'el menú' : 'los menús') . ' «' . implode('», «', $menus) . '». '
+                . 'Primero ' . ($uno ? 'cambialo' : 'cambialos') . ' en Menú de la tienda, para que muestre otra cosa.');
+        }
+
+        $etiqueta->quitarDeLosFiltrosDeMenus();
         $etiqueta->delete();
 
         return redirect()->route('admin.etiquetas.index')

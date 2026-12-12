@@ -289,4 +289,50 @@ class EtiquetaValorAdminTest extends TestCase
             $this->assertNull(EtiquetaValor::where('valor', 'Huerfano')->first());
         });
     }
+
+    /**
+     * Una característica que usa un menú ("Afnann" muestra los de Marca: afnann) no se
+     * borra: el menú quedaba vacío sin avisar. Si sólo la ofrecía como filtro, se borra
+     * y el menú deja de ofrecerla.
+     *
+     * @test
+     */
+    public function no_se_borra_una_caracteristica_que_usa_un_menu()
+    {
+        $this->comoAdmin()->delete($this->urlTenant('admin/etiquetas/' . $this->ids['marca']))
+            ->assertRedirect()
+            ->assertSessionHas('error', function ($mensaje) { return strpos($mensaje, 'el menú «Afnann»') !== false; });
+
+        $this->enTenant(function () {
+            $this->assertNotNull(Etiqueta::find($this->ids['marca']));
+
+            // El menú pasa a ofrecerla sólo como filtro: ahí sí se puede borrar.
+            Menu::where('slug', 'afnann')->update(['tipo_enlace' => 'especificacion', 'enlace_id' => null, 'enlace_valor' => 'x']);
+            Menu::where('slug', 'afnann')->first()->update([
+                'filtros_etiquetas' => [$this->ids['marca']],
+                'filtros_config' => [(string) $this->ids['marca'] => ['todos' => true]],
+            ]);
+        });
+
+        $this->comoAdmin()->delete($this->urlTenant('admin/etiquetas/' . $this->ids['marca']))
+            ->assertRedirect()->assertSessionHas('success');
+
+        $this->enTenant(function () {
+            $this->assertNull(Etiqueta::find($this->ids['marca']));
+            $menu = Menu::where('slug', 'afnann')->first();
+            $this->assertSame([], $menu->filtros_etiquetas);
+            $this->assertNull($menu->filtros_config);
+        });
+    }
+
+    /** Un menú que quedó apuntando a algo borrado se marca en la lista, en rojo. @test */
+    public function un_menu_roto_se_marca_en_la_lista()
+    {
+        $this->enTenant(function () {
+            Menu::where('slug', 'afnann')->update(['enlace_id' => 999999]);
+        });
+
+        $this->comoAdmin()->get($this->urlTenant('admin/menus'))->assertOk()
+            ->assertSee('Su característica ya no existe: no muestra nada. Editalo.');
+    }
 }

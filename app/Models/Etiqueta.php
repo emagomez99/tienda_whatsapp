@@ -123,6 +123,37 @@ class Etiqueta extends Model
         })->orderBy('descripcion')->limit($cuantos)->pluck('descripcion')->all();
     }
 
+    /**
+     * Los menús que muestran "los que tienen esta característica" (ej. "En stock" con
+     * Marca, "Femeninas" con Género: Femenino). Sin ella quedarían vacíos sin avisar:
+     * no se deja borrar mientras alguno la use.
+     *
+     * @return string[] sus nombres
+     */
+    public function menusQueLaUsan(): array
+    {
+        return Menu::where('tipo_enlace', Menu::TIPO_ETIQUETA)->where('enlace_id', $this->id)
+            ->orderBy('nombre')->pluck('nombre')->all();
+    }
+
+    /**
+     * Saca esta característica de los filtros que los menús le ofrecen al cliente
+     * ("Filtrar por Marca" dentro de un menú). Ahí no hace falta frenar el borrado:
+     * el menú sigue mostrando lo mismo, sólo deja de ofrecer ese filtro.
+     */
+    public function quitarDeLosFiltrosDeMenus(): void
+    {
+        Menu::whereNotNull('filtros_etiquetas')->get()->each(function (Menu $menu) {
+            $antes = array_map('intval', (array) $menu->filtros_etiquetas);
+            $filtros = array_values(array_diff($antes, [$this->id]));
+            if ($filtros !== $antes) {
+                $config = (array) $menu->filtros_config;
+                unset($config[(string) $this->id]);
+                $menu->update(['filtros_etiquetas' => $filtros, 'filtros_config' => $config ?: null]);
+            }
+        });
+    }
+
     private function consultaConVariosValores()
     {
         return DB::table('producto_etiqueta')->where('etiqueta_id', $this->id)
