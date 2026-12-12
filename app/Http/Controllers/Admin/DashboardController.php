@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
 use App\Models\Producto;
-use App\Models\Proveedor;
 use App\Models\User;
 use App\Support\Mes;
 use App\Support\RangoFechas;
@@ -21,9 +20,9 @@ class DashboardController extends Controller
 
     public function index(Request $request)
     {
-        // Mes de las estadísticas de pedidos (por estado, facturado, pedidos listados).
-        // Productos, stock, proveedores y pendientes son conteos del momento: no tienen
-        // historial que filtrar, y lo pendiente se atiende hoy sea del mes que sea.
+        // Mes de las estadísticas de pedidos (por estado, total, pedidos listados).
+        // Productos, stock, pendientes y por cobrar son del momento: no tienen historial
+        // que filtrar, y lo pendiente se atiende hoy sea del mes que sea.
         $meses    = Pedido::mesesConsultables();
         $masViejo = end($meses);
 
@@ -40,7 +39,6 @@ class DashboardController extends Controller
         $stats = [
             'productos'            => Producto::count(),
             'productos_disponibles'=> Producto::disponibles()->count(),
-            'proveedores'          => Proveedor::where('activo', true)->count(),
             'usuarios'             => User::where('activo', true)->count(),
             'productos_sin_stock'  => Producto::where(function ($q) {
                 $q->where('stock', 0)->orWhereNull('stock');
@@ -67,11 +65,23 @@ class DashboardController extends Controller
                                 ->select('m.nombre as moneda_nombre', 'm.simbolo as moneda_simbolo', DB::raw('SUM(pt.total) as total'))
                                 ->groupBy('pt.moneda_id', 'm.nombre', 'm.simbolo')
                                 ->get(),
+            // Lo que falta cobrar, de todos los meses: confirmados sin marcar como pagados
+            // (un pendiente todavía no es una venta). Por moneda, como el total del mes.
+            'por_cobrar' => DB::table('pedido_totales as pt')
+                                ->join('pedidos as p', 'p.id', '=', 'pt.pedido_id')
+                                ->leftJoin('monedas as m', 'm.id', '=', 'pt.moneda_id')
+                                ->where('p.estado', 'confirmado')
+                                ->whereNull('p.pagado_at')
+                                ->select('m.simbolo as moneda_simbolo', DB::raw('SUM(pt.total) as total'))
+                                ->groupBy('pt.moneda_id', 'm.simbolo')
+                                ->havingRaw('SUM(pt.total) <> 0')
+                                ->get(),
+            'por_cobrar_pedidos' => Pedido::where('estado', 'confirmado')->whereNull('pagado_at')->count(),
         ];
 
         // En el mes actual, los últimos pedidos sin importar el mes (a principio de mes
         // la lista no queda vacía). En un mes pasado, los últimos de ese mes.
-        $pedidosRecientes = Pedido::with('totales.moneda')
+        $pedidosRecientes = Pedido::with('totales.moneda', 'pedidoEstado')
             ->when(! $mes->esActual(), function ($q) use ($periodo) {
                 $q->whereBetween('created_at', $periodo);
             })

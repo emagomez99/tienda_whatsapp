@@ -14,7 +14,9 @@ use App\Http\Controllers\Admin\EtiquetaValorController;
 use App\Http\Controllers\Admin\MedioDePagoController;
 use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\MonedaController;
+use App\Http\Controllers\Admin\AvisosController;
 use App\Http\Controllers\Admin\PedidoController;
+use App\Http\Controllers\Admin\PedidoEstadoController;
 use App\Http\Controllers\Admin\ImportacionController;
 use App\Http\Controllers\Admin\ProductoController;
 use App\Http\Controllers\Admin\ProveedorController;
@@ -84,6 +86,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
     // Rutas de administración (protegidas)
     Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/avisos', AvisosController::class)->name('avisos');
 
         // Ayuda: todos pueden entrar; cada uno ve los temas de lo que puede usar.
         Route::get('/ayuda', [\App\Http\Controllers\Admin\AyudaController::class, 'index'])->name('ayuda.index');
@@ -153,6 +156,15 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         Route::put('/pedidos/{pedido}/productos/{item}', [PedidoController::class, 'updateProducto'])->name('pedidos.productos.update');
         Route::delete('/pedidos/{pedido}/productos/{item}', [PedidoController::class, 'destroyProducto'])->name('pedidos.productos.destroy');
         Route::post('/pedidos/{pedido}/productos', [PedidoController::class, 'addProducto'])->name('pedidos.productos.add');
+        Route::post('/pedidos/{pedido}/productos/{item}/tomar-stock', [PedidoController::class, 'tomarDelStock'])->name('pedidos.productos.tomar-stock');
+        Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->name('pedidos.estado');
+        Route::patch('/pedidos/{pedido}/pagado', [PedidoController::class, 'pagado'])->name('pedidos.pagado');
+
+        Route::get('/estados-de-pedidos', [PedidoEstadoController::class, 'index'])->name('estados-pedido.index');
+        Route::put('/estados-de-pedidos', [PedidoEstadoController::class, 'update'])->name('estados-pedido.update');
+        Route::post('/estados-de-pedidos', [PedidoEstadoController::class, 'store'])->name('estados-pedido.store');
+        Route::patch('/estados-de-pedidos/{estado}/mover', [PedidoEstadoController::class, 'mover'])->name('estados-pedido.mover');
+        Route::delete('/estados-de-pedidos/{estado}', [PedidoEstadoController::class, 'destroy'])->name('estados-pedido.destroy');
 
         // Antes del resource: si no, menus/{menu} se queda con "contar-productos".
         Route::get('/menus/contar-productos', [MenuController::class, 'contarProductos'])->name('menus.contar-productos');

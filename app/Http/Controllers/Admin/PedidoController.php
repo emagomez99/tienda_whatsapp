@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
+use App\Models\PedidoEstado;
 use App\Models\PedidoProducto;
 use App\Models\Producto;
 use App\Models\StockMovimiento;
@@ -20,7 +21,7 @@ class PedidoController extends Controller
     public function __construct()
     {
         $this->middleware('permiso:pedidos.ver')->only(['index', 'show']);
-        $this->middleware('permiso:pedidos.gestionar')->only(['create', 'store', 'buscarCliente', 'sugerirClientes', 'confirmar', 'cancelar', 'updateProducto', 'destroyProducto', 'addProducto']);
+        $this->middleware('permiso:pedidos.gestionar')->only(['create', 'store', 'buscarCliente', 'sugerirClientes', 'confirmar', 'cancelar', 'updateProducto', 'destroyProducto', 'addProducto', 'cambiarEstado', 'pagado', 'tomarDelStock']);
     }
 
     public function index(Request $request)
@@ -62,29 +63,49 @@ class PedidoController extends Controller
             });
         }
 
-        $porEstado = (clone $query)
-            ->select('estado', DB::raw('COUNT(*) as cantidad'))
-            ->groupBy('estado')
-            ->pluck('cantidad', 'estado');
+        // Pago: un filtro del panel, como la búsqueda (los contadores lo respetan).
+        $pago = in_array($request->query('pago'), ['si', 'no'], true) ? $request->query('pago') : null;
+        if ($pago) {
+            $pago === 'si' ? $query->whereNotNull('pagado_at') : $query->whereNull('pagado_at');
+        }
 
-        $estado = in_array($request->query('estado'), ['pendiente', 'confirmado', 'cancelado'], true)
-            ? $request->query('estado')
-            : null;
+        $porEstado = (clone $query)
+            ->select('pedido_estado_id', DB::raw('COUNT(*) as cantidad'))
+            ->groupBy('pedido_estado_id')
+            ->pluck('cantidad', 'pedido_estado_id');
+
+        // Una pestaña por estado (?estado=5). El tablero manda la etapa
+        // (?estado=confirmado: todos los confirmados, estén en preparación o entregados).
+        // Si la etapa tiene un solo estado, es su pestaña.
+        $estados = PedidoEstado::enOrden();
+        $filtro = $request->query('estado');
+        $etapa = in_array($filtro, [PedidoEstado::PENDIENTE, PedidoEstado::CONFIRMADO, PedidoEstado::CANCELADO], true) ? $filtro : null;
+        $estadoElegido = is_string($filtro) && ctype_digit($filtro) ? $estados->firstWhere('id', (int) $filtro) : null;
+        if ($etapa && $estados->where('etapa', $etapa)->count() === 1) {
+            $estadoElegido = $estados->firstWhere('etapa', $etapa);
+            $etapa = null;
+        }
 
         $pedidos = Paginas::enRango($query
-            ->when($estado, function ($q) use ($estado) {
-                $q->where('estado', $estado);
+            ->when($etapa, function ($q) use ($etapa) {
+                $q->where('estado', $etapa);
+            })
+            ->when($estadoElegido, function ($q) use ($estadoElegido) {
+                $q->where('pedido_estado_id', $estadoElegido->id);
             })
             ->orderBy('created_at', 'desc')
             ->orderBy('id', 'desc')
-            ->with('totales.moneda')
+            // Los ítems, con lo justo: las unidades y qué lleva (al pasar el mouse) y si falta encargar algo.
+            ->with(['totales.moneda', 'pedidoEstado', 'items' => function ($q) {
+                $q->select('id', 'pedido_id', 'descripcion', 'cantidad', 'por_encargar')->orderBy('id');
+            }])
             ->paginate(20)
             ->withQueryString()
             // "Todas las fechas" viaja como desde/hasta vacíos, y withQueryString los
             // pierde: sin esto, la página 2 volvía a "últimos 30 días".
             ->appends($request->query->has('desde') || $request->query->has('hasta') ? $rango->parametros() : []));
 
-        return view('admin.pedidos.index', compact('pedidos', 'rango', 'porEstado', 'estado'));
+        return view('admin.pedidos.index', compact('pedidos', 'rango', 'porEstado', 'estados', 'estadoElegido', 'etapa'));
     }
 
     public function create()
@@ -195,9 +216,40 @@ class PedidoController extends Controller
 
     public function show(Pedido $pedido)
     {
-        $pedido->load('items.producto', 'items.moneda', 'totales.moneda');
+        $pedido->load('items.producto', 'items.variante', 'items.moneda', 'totales.moneda', 'pedidoEstado');
+        // A cuáles se puede pasar sin mover el stock: los de su misma etapa.
+        $estadosDeSuEtapa = PedidoEstado::where('etapa', $pedido->estado)->orderBy('orden')->orderBy('id')->get();
 
-        return view('admin.pedidos.show', compact('pedido'));
+        return view('admin.pedidos.show', compact('pedido', 'estadosDeSuEtapa'));
+    }
+
+    public function cambiarEstado(Request $request, Pedido $pedido)
+    {
+        $request->validate(['pedido_estado_id' => 'required|integer']);
+        $nuevo = PedidoEstado::find((int) $request->input('pedido_estado_id'));
+        $error = $nuevo ? $pedido->cambiarEstado($nuevo) : 'Ese estado ya no existe.';
+
+        return redirect()->route('admin.pedidos.show', $pedido)
+            ->with($error ? 'error' : 'success', $error ?: 'Ahora está «' . $nuevo->nombre . '».');
+    }
+
+    public function pagado(Request $request, Pedido $pedido)
+    {
+        $request->validate(['pagado' => 'required|boolean']);
+        $pedido->marcarPagado($request->boolean('pagado'));
+
+        return redirect()->route('admin.pedidos.show', $pedido)
+            ->with('success', $pedido->estaPagado() ? 'Marcado como pagado.' : 'Se quitó la marca de pagado.');
+    }
+
+    /** Llegó lo encargado de un ítem: se descuenta del stock. Ver Pedido::tomarDelStock. */
+    public function tomarDelStock(Pedido $pedido, PedidoProducto $item)
+    {
+        $this->asegurarQueEsDelPedido($pedido, $item);
+        $resultado = $pedido->tomarDelStock($item);
+
+        return redirect()->route('admin.pedidos.show', $pedido)
+            ->with($resultado['ok'] ? 'success' : 'error', $resultado['ok'] ? $resultado['mensaje'] : $resultado['error']);
     }
 
     /**
@@ -236,19 +288,21 @@ class PedidoController extends Controller
                     return ['error_stock' => $errores];
                 }
 
-                // Descontar stock registrando movimiento por cada ítem con stock disponible
+                // Se descuenta lo que hay. Lo que falta (de un producto que se pide sin
+                // stock) queda anotado en el ítem: cuando llegue, "Tomar del stock".
                 foreach ($pedido->items as $item) {
                     $origen = $item->producto ? $item->origenDeStock() : null;
-                    if ($origen && $origen->stock > 0) {
-                        $cantidad = min($item->cantidad, $origen->stock);
+                    $sale = $origen && $origen->stock > 0 ? min($item->cantidad, $origen->stock) : 0;
+                    if ($sale > 0) {
                         $origen->registrarMovimiento(
-                            -$cantidad,
+                            -$sale,
                             StockMovimiento::TIPO_SALIDA_PEDIDO,
                             'Pedido #' . $pedido->id . ' confirmado',
                             $pedido->id,
                             auth()->id()
                         );
                     }
+                    $item->update(['por_encargar' => $item->cantidad - $sale]);
                 }
 
                 $pedido->update(['estado' => 'confirmado']);
@@ -276,19 +330,23 @@ class PedidoController extends Controller
                 return 'El pedido ya está cancelado.';
             }
 
-            // Si estaba confirmado, restaurar stock mediante devolución
+            // Si estaba confirmado, vuelve al stock lo que se descontó (no lo que
+            // faltaba encargar: eso nunca salió).
             if ($pedido->esConfirmado()) {
                 $pedido->load(['items.producto' => function ($q) { $q->withCount('variantes'); }, 'items.variante.valores']);
                 foreach ($pedido->items as $item) {
+                    if ($item->descontado() === 0) {
+                        continue;
+                    }
                     if ($this->puedeDevolver($item)) {
                         $item->origenDeStock()->registrarMovimiento(
-                            $item->cantidad,
+                            $item->descontado(),
                             StockMovimiento::TIPO_DEVOLUCION_PEDIDO,
                             'Pedido #' . $pedido->id . ' cancelado',
                             $pedido->id,
                             auth()->id()
                         );
-                    } elseif ($this->sinDondeDevolver($item)) {
+                    } else {
                         $sinDevolver[] = $item->descripcion;
                     }
                 }
@@ -309,15 +367,9 @@ class PedidoController extends Controller
     }
 
     /**
-     * Un ítem confirmado cuyo stock no tiene adónde volver: se borró la opción que se
-     * vendió (al producto se le quitó el Color) o el producto. Hay que avisarlo, si no
-     * el dueño cree que el stock volvió.
+     * Un ítem confirmado cuyo stock no tiene adónde volver (se borró la opción que se
+     * vendió, o el producto) se avisa: si no, el dueño cree que el stock volvió.
      */
-    private function sinDondeDevolver(PedidoProducto $item): bool
-    {
-        return !$item->producto || (!$item->producto->por_encargue && !$this->puedeDevolver($item));
-    }
-
     private function avisoSinDevolver(array $descripciones): string
     {
         return 'No se devolvió el stock de ' . implode(', ', array_map(function ($d) { return '"' . $d . '"'; }, $descripciones))
@@ -353,25 +405,31 @@ class PedidoController extends Controller
         // La devolución y el borrado van juntos y con el pedido bloqueado: dos clics
         // en "Quitar" devolvían el stock dos veces.
         $sinDevolver = false;
-        $error = DB::transaction(function () use ($pedido, $item, &$sinDevolver) {
+        $devuelto = false;
+        $error = DB::transaction(function () use ($pedido, $item, &$sinDevolver, &$devuelto) {
             if ($pedido->bloquear()->esCancelado()) {
                 return 'No se puede editar un pedido cancelado.';
             }
-            if (!PedidoProducto::whereKey($item->id)->exists()) {
+            // La cantidad de ahora: lo que falta encargar pudo cambiar desde que se abrió la pantalla.
+            $item = PedidoProducto::find($item->id);
+            if (!$item) {
                 return 'Ese ítem ya no estaba en el pedido.';
             }
 
-            // Restaurar stock solo si el pedido ya estaba confirmado y el producto tiene stock físico
-            if ($pedido->esConfirmado() && $this->puedeDevolver($item)) {
-                $item->origenDeStock()->registrarMovimiento(
-                    $item->cantidad,
-                    StockMovimiento::TIPO_DEVOLUCION_PEDIDO,
-                    'Ítem eliminado del pedido #' . $pedido->id,
-                    $pedido->id,
-                    auth()->id()
-                );
-            } elseif ($pedido->esConfirmado() && $this->sinDondeDevolver($item)) {
-                $sinDevolver = true;
+            // Con el pedido confirmado, vuelve al stock lo que se había descontado.
+            if ($pedido->esConfirmado() && $item->descontado() > 0) {
+                if ($this->puedeDevolver($item)) {
+                    $item->origenDeStock()->registrarMovimiento(
+                        $item->descontado(),
+                        StockMovimiento::TIPO_DEVOLUCION_PEDIDO,
+                        'Ítem eliminado del pedido #' . $pedido->id,
+                        $pedido->id,
+                        auth()->id()
+                    );
+                    $devuelto = true;
+                } else {
+                    $sinDevolver = true;
+                }
             }
 
             $item->delete();
@@ -390,7 +448,7 @@ class PedidoController extends Controller
                 ->with('warning', $this->avisoSinDevolver([$item->descripcion]));
         }
 
-        $msg = $pedido->esConfirmado() ? 'Ítem eliminado y stock restaurado.' : 'Ítem eliminado.';
+        $msg = $devuelto ? 'Ítem eliminado y stock restaurado.' : 'Ítem eliminado.';
 
         return redirect()->route('admin.pedidos.show', $pedido)->with('success', $msg);
     }
@@ -430,13 +488,14 @@ class PedidoController extends Controller
     }
 
     /**
-     * Si el stock de este ítem se puede devolver: a su variante (Talle M) o al
-     * producto. No si se encarga (no se descontó), ni si el producto pasó a tener
-     * variantes después del pedido: no se sabe a cuál devolverlo.
+     * Si el stock de este ítem tiene adónde volver: a su variante (Talle M) o al
+     * producto. No si el producto se borró, ni si pasó a tener variantes después
+     * del pedido: no se sabe a cuál devolverlo. Cuánto vuelve lo dice
+     * PedidoProducto::descontado (lo que faltaba encargar nunca salió).
      */
     private function puedeDevolver(PedidoProducto $item): bool
     {
-        if (!$item->producto || $item->producto->por_encargue) {
+        if (!$item->producto) {
             return false;
         }
 

@@ -78,7 +78,7 @@ class DashboardMesTest extends TestCase
             ->assertViewHas('pedidosStats', function ($stats) {
                 return $stats['confirmados'] === 1 && (float) $stats['totales_mes']->first()->total === 700.0;
             })
-            ->assertSee('Facturado oct');
+            ->assertSee('Total oct');
     }
 
     public function test_un_mes_pasado_muestra_sus_ventas()
@@ -89,8 +89,24 @@ class DashboardMesTest extends TestCase
                 // el cancelado no suma.
                 return $stats['confirmados'] === 2 && (float) $stats['totales_mes']->first()->total === 3500.0;
             })
-            ->assertSee('Facturado sep')
+            ->assertSee('Total sep')
             ->assertSee('Pedidos de septiembre 2026');
+    }
+
+    public function test_por_cobrar_suma_los_confirmados_sin_pagar_de_todos_los_meses()
+    {
+        // Septiembre: 1000 y 2500; octubre: 700. Se marca pagado el de 2500.
+        $this->enTenant(function () {
+            Pedido::whereHas('totales', function ($q) { $q->where('total', 2500); })->first()->marcarPagado(true);
+        });
+
+        $this->dashboard()->assertOk()
+            ->assertViewHas('pedidosStats', function ($stats) {
+                // 1000 (septiembre) + 700 (octubre): no mira el mes, ni el cancelado ni el pagado.
+                return $stats['por_cobrar_pedidos'] === 2 && (float) $stats['por_cobrar']->first()->total === 1700.0;
+            })
+            ->assertSee('Por cobrar')->assertSee('$1.700')
+            ->assertSee('estado=confirmado&amp;pago=no', false);
     }
 
     public function test_se_ofrecen_al_menos_los_ultimos_12_meses()

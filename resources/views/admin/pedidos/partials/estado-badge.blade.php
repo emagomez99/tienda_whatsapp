@@ -1,7 +1,5 @@
-@if($pedido->esPendiente())
-    <span class="badge bg-warning text-dark">Pendiente</span>
-@elseif($pedido->esConfirmado())
-    <span class="badge bg-success">Confirmado</span>
-@else
-    <span class="badge bg-danger">Cancelado</span>
+{{-- El estado del pedido, con el nombre, el color y el ícono de la lista (Estados de los pedidos). --}}
+@php $estadoDelPedido = $pedido->pedidoEstado; @endphp
+@if($estadoDelPedido)
+    <x-insignia :icono="App\Models\PedidoEstado::iconoValido($estadoDelPedido->icono)" :estilo="$estadoDelPedido->estilo()">{{ $estadoDelPedido->nombre }}</x-insignia>
 @endif

@@ -31,6 +31,31 @@
     María avisa que no viene y lo cancelás → vuelven a ser 10.
 </div>
 
+<h6 class="ayuda-titulo">Lo que no había en stock</h6>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-hourglass-split"></i></span>
+    <div><strong>Queda «por encargar».</strong><br>Si un producto se puede pedir sin stock y no alcanza, al confirmar se descuenta lo que hay y lo que falta queda anotado en el pedido.</div>
+</div>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-box-arrow-in-down"></i></span>
+    <div><strong>Cuando llega, tomalo del stock.</strong><br>Sumalo en el producto (<em>Ajustar stock › Ingreso</em>) y en el pedido tocá <em>Tomar del stock</em>. El stock nunca queda en negativo.</div>
+</div>
+<div class="ayuda-ejemplo">
+    <div class="fw-semibold mb-1">Ejemplo</div>
+    Hay 2 perfumes y Juan pide 5 → al confirmar quedan 0 y faltan 3 por encargar.<br>
+    Te llegan 6 y los sumás → hay 6. Tocás <em>Tomar del stock</em> → quedan 3 y no falta nada.
+</div>
+
+<h6 class="ayuda-titulo">En qué paso está y si pagó</h6>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-flag"></i></span>
+    <div><strong>Pasalo de estado.</strong><br>Ya confirmado, pasalo a <em>Entregado</em> cuando lo entregues. Eso no cambia el stock. La lista se cambia en Configuración › Estados de los pedidos.</div>
+</div>
+<div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-cash-coin"></i></span>
+    <div><strong>Si querés, marcá cuando paga.</strong><br>Con <em>Marcar como pagado</em>, en el pedido. En la lista se ve <em>Pagado</em> al lado del estado.</div>
+</div>
+
 <h6 class="ayuda-titulo">Cambiar un pedido</h6>
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-pencil"></i></span>
@@ -40,5 +65,5 @@
 <h6 class="ayuda-titulo">Encontrar un pedido</h6>
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-calendar3"></i></span>
-    <div><strong>Al entrar ves los últimos 30 días.</strong><br>Cambiá las fechas arriba para ver otros, o buscá por nombre, celular o número (#123). Las pestañas separan pendientes, confirmados y cancelados.</div>
+    <div><strong>Al entrar ves los últimos 30 días.</strong><br>Cambiá las fechas arriba para ver otros, o buscá por nombre, celular o número (#123). Hay una pestaña por cada estado: pendientes, en preparación, entregados…</div>
 </div>

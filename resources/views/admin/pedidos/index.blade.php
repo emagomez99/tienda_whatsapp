@@ -26,7 +26,8 @@
     // días" se sigue moviendo con el calendario y no queda clavado en dos fechas).
     $fechasElegidas = (request()->query->has('desde') || request()->query->has('hasta')) ? $rango->parametros() : [];
     // Parámetros que se conservan al cambiar de pestaña de estado.
-    $conBusqueda = array_filter(['buscar' => request('buscar')]);
+    $conBusqueda = array_filter(['buscar' => request('buscar'), 'pago' => request('pago')]);
+    $hayEstadoElegido = $estadoElegido || $etapa;
 
     $porDefecto = !request()->query->has('desde') && !request()->query->has('hasta');
     $fichasFechas = [];
@@ -44,9 +45,17 @@
     // Los últimos 30 días son lo que se ve al entrar, no un filtro que alguien puso:
     // no suman al globito ni ofrecen "quitar los filtros".
     $fichasPuestas = $porDefecto ? [] : $fichasFechas;
+    // Desde el tablero llega "todos los confirmados" (en cualquier paso): no es una
+    // pestaña, se ve como fichita para poder sacarla.
+    $fichasDeEtapa = [];
+    if ($etapa) {
+        $textosDeEtapa = ['pendiente' => 'Todos los pendientes', 'confirmado' => 'Todos los confirmados', 'cancelado' => 'Todos los cancelados'];
+        $fichasDeEtapa[] = [$textosDeEtapa[$etapa], route('admin.pedidos.index', request()->except(['page', 'estado']))];
+    }
 @endphp
 <x-filtros :url="route('admin.pedidos.index')" buscar="Buscar por nombre, email, celular o #123" titulo="Filtrar pedidos"
-           :conservar="['estado']" :fichas-extra="$fichasPuestas" :cantidad-extra="count($fichasPuestas)">
+           :campos="[['nombre' => 'pago', 'titulo' => 'Pago', 'opciones' => ['no' => 'Por cobrar', 'si' => 'Pagados']]]"
+           :conservar="['estado']" :fichas-extra="array_merge($fichasPuestas, $fichasDeEtapa)" :cantidad-extra="count($fichasPuestas)">
     <div>
         <div class="form-label small fw-semibold mb-1">Fechas</div>
         <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Atajos de fechas">
@@ -71,24 +80,31 @@
     </p>
 @endif
 
-{{-- Estado en pestañas: cada una dice cuántos pedidos hay dentro de la búsqueda y las fechas. --}}
-@php
-    $pestanas = [
-        null         => ['Todos',       $porEstado->sum()],
-        'pendiente'  => ['Pendientes',  $porEstado['pendiente'] ?? 0],
-        'confirmado' => ['Confirmados', $porEstado['confirmado'] ?? 0],
-        'cancelado'  => ['Cancelados',  $porEstado['cancelado'] ?? 0],
-    ];
-@endphp
+{{-- Una pestaña por estado (los de Estados de los pedidos, en su orden): cada una
+     dice cuántos pedidos hay dentro de la búsqueda y las fechas. --}}
 <ul class="nav nav-tabs mb-0 nav-desplazable">
-    @foreach($pestanas as $valor => $pestana)
+    <li class="nav-item">
+        <a class="nav-link {{ !$hayEstadoElegido ? 'active' : '' }}"
+           href="{{ route('admin.pedidos.index', array_merge($conBusqueda, $fechasElegidas)) }}">
+            Todos <span class="badge rounded-pill bg-secondary bg-opacity-25 text-body ms-1">{{ $porEstado->sum() }}</span>
+        </a>
+    </li>
+    @foreach($estados as $pestana)
         <li class="nav-item">
-            <a class="nav-link {{ $estado === ($valor ?: null) ? 'active' : '' }}"
-               href="{{ route('admin.pedidos.index', array_merge($conBusqueda, $fechasElegidas, array_filter(['estado' => $valor]))) }}">
-                {{ $pestana[0] }} <span class="badge rounded-pill bg-secondary bg-opacity-25 text-body ms-1">{{ $pestana[1] }}</span>
+            <a class="nav-link {{ $estadoElegido && $estadoElegido->id === $pestana->id ? 'active' : '' }}"
+               href="{{ route('admin.pedidos.index', array_merge($conBusqueda, $fechasElegidas, ['estado' => $pestana->id])) }}">
+                <span class="punto-estado" style="{{ $pestana->estilo() }}"></span>
+                {{ $pestana->nombre }} <span class="badge rounded-pill bg-secondary bg-opacity-25 text-body ms-1">{{ $porEstado[$pestana->id] ?? 0 }}</span>
             </a>
         </li>
     @endforeach
+    @if(auth()->user()->puede('pedidos.estados'))
+        <li class="nav-item">
+            <a class="nav-link text-muted" href="{{ route('admin.estados-pedido.index') }}" title="Cambiar los estados" aria-label="Cambiar los estados">
+                <i class="bi bi-gear"></i>
+            </a>
+        </li>
+    @endif
 </ul>
 
 <div class="card border-top-0 rounded-top-0">
@@ -99,10 +115,10 @@
             @php $verTodos = route('admin.pedidos.index', ['desde' => '', 'hasta' => '']); @endphp
             <div class="text-center py-5">
                 <i class="bi bi-bag text-muted display-6"></i>
-                @if($porDefecto && !request()->filled('buscar') && !$estado)
+                @if($porDefecto && !request()->filled('buscar') && !request()->filled('pago') && !$hayEstadoElegido)
                     <p class="fw-semibold mt-2 mb-1">No hay pedidos en los últimos 30 días</p>
                     <a href="{{ $verTodos }}" class="btn btn-outline-primary btn-sm mt-2">Ver los pedidos de todas las fechas</a>
-                @elseif(!$filtrosActivos && !$estado)
+                @elseif(!$filtrosActivos && !request()->filled('pago') && !$hayEstadoElegido)
                     <p class="fw-semibold mt-2 mb-1">Todavía no recibiste ningún pedido</p>
                     <p class="text-muted small mb-0">Cuando un cliente compre en tu tienda, su pedido aparece acá.</p>
                 @else
@@ -122,8 +138,10 @@
                                     <span class="cifras">#{{ $pedido->id }}</span> · {{ $pedido->created_at->format('d/m/Y H:i') }}
                                 </div>
                             </div>
-                            <div class="text-end flex-shrink-0">
+                            <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
                                 @include('admin.pedidos.partials.estado-badge')
+                                @include('admin.pedidos.partials.pago-badge')
+                                @include('admin.pedidos.partials.por-encargar')
                                 @foreach($pedido->totalesVisibles() as $pt)
                                     <div class="small fw-semibold mt-1">{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}</div>
                                 @endforeach
@@ -134,41 +152,66 @@
             </div>
 
             <div class="table-responsive d-none d-md-block">
-                <table class="table table-hover align-middle mb-0">
-                    @php $mostrarLocalidad = App\Models\Configuracion::pedirDireccionEnvio(); @endphp
+                {{-- Como en Tiendanube: lo justo en cada columna y el detalle al pasar el
+                     mouse (la dirección, qué productos lleva). El número y el nombre abren el pedido. --}}
+                @php
+                    $meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+                    $anioActual = now()->year;
+                @endphp
+                <table class="table table-hover mb-0 tabla-pedidos">
                     <thead class="table-light">
                         <tr>
-                            <th>#</th>
-                            <th>Cliente</th>
-                            @if($mostrarLocalidad)<th>Localidad</th>@endif
-                            <th>Total</th>
-                            <th>Estado</th>
+                            <th>Pedido</th>
                             <th>Fecha</th>
-                            <th></th>
+                            <th>Cliente</th>
+                            <th class="text-end">Total</th>
+                            <th>Productos</th>
+                            <th>Pago</th>
+                            <th>Estado</th>
                         </tr>
                     </thead>
                     <tbody>
                     @foreach($pedidos as $pedido)
+                        @php
+                            $url = route('admin.pedidos.show', $pedido);
+                            $fecha = $pedido->created_at;
+                            $direccion = trim(implode(', ', array_filter([$pedido->direccion, $pedido->localidad, $pedido->provincia])) . ($pedido->cp ? ' (CP ' . $pedido->cp . ')' : ''));
+                            $unidades = (int) $pedido->items->sum('cantidad');
+                        @endphp
                         <tr>
-                            <td class="text-muted cifras">#{{ $pedido->id }}</td>
-                            <td>
-                                {{ $pedido->nombre }} {{ $pedido->apellido }}<br>
-                                <small class="text-muted">{{ $pedido->celular }}</small>
+                            <td><a href="{{ $url }}" class="fw-semibold text-decoration-none cifras">#{{ $pedido->id }}</a></td>
+                            <td class="text-nowrap lh-sm">
+                                {{ $fecha->day }} {{ $meses[$fecha->month - 1] }}{{ $fecha->year !== $anioActual ? ' ' . $fecha->year : '' }}
+                                <div class="small text-muted">{{ $fecha->format('H:i') }}</div>
                             </td>
-                            @if($mostrarLocalidad)
-                            <td>{{ $pedido->localidad ? $pedido->localidad . ($pedido->provincia ? ', ' . $pedido->provincia : '') : ($pedido->provincia ?: '—') }}</td>
-                            @endif
-                            <td>
+                            <td class="lh-sm">
+                                <a href="{{ $url }}" class="text-decoration-none">{{ $pedido->nombre }} {{ $pedido->apellido }}</a>
+                                @if($direccion !== '')
+                                    <i class="bi bi-geo-alt text-muted ms-1" title="{{ $direccion }}" aria-label="Dirección: {{ $direccion }}" role="img"></i>
+                                @endif
+                                @if($pedido->celular)<div class="small text-muted">{{ $pedido->celular }}</div>@endif
+                            </td>
+                            <td class="text-end text-nowrap">
                                 @foreach($pedido->totalesVisibles() as $pt)
                                     <div class="lh-sm">{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}</div>
                                 @endforeach
                             </td>
-                            <td>@include('admin.pedidos.partials.estado-badge')</td>
-                            <td>{{ $pedido->created_at->format('d/m/Y H:i') }}</td>
+                            <td class="text-nowrap">
+                                <span class="text-muted" title="{{ $pedido->items->map(function ($i) { return $i->cantidad . ' × ' . $i->descripcion; })->implode("\n") }}">
+                                    {{ $unidades }} unid. <i class="bi bi-info-circle small"></i>
+                                </span>
+                            </td>
                             <td>
-                                <a href="{{ route('admin.pedidos.show', $pedido) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye"></i> Ver
-                                </a>
+                                <div class="d-flex flex-column align-items-start gap-1">
+                                    @include('admin.pedidos.partials.pago-badge')
+                                    @if($pedido->medio_pago_nombre)<span class="small text-muted lh-sm">{{ $pedido->medio_pago_nombre }}</span>@endif
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column align-items-start gap-1">
+                                    @include('admin.pedidos.partials.estado-badge')
+                                    @include('admin.pedidos.partials.por-encargar')
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -188,6 +231,11 @@
 @push('styles')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
 <style>
+    /* Todo alineado arriba, como en Tiendanube: con "Pago" en dos líneas (cartelito y
+       cómo paga), centrar dejaba su cartelito más arriba que el del estado. */
+    .tabla-pedidos > tbody > tr > td { vertical-align: top; padding-top: .75rem; padding-bottom: .75rem; }
+    /* El color de cada estado, en su pestaña. */
+    .punto-estado { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .2rem; vertical-align: middle; }
     /* El calendario de fechas, fijo dentro del panel de filtros y de su ancho. */
     .offcanvas .flatpickr-calendar.inline { margin: 0 auto; box-shadow: none; border: 1px solid var(--panel-borde, #dee2e6); max-width: 100%; }
     /* Modo oscuro: el calendario venía todo blanco. Se pinta con los colores del panel. */

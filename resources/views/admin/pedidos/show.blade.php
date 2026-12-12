@@ -3,8 +3,14 @@
 @section('title', 'Pedido #' . $pedido->id)
 
 @section('content')
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <h3 class="mb-0"><i class="bi bi-bag-check"></i> Pedido <span class="text-muted fw-normal">#{{ $pedido->id }}</span></h3>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+        <h3 class="mb-1 d-flex flex-wrap align-items-center gap-2">
+            <span><i class="bi bi-bag-check"></i> Pedido <span class="text-muted fw-normal">#{{ $pedido->id }}</span></span>
+            @include('admin.pedidos.partials.estado-badge')
+        </h3>
+        <div class="text-muted small">Hecho el {{ $pedido->created_at->format('d/m/Y') }} a las {{ $pedido->created_at->format('H:i') }}</div>
+    </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
         <x-ayuda id="ayuda-pedidos" titulo="Cómo funcionan los pedidos">
             @include('admin.ayudas.pedidos')
@@ -26,107 +32,140 @@
 </div>
 @endif
 
+@php
+    $puedeGestionar = auth()->user()->puede('pedidos.gestionar');
+    $porEncargar = $pedido->unidadesPorEncargar();
+@endphp
+@if($porEncargar > 0)
+<div class="alert alert-warning d-flex gap-2">
+    <i class="bi bi-hourglass-split"></i>
+    <div>
+        <strong>Faltan {{ $porEncargar }} {{ $porEncargar === 1 ? 'unidad' : 'unidades' }} que no había en stock.</strong>
+        Pedíselas a tu proveedor. Cuando lleguen, sumalas en el producto (Ajustar stock › Ingreso) y tocá <em>Tomar del stock</em> abajo.
+    </div>
+</div>
+@endif
+
 <div class="row g-4">
 
-    {{-- Resumen compacto --}}
-    <div class="col-12">
-        <div class="card">
-            <div class="card-body py-2 px-3">
-                <div class="d-flex flex-wrap align-items-center gap-3 justify-content-between">
+    {{-- Al costado (arriba en el celular): una tarjeta por tema, como en Tiendanube.
+         Qué hacer con el pedido, cómo paga y quién es. --}}
+    <div class="col-lg-4 order-lg-2">
+        <div class="d-grid gap-3">
 
-                    {{-- Info cliente --}}
-                    <div class="d-flex flex-wrap align-items-center gap-3">
-                        <div>
-                            <div class="panel-rotulo">Cliente</div>
-                            <div class="fw-semibold">{{ $pedido->nombre }} {{ $pedido->apellido }}</div>
-                        </div>
-                        @if($pedido->celular)
-                            @php $waNumber = ltrim($pedido->celular, '+'); @endphp
-                            <div>
-                                <div class="panel-rotulo">Celular</div>
-                                <div class="d-flex align-items-center gap-1">
-                                    <span>{{ $pedido->celular }}</span>
-                                    <a href="https://wa.me/{{ $waNumber }}" target="_blank"
-                                       class="btn btn-sm btn-success py-0 px-2" title="Escribir por WhatsApp">
-                                        <i class="bi bi-whatsapp"></i>
-                                    </a>
-                                </div>
-                            </div>
+            {{-- Estado: los botones que mueven el stock (Confirmar, Cancelar) y, sin
+                 moverlo, en qué paso está (sólo los de su etapa). --}}
+            <div class="card">
+                <div class="card-body">
+                    <div class="panel-rotulo mb-2">Estado</div>
+                    @if($pedido->esCancelado())
+                        <p class="small text-muted mb-0">Está cancelado. Si se había descontado stock, ya volvió.</p>
+                    @else
+                        @if($puedeGestionar && $estadosDeSuEtapa->count() > 1)
+                            <form method="POST" action="{{ route('admin.pedidos.estado', $pedido) }}" class="mb-2">
+                                @csrf @method('PATCH')
+                                <label for="pedido-estado" class="form-label small mb-1">¿En qué paso está?</label>
+                                <select id="pedido-estado" name="pedido_estado_id" class="form-select"
+                                        onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                                    @foreach($estadosDeSuEtapa as $opcion)
+                                        <option value="{{ $opcion->id }}" {{ $opcion->id === $pedido->pedido_estado_id ? 'selected' : '' }}>{{ $opcion->nombre }}</option>
+                                    @endforeach
+                                </select>
+                                <noscript><button class="btn btn-sm btn-outline-primary mt-2">Cambiar</button></noscript>
+                            </form>
                         @endif
-                        @if($pedido->email)
-                            <div>
-                                <div class="panel-rotulo">Email</div>
-                                <div>{{ $pedido->email }}</div>
-                            </div>
-                        @endif
-                        @if($pedido->direccion || $pedido->localidad || $pedido->provincia || $pedido->cp)
-                            <div>
-                                <div class="panel-rotulo">Dirección</div>
-                                <div>
-                                    {{ implode(', ', array_filter([$pedido->direccion, $pedido->localidad, $pedido->provincia])) }}
-                                    @if($pedido->cp)<span class="text-muted">(CP {{ $pedido->cp }})</span>@endif
-                                </div>
-                            </div>
-                        @endif
-                        @if($pedido->medio_pago_nombre)
-                            @php $ajusteDelPago = $pedido->ajusteDelMedioDePago(); @endphp
-                            <div>
-                                <div class="panel-rotulo">Forma de pago</div>
-                                <div>
-                                    @include('partials.medio-pago-icono', ['medio' => $pedido->medioDePago, 'alto' => 18]) {{ $pedido->medio_pago_nombre }}
-                                    @if(!$ajusteDelPago->esNinguno())
-                                        <span class="badge {{ $ajusteDelPago->esDescuento() ? 'text-bg-success' : 'text-bg-secondary' }} fw-normal">{{ $ajusteDelPago->texto() }}{{ $ajusteDelPago->esMonto() ? ' por compra' : '' }}</span>
-                                    @endif
-                                </div>
-                            </div>
-                        @endif
-                    </div>
-
-                    {{-- Estado + total + acciones --}}
-                    <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <div class="text-end">
-                            <div class="panel-rotulo">Total</div>
-                            @foreach($pedido->totalesVisibles() as $pt)
-                                <div class="fw-bold fs-6">
-                                    {{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}
-                                    @if($pt->moneda)<small class="text-muted fw-normal">{{ $pt->moneda->codigo }}</small>@endif
-                                </div>
-                            @endforeach
-                        </div>
-                        <div class="text-end">
-                            <div class="panel-rotulo">Estado</div>
-                            @if($pedido->esPendiente())
-                                <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Pendiente</span>
-                            @elseif($pedido->esConfirmado())
-                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Confirmado</span>
-                            @else
-                                <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Cancelado</span>
-                            @endif
-                            <div class="text-muted small">{{ $pedido->created_at->format('d/m/Y H:i') }}</div>
-                        </div>
                         @if($pedido->esPendiente())
-                            <div class="d-flex flex-md-column gap-1">
-                                <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmar">
-                                    <i class="bi bi-check-circle"></i> Confirmar
-                                </button>
+                            <p class="small text-muted mb-2">Revisalo y confirmalo: ahí se descuenta el stock.</p>
+                        @endif
+                        @if($puedeGestionar)
+                            <div class="d-grid gap-2">
+                                @if($pedido->esPendiente())
+                                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#modalConfirmar">
+                                        <i class="bi bi-check-circle"></i> Confirmar pedido
+                                    </button>
+                                @endif
                                 <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalCancelar">
-                                    <i class="bi bi-x-circle"></i> Cancelar
+                                    <i class="bi bi-x-circle"></i> Cancelar pedido
                                 </button>
                             </div>
-                        @elseif($pedido->esConfirmado())
-                            <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalCancelar">
-                                <i class="bi bi-x-circle"></i> Cancelar
-                            </button>
                         @endif
-                    </div>
-
+                    @endif
                 </div>
             </div>
+
+            {{-- Pago: cuánto, cómo y si ya pagó. --}}
+            <div class="card">
+                <div class="card-body">
+                    <div class="panel-rotulo mb-2">Pago</div>
+                    @foreach($pedido->totalesVisibles() as $pt)
+                        <div class="fs-5 fw-bold lh-sm">
+                            {{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}
+                            @if($pt->moneda)<small class="text-muted fw-normal fs-6">{{ $pt->moneda->codigo }}</small>@endif
+                        </div>
+                    @endforeach
+                    @if($pedido->medio_pago_nombre)
+                        @php $ajusteDelPago = $pedido->ajusteDelMedioDePago(); @endphp
+                        <div class="mt-2 d-flex flex-wrap align-items-center gap-1">
+                            @include('partials.medio-pago-icono', ['medio' => $pedido->medioDePago, 'alto' => 18])
+                            <span>{{ $pedido->medio_pago_nombre }}</span>
+                            @if(!$ajusteDelPago->esNinguno())
+                                <span class="badge {{ $ajusteDelPago->esDescuento() ? 'text-bg-success' : 'text-bg-secondary' }} fw-normal">{{ $ajusteDelPago->texto() }}{{ $ajusteDelPago->esMonto() ? ' por compra' : '' }}</span>
+                            @endif
+                        </div>
+                    @endif
+                    {{-- Pagado se marca; sin pagar no se dice nada (es lo normal hasta que paga). --}}
+                    @if($puedeGestionar)
+                        <form method="POST" action="{{ route('admin.pedidos.pagado', $pedido) }}" class="form-check form-switch m-0 mt-3">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="pagado" value="{{ $pedido->estaPagado() ? 0 : 1 }}">
+                            <input class="form-check-input" type="checkbox" role="switch" id="pedido-pagado" {{ $pedido->estaPagado() ? 'checked' : '' }}
+                                   onchange="this.form.submit()">
+                            <label class="form-check-label {{ $pedido->estaPagado() ? '' : 'small text-muted' }}" for="pedido-pagado">
+                                @if($pedido->estaPagado())
+                                    <span class="fw-semibold text-success">Pagado</span> <span class="small text-muted">el {{ $pedido->pagado_at->format('d/m/Y H:i') }}</span>
+                                @else
+                                    Marcar como pagado
+                                @endif
+                            </label>
+                        </form>
+                    @elseif($pedido->estaPagado())
+                        <div class="mt-3 text-success fw-semibold">Pagado <span class="small text-muted fw-normal">el {{ $pedido->pagado_at->format('d/m/Y H:i') }}</span></div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Cliente: quién es, cómo escribirle y adónde va. --}}
+            <div class="card">
+                <div class="card-body">
+                    <div class="panel-rotulo mb-2">Cliente</div>
+                    <div class="fw-semibold">{{ $pedido->nombre }} {{ $pedido->apellido }}</div>
+                    @if($pedido->celular)
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <span>{{ $pedido->celular }}</span>
+                            <a href="https://wa.me/{{ ltrim($pedido->celular, '+') }}" target="_blank" rel="noopener"
+                               class="btn btn-sm btn-success py-0 px-2" title="Escribir por WhatsApp">
+                                <i class="bi bi-whatsapp"></i> WhatsApp
+                            </a>
+                        </div>
+                    @endif
+                    @if($pedido->email)
+                        <div class="small text-muted text-break mt-1">{{ $pedido->email }}</div>
+                    @endif
+                    @if($pedido->direccion || $pedido->localidad || $pedido->provincia || $pedido->cp)
+                        <div class="panel-rotulo mt-3 mb-1">Entrega</div>
+                        <div>
+                            {{ implode(', ', array_filter([$pedido->direccion, $pedido->localidad, $pedido->provincia])) }}
+                            @if($pedido->cp)<span class="text-muted">(CP {{ $pedido->cp }})</span>@endif
+                        </div>
+                    @endif
+                </div>
+            </div>
+
         </div>
     </div>
 
     {{-- Productos del pedido --}}
-    <div class="col-12">
+    <div class="col-lg-8 order-lg-1">
         @php $editable = ! $pedido->esCancelado(); @endphp
         <div class="card">
             <div class="card-header fw-semibold"><i class="bi bi-list-ul"></i> Productos</div>
@@ -155,6 +194,25 @@
                                     @else
                                         {{ $item->descripcion }}
                                         <small class="text-muted">(producto eliminado)</small>
+                                    @endif
+                                    @if($pedido->esConfirmado() && $item->por_encargar > 0)
+                                        @php
+                                            $origenDelItem = $item->producto ? $item->origenDeStock() : null;
+                                            $hayEnStock = $origenDelItem ? max(0, (int) $origenDelItem->stock) : 0;
+                                        @endphp
+                                        <div class="small mt-1 d-flex flex-wrap align-items-center gap-2">
+                                            <x-insignia icono="bi-hourglass-split" variante="aviso">Faltan {{ $item->por_encargar }}: por encargar</x-insignia>
+                                            @if($hayEnStock > 0 && $puedeGestionar)
+                                                <form method="POST" action="{{ route('admin.pedidos.productos.tomar-stock', [$pedido, $item]) }}" class="d-inline">
+                                                    @csrf
+                                                    <button class="btn btn-sm btn-outline-success py-0">
+                                                        <i class="bi bi-box-arrow-in-down"></i> Tomar {{ min($hayEnStock, $item->por_encargar) }} del stock
+                                                    </button>
+                                                </form>
+                                            @elseif($item->producto)
+                                                <span class="text-muted">Cuando te llegue, sumalo al stock del producto.</span>
+                                            @endif
+                                        </div>
                                     @endif
                                     <div class="small text-muted d-sm-none">{{ $item->moneda ? $item->moneda->simbolo : '$' }}{{ number_format($item->precio_unitario, 2, ',', '.') }} c/u</div>
                                 </td>
@@ -248,8 +306,18 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p>¿Confirmás el pedido <strong>#{{ $pedido->id }}</strong> de <strong>{{ $pedido->nombre }} {{ $pedido->apellido }}</strong>?</p>
-                <p class="text-muted mb-0"><i class="bi bi-info-circle"></i> Se descuenta del stock lo que lleva cada producto. Si de alguno no alcanza, te avisamos y no se confirma.</p>
+                <p class="mb-2">¿Confirmás el pedido <strong>#{{ $pedido->id }}</strong> de <strong>{{ $pedido->nombre }} {{ $pedido->apellido }}</strong>?</p>
+                <p class="small text-muted mb-0">Se descuenta del stock.</p>
+                {{-- Sólo si pasa en este pedido: lo que se pide sin stock y no alcanza. --}}
+                @foreach($pedido->items as $item)
+                    @php
+                        $origenDelItem = $item->producto && $item->producto->por_encargue ? $item->origenDeStock() : null;
+                        $faltan = $origenDelItem ? $item->cantidad - max(0, (int) $origenDelItem->stock) : 0;
+                    @endphp
+                    @if($faltan > 0)
+                        <p class="small mb-0 mt-1"><i class="bi bi-hourglass-split text-warning"></i> De «{{ $item->descripcion }}» faltan {{ $faltan }}: quedan por encargar.</p>
+                    @endif
+                @endforeach
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Volver</button>

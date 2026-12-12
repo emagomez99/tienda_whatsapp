@@ -9,6 +9,7 @@ class PedidoProducto extends Model
     protected $fillable = [
         'pedido_id', 'producto_id', 'descripcion',
         'precio_unitario', 'cantidad', 'subtotal', 'moneda_id', 'variante_id', 'ajuste_unitario',
+        'por_encargar',
     ];
 
     protected $casts = [
@@ -16,7 +17,17 @@ class PedidoProducto extends Model
         'subtotal'        => 'decimal:2',
         'ajuste_unitario' => 'decimal:2',
         'cantidad'        => 'integer',
+        'por_encargar'    => 'integer',
     ];
+
+    /**
+     * Lo que se sacó del stock para este ítem, con el pedido confirmado: lo que
+     * lleva menos lo que falta encargar. Es lo que vuelve al stock si se cancela.
+     */
+    public function descontado(): int
+    {
+        return max(0, $this->cantidad - (int) $this->por_encargar);
+    }
 
     public function pedido()
     {

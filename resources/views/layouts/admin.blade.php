@@ -44,6 +44,8 @@
         $gruposMenu = App\Support\MenuDelPanel::para($user);
         $gruposConfiguracion = App\Support\MenuDelPanel::configuracion($user);
         $enConfiguracion = $gruposConfiguracion && App\Support\MenuDelPanel::estaEnConfiguracion();
+        $avisos = App\Support\AvisosDelPanel::para($user);
+        $totalAvisos = array_sum($avisos);
     @endphp
 
     {{-- ═══════════════════════════════════════════════
@@ -85,6 +87,12 @@
                         <a href="{{ $opcion['url'] }}" title="{{ $opcion['texto'] }}" class="panel-menu-item {{ $opcion['activa'] ? 'active' : '' }}"
                            @if($opcion['activa']) aria-current="page" @endif>
                             <i class="bi {{ $opcion['icono'] }}"></i> {{ $opcion['texto'] }}
+                            @if($opcion['aviso'] !== null && array_key_exists($opcion['aviso'], $avisos))
+                                @php $cuantos = $avisos[$opcion['aviso']]; @endphp
+                                <span class="panel-aviso panel-menu-aviso" data-aviso="{{ $opcion['aviso'] }}" @if(!$cuantos) hidden @endif>
+                                    <span data-aviso-numero>{{ $cuantos > 99 ? '99+' : $cuantos }}</span><span class="visually-hidden"> sin confirmar</span>
+                                </span>
+                            @endif
                         </a>
                     @endforeach
                 @endforeach
@@ -128,9 +136,15 @@
              BARRA SUPERIOR
         ═══════════════════════════════════════════════ --}}
         <header class="panel-barra">
-            <button class="btn btn-link panel-barra-boton d-lg-none" type="button"
+            <button class="btn btn-link panel-barra-boton position-relative d-lg-none" type="button"
                     data-bs-toggle="offcanvas" data-bs-target="#adminDrawer" aria-controls="adminDrawer" aria-label="Abrir el menú">
                 <i class="bi bi-list"></i>
+                {{-- En el celular el menú está cerrado: el globito va sobre el ☰. --}}
+                @if($avisos)
+                    <span class="panel-aviso panel-barra-aviso" data-aviso-total @if(!$totalAvisos) hidden @endif>
+                        <span data-aviso-numero>{{ $totalAvisos > 99 ? '99+' : $totalAvisos }}</span><span class="visually-hidden"> pedidos sin confirmar</span>
+                    </span>
+                @endif
             </button>
             <a class="panel-barra-marca d-lg-none" href="{{ route('admin.dashboard') }}">
                 @if($logoAdmin)
@@ -350,6 +364,48 @@
             });
         })();
     </script>
+    @if($avisos)
+    <script>
+        // Los globitos del menú (ver App\Support\AvisosDelPanel): se preguntan cada
+        // minuto, así un pedido nuevo se ve sin recargar. También van en el título de
+        // la pestaña, que se ve aunque el panel quede atrás de otra.
+        (function () {
+            var url = @json(route('admin.avisos'));
+            var titulo = document.title;
+            var antes = @json((object) $avisos);
+
+            function ponerNumero(globito, n) {
+                globito.hidden = n === 0;
+                globito.querySelector('[data-aviso-numero]').textContent = n > 99 ? '99+' : String(n);
+            }
+            function pintar(avisos) {
+                var total = 0;
+                Object.keys(avisos).forEach(function (clave) {
+                    var n = parseInt(avisos[clave], 10) || 0;
+                    total += n;
+                    document.querySelectorAll('[data-aviso="' + clave + '"]').forEach(function (g) { ponerNumero(g, n); });
+                });
+                document.querySelectorAll('[data-aviso-total]').forEach(function (g) { ponerNumero(g, total); });
+                document.title = (total ? '(' + total + ') ' : '') + titulo;
+            }
+
+            var reloj = setInterval(function () {
+                fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (avisos) {
+                        if ((avisos.pedidos || 0) > (antes.pedidos || 0) && typeof showToast === 'function') {
+                            showToast((avisos.pedidos - (antes.pedidos || 0)) === 1 ? 'Llegó un pedido nuevo.' : 'Llegaron pedidos nuevos.', 'info');
+                        }
+                        antes = avisos;
+                        pintar(avisos);
+                    })
+                    // Sesión vencida o sin conexión: deja de preguntar (al volver a entrar arranca de nuevo).
+                    .catch(function () { clearInterval(reloj); });
+            }, 60000);
+            pintar(antes);
+        })();
+    </script>
+    @endif
     @include('partials.modal-confirmar')
     @stack('scripts')
 

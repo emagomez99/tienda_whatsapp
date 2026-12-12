@@ -15,14 +15,130 @@ class Pedido extends Model
     protected $fillable = [
         'nombre', 'apellido', 'email', 'celular',
         'direccion', 'localidad', 'provincia', 'cp',
-        'estado',
+        'estado', 'pedido_estado_id', 'pagado_at',
         'medio_pago_id', 'medio_pago_nombre', 'medio_pago_regla',
     ];
 
     protected $casts = [
         // La regla del medio de pago al momento del pedido (ver MedioDePago::reglaParaElPedido).
         'medio_pago_regla' => 'array',
+        'pagado_at'        => 'datetime',
     ];
+
+    /**
+     * `estado` es la etapa del stock (pendiente, confirmado, cancelado) y
+     * `pedido_estado_id` el estado de la lista que ve la tienda (En preparación…).
+     * Siempre coinciden: al crear, confirmar o cancelar, el pedido toma el de base
+     * de su etapa, y un estado de otra etapa no se acepta (el stock diría una cosa
+     * y la lista otra). Ver PedidoEstado.
+     */
+    protected static function booted()
+    {
+        static::saving(function (Pedido $pedido) {
+            if ($pedido->estado === null) {
+                $pedido->estado = PedidoEstado::PENDIENTE;
+            }
+
+            if ($pedido->pedido_estado_id === null || ($pedido->isDirty('estado') && !$pedido->isDirty('pedido_estado_id'))) {
+                $pedido->pedido_estado_id = PedidoEstado::deBase($pedido->estado)->id;
+                $pedido->unsetRelation('pedidoEstado');
+            } elseif ($pedido->isDirty('pedido_estado_id')
+                && PedidoEstado::whereKey($pedido->pedido_estado_id)->value('etapa') !== $pedido->estado) {
+                throw new \LogicException("El estado {$pedido->pedido_estado_id} no es de la etapa «{$pedido->estado}».");
+            }
+        });
+    }
+
+    /** El estado de la lista: Pendiente, En preparación, Entregado… */
+    public function pedidoEstado()
+    {
+        return $this->belongsTo(PedidoEstado::class, 'pedido_estado_id');
+    }
+
+    /**
+     * Lo pasa a otro estado de la misma etapa (de Confirmado a En preparación). No
+     * mueve el stock: para eso están Confirmar y Cancelar.
+     *
+     * @return string|null el motivo si no se pudo
+     */
+    public function cambiarEstado(PedidoEstado $nuevo): ?string
+    {
+        return DB::transaction(function () use ($nuevo) {
+            $this->bloquear();
+            if ($this->esCancelado()) {
+                return 'El pedido está cancelado: ya no cambia de estado.';
+            }
+            if ($nuevo->etapa !== $this->estado) {
+                if ($nuevo->etapa === PedidoEstado::CANCELADO) {
+                    return 'Para cancelarlo usá el botón «Cancelar»: así el stock vuelve.';
+                }
+
+                return $this->esPendiente()
+                    ? "Primero confirmalo: «{$nuevo->nombre}» es para pedidos con el stock ya descontado."
+                    : "«{$nuevo->nombre}» es para pedidos sin confirmar, y este ya descontó el stock.";
+            }
+
+            $this->update(['pedido_estado_id' => $nuevo->id]);
+
+            return null;
+        });
+    }
+
+    public function estaPagado(): bool
+    {
+        return $this->pagado_at !== null;
+    }
+
+    /** Marca si ya pagó. Si ya estaba pagado, conserva cuándo. */
+    public function marcarPagado(bool $pagado): void
+    {
+        if ($pagado && !$this->estaPagado()) {
+            $this->update(['pagado_at' => now()]);
+        } elseif (!$pagado && $this->estaPagado()) {
+            $this->update(['pagado_at' => null]);
+        }
+    }
+
+    /** Las unidades que faltan encargar (sólo en un pedido confirmado: antes no se descontó nada). */
+    public function unidadesPorEncargar(): int
+    {
+        return $this->esConfirmado() ? (int) $this->items->sum('por_encargar') : 0;
+    }
+
+    /**
+     * Llegó lo que se había encargado de un ítem: descuenta del stock lo que falta
+     * (o lo que haya) y lo saca de "por encargar". Antes, la tienda lo suma al stock
+     * con Ajustar stock › Ingreso. Nunca deja el stock en negativo.
+     *
+     * @return array{ok: bool, error: ?string, mensaje?: string}
+     */
+    public function tomarDelStock(PedidoProducto $item): array
+    {
+        return $this->enTransaccion(function () use ($item) {
+            if (!$this->esConfirmado()) {
+                return ['ok' => false, 'error' => 'Sólo en pedidos confirmados: uno pendiente todavía no descuenta stock.'];
+            }
+            $item = $item->fresh();
+            if (!$item || $item->por_encargar <= 0) {
+                return ['ok' => false, 'error' => 'A ese producto ya no le falta nada.'];
+            }
+            $origen = $item->origenDeStock();
+            if (!$origen || (!$item->variante_id && $item->producto->tieneVariantes())) {
+                return ['ok' => false, 'error' => '"' . $item->descripcion . '" ya no existe o cambió sus opciones: no se sabe de dónde descontarlo.'];
+            }
+
+            $tomar = min($item->por_encargar, max(0, (int) $origen->fresh()->stock));
+            if ($tomar === 0) {
+                return ['ok' => false, 'error' => 'Todavía no hay stock de "' . $item->descripcion . '". Cuando te llegue, sumalo en el producto (Ajustar stock › Ingreso) y volvé a tocar «Tomar del stock».'];
+            }
+
+            $origen->registrarMovimiento(-$tomar, StockMovimiento::TIPO_SALIDA_PEDIDO, 'Pedido #' . $this->id . ': llegó lo encargado', $this->id, Auth::id());
+            $item->update(['por_encargar' => $item->por_encargar - $tomar]);
+
+            return ['ok' => true, 'error' => null, 'mensaje' => 'Se tomaron ' . $tomar . ' del stock.'
+                . ($item->por_encargar > 0 ? ' Todavía faltan ' . $item->por_encargar . '.' : ' Ya no falta nada.')];
+        });
+    }
 
     public function medioDePago()
     {
@@ -250,20 +366,18 @@ class Pedido extends Model
             }
         }
 
-        if ($this->esConfirmado() && $diferencia !== 0 && !$producto->por_encargue) {
-            // variacion = -diferencia: más unidades = salida, menos = devolución
-            $variacion = -$diferencia;
-            $tipo = $variacion < 0
-                ? StockMovimiento::TIPO_SALIDA_PEDIDO
-                : StockMovimiento::TIPO_DEVOLUCION_PEDIDO;
-
-            $origen->registrarMovimiento(
-                $variacion,
-                $tipo,
-                'Pedido #' . $this->id . ': ajuste de ítem',
-                $this->id,
-                Auth::id()
-            );
+        $porEncargar = $item ? (int) $item->por_encargar : 0;
+        if ($this->esConfirmado() && $diferencia !== 0) {
+            [$variacion, $porEncargar] = $this->repartirCambio($origen, $producto, $diferencia, $porEncargar);
+            if ($variacion !== 0) {
+                $origen->registrarMovimiento(
+                    $variacion,
+                    $variacion < 0 ? StockMovimiento::TIPO_SALIDA_PEDIDO : StockMovimiento::TIPO_DEVOLUCION_PEDIDO,
+                    'Pedido #' . $this->id . ': ajuste de ítem',
+                    $this->id,
+                    Auth::id()
+                );
+            }
         }
 
         if ($item === null) {
@@ -277,15 +391,41 @@ class Pedido extends Model
                 'subtotal'        => $precio * $nuevaCantidad,
                 'moneda_id'       => $producto->moneda_id,
                 'ajuste_unitario' => $this->ajusteUnitarioPara($producto, $precio),
+                'por_encargar'    => $porEncargar,
             ]);
         } else {
             $item->cantidad = $nuevaCantidad;
             $item->subtotal = $item->precio_unitario * $nuevaCantidad;
+            $item->por_encargar = $porEncargar;
             $item->save();
         }
 
         $this->recalcularTotal();
 
         return ['ok' => true, 'error' => null];
+    }
+
+    /**
+     * Cómo se reparte un cambio de cantidad en un pedido confirmado, entre el stock
+     * y lo que falta encargar:
+     * - Más unidades: salen del stock. De un producto que se pide sin stock sale lo
+     *   que haya y el resto queda por encargar.
+     * - Menos unidades: primero se dejan de encargar y, si no alcanza, vuelven al stock.
+     *
+     * @param  Producto|Variante  $origen
+     * @return int[] [variación del stock, cuántas quedan por encargar]
+     */
+    private function repartirCambio($origen, Producto $producto, int $diferencia, int $porEncargar): array
+    {
+        if ($diferencia > 0) {
+            $sale = $producto->por_encargue ? min($diferencia, max(0, (int) $origen->fresh()->stock)) : $diferencia;
+
+            return [-$sale, $porEncargar + $diferencia - $sale];
+        }
+
+        $menos = -$diferencia;
+        $dejaDeEncargar = min($menos, $porEncargar);
+
+        return [$menos - $dejaDeEncargar, $porEncargar - $dejaDeEncargar];
     }
 }

@@ -54,6 +54,9 @@ class MenuDelPanel
             ['Pedidos y WhatsApp', 'bi-whatsapp', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-whatsapp'],
             ['Avanzada', 'bi-star', 'admin.configuraciones.index', 'admin.configuraciones.*', 'configuraciones.ver', null, 'pane-avanzada', 'superadmin'],
         ],
+        'Pedidos' => [
+            ['Estados de los pedidos', 'bi-flag', 'admin.estados-pedido.index', 'admin.estados-pedido.*', 'pedidos.estados'],
+        ],
         'Cobros' => [
             ['Medios de pago', 'bi-credit-card', 'admin.medios-pago.index', 'admin.medios-pago.*', 'medios_pago.ver'],
             ['Monedas', 'bi-currency-exchange', 'admin.monedas.index', 'admin.monedas.*', 'monedas.ver'],
@@ -68,7 +71,7 @@ class MenuDelPanel
      * El menú principal: los grupos con las opciones que el usuario puede ver; los
      * grupos vacíos no aparecen.
      *
-     * @return array<string, array<int, array{texto: string, icono: string, url: string, activa: bool, ancla: ?string}>>
+     * @return array<string, array<int, array{texto: string, icono: string, url: string, activa: bool, ancla: ?string, aviso: ?string}>>
      *         clave '' = sin título (Inicio)
      */
     public static function para(User $usuario): array
@@ -116,6 +119,8 @@ class MenuDelPanel
                     // Con ancla, cuál está abierta lo sabe el navegador (ver layouts/admin).
                     'activa' => $ancla === null && request()->routeIs(...(array) $patron),
                     'ancla'  => $ancla,
+                    // Su globito, si tiene (ver AvisosDelPanel).
+                    'aviso'  => AvisosDelPanel::DEL_MENU[$ruta] ?? null,
                 ];
             }
         }

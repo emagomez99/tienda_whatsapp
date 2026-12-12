@@ -209,7 +209,7 @@ class MediosDePagoTest extends TestCase
         $pedido = $this->ultimoPedido();
         $this->assertNull($pedido->medio_pago_id);
         $this->assertSame('Cuenta DNI', $pedido->medio_pago_nombre);
-        $this->get($this->urlTenant('admin/pedidos/' . $pedido->id))->assertOk()->assertSee('Forma de pago')->assertSee('Cuenta DNI');
+        $this->get($this->urlTenant('admin/pedidos/' . $pedido->id))->assertOk()->assertSee('Cuenta DNI');
     }
 
     /** @test */
@@ -310,7 +310,7 @@ class MediosDePagoTest extends TestCase
 
         // El panel lo muestra, con subtotal y descuento.
         $this->usuario()->get($this->urlTenant('admin/pedidos/' . $pedido->id))->assertOk()
-            ->assertSee('Forma de pago')->assertSee('Efectivo')->assertSee('Subtotal')->assertSee('-$500,00')->assertSee('4.500,00');
+            ->assertSee('Efectivo')->assertSee('Subtotal')->assertSee('-$500,00')->assertSee('4.500,00');
 
         // Si después se cambia el descuento, el pedido no cambia.
         $this->configurar($this->ids['efectivo'], ['valor' => 50]);

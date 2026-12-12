@@ -9,7 +9,7 @@
         <small class="text-muted">{{ now()->translatedFormat('l j \d\e F') }}</small>
     </div>
 
-    {{-- Mes de las ventas: cambia Confirmados, Facturado y la lista de pedidos. --}}
+    {{-- Mes de las ventas: cambia Confirmados, Total y la lista de pedidos (Por cobrar no: es de todos los meses). --}}
     <form method="GET" action="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-1" aria-label="Mes de las estadísticas">
         @if($hayMesAnterior)
             <a href="{{ route('admin.dashboard', ['mes' => $mes->anterior()->parametro()]) }}"
@@ -42,7 +42,7 @@
 {{-- Números: tarjetas chicas (rótulo + cifra). Las que piden atención (sin stock,
      pendientes) se tiñen de amarillo; el aspecto sale de .panel-dato en admin.css. --}}
 <div class="row g-2 mb-4">
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-6 col-md-4 col-xl">
         <a href="{{ route('admin.productos.index') }}" class="panel-dato">
             <div class="card"><div class="card-body">
                 <div class="panel-rotulo">Productos</div>
@@ -51,7 +51,7 @@
             </div></div>
         </a>
     </div>
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-6 col-md-4 col-xl">
         <a href="{{ route('admin.productos.index', ['stock' => 'sin']) }}" class="panel-dato{{ $stats['productos_sin_stock'] > 0 ? ' panel-dato-alerta' : '' }}">
             <div class="card"><div class="card-body">
                 <div class="panel-rotulo">Sin stock</div>
@@ -64,15 +64,7 @@
             </div></div>
         </a>
     </div>
-    <div class="col-6 col-md-4 col-xl-2">
-        <a href="{{ route('admin.proveedores.index') }}" class="panel-dato">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Proveedores</div>
-                <div class="panel-dato-valor">{{ $stats['proveedores'] }}</div>
-            </div></div>
-        </a>
-    </div>
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-6 col-md-4 col-xl">
         <a href="{{ route('admin.pedidos.index', ['estado' => 'pendiente']) }}" class="panel-dato{{ $pedidosStats['pendientes'] > 0 ? ' panel-dato-alerta' : '' }}">
             <div class="card"><div class="card-body">
                 <div class="panel-rotulo">Pendientes</div>
@@ -85,7 +77,7 @@
             </div></div>
         </a>
     </div>
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-6 col-md-4 col-xl">
         <a href="{{ route('admin.pedidos.index', ['estado' => 'confirmado'] + $rangoDelMes) }}" class="panel-dato">
             <div class="card"><div class="card-body">
                 <div class="panel-rotulo">Confirmados {{ $mes->nombreCorto() }}</div>
@@ -93,10 +85,10 @@
             </div></div>
         </a>
     </div>
-    <div class="col-6 col-md-4 col-xl-2">
+    <div class="col-6 col-md-4 col-xl">
         <div class="panel-dato">
             <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Facturado {{ $mes->nombreCorto() }}</div>
+                <div class="panel-rotulo">Total {{ $mes->nombreCorto() }}</div>
                 @forelse($pedidosStats['totales_mes'] as $tm)
                     <div class="{{ $loop->first ? 'panel-dato-valor' : 'fw-bold mt-1' }} text-success cifras">
                         {{ $tm->moneda_simbolo ?? '$' }}{{ number_format($tm->total, 0, ',', '.') }}
@@ -106,6 +98,25 @@
                 @endforelse
             </div></div>
         </div>
+    </div>
+    {{-- Lo que te deben: todos los confirmados sin marcar como pagados, de cualquier mes. --}}
+    <div class="col-6 col-md-4 col-xl">
+        <a href="{{ route('admin.pedidos.index', ['estado' => 'confirmado', 'pago' => 'no', 'desde' => '', 'hasta' => '']) }}"
+           class="panel-dato{{ $pedidosStats['por_cobrar_pedidos'] > 0 ? ' panel-dato-alerta' : '' }}">
+            <div class="card"><div class="card-body">
+                <div class="panel-rotulo">Por cobrar</div>
+                @forelse($pedidosStats['por_cobrar'] as $pc)
+                    <div class="{{ $loop->first ? 'panel-dato-valor' : 'fw-bold mt-1' }} text-warning-emphasis cifras">
+                        {{ $pc->moneda_simbolo ?? '$' }}{{ number_format($pc->total, 0, ',', '.') }}
+                    </div>
+                @empty
+                    <div class="panel-dato-valor text-muted">$0</div>
+                @endforelse
+                @if($pedidosStats['por_cobrar_pedidos'] > 0)
+                    <div class="panel-dato-nota text-muted">Total pedidos por cobrar: {{ $pedidosStats['por_cobrar_pedidos'] }}</div>
+                @endif
+            </div></div>
+        </a>
     </div>
 </div>
 
@@ -147,15 +158,7 @@
                                             <div class="lh-sm">{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}</div>
                                         @endforeach
                                     </td>
-                                    <td>
-                                        @if($pedido->esPendiente())
-                                            <span class="badge bg-warning text-dark">Pendiente</span>
-                                        @elseif($pedido->esConfirmado())
-                                            <span class="badge bg-success">Confirmado</span>
-                                        @else
-                                            <span class="badge bg-danger">Cancelado</span>
-                                        @endif
-                                    </td>
+                                    <td>@include('admin.pedidos.partials.estado-badge')</td>
                                     <td class="small text-muted d-none d-md-table-cell">{{ $pedido->created_at->format('d/m H:i') }}</td>
                                     <td>
                                         <a href="{{ route('admin.pedidos.show', $pedido) }}" class="btn btn-sm btn-outline-primary py-0 px-2">

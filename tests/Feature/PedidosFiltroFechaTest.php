@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Pedido;
+use App\Models\PedidoEstado;
 use App\Models\User;
 use Carbon\Carbon;
 use Tests\CreaTenantDePrueba;
@@ -86,7 +87,12 @@ class PedidosFiltroFechaTest extends TestCase
 
         $this->assertSame(['Ana', 'Bruno', 'Carla', 'Dario'], $this->nombres($respuesta));
         // Las pestañas conservan "todas las fechas" en vez de volver a los 30 días.
-        $respuesta->assertSee('admin/pedidos?desde=&amp;hasta=&amp;estado=pendiente', false);
+        $respuesta->assertSee('admin/pedidos?desde=&amp;hasta=&amp;estado=' . $this->idDe('pendiente'), false);
+    }
+
+    private function idDe($etapa)
+    {
+        return $this->enTenant(function () use ($etapa) { return PedidoEstado::deBase($etapa)->id; });
     }
 
     public function test_el_rango_incluye_los_dos_extremos_completos()
@@ -104,9 +110,9 @@ class PedidosFiltroFechaTest extends TestCase
         $this->assertSame(['Ana'], $this->nombres($respuesta));
 
         $porEstado = $respuesta->viewData('porEstado');
-        $this->assertSame(1, (int) $porEstado['confirmado']);
-        $this->assertSame(1, (int) $porEstado['pendiente']);
-        $this->assertSame(1, (int) $porEstado['cancelado']);
+        $this->assertSame(1, (int) $porEstado[$this->idDe('confirmado')]);
+        $this->assertSame(1, (int) $porEstado[$this->idDe('pendiente')]);
+        $this->assertSame(1, (int) $porEstado[$this->idDe('cancelado')]);
     }
 
     public function test_fecha_y_busqueda_se_combinan()
