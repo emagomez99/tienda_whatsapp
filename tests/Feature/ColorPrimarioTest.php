@@ -158,6 +158,38 @@ class ColorPrimarioTest extends TestCase
             ->assertSee('class="panel-menu-inicial"', false);
     }
 
+    /** Barra negra, fondo negro y botones dorados: como una perfumería de lujo. */
+    public function test_la_barra_y_el_fondo_se_eligen_aparte_de_los_botones()
+    {
+        $datos = [
+            'nombre_tienda' => 'Tienda de prueba', 'mostrar_precios' => 'true', 'mostrar_productos_sin_stock' => 'true',
+            'mostrar_nombre_tienda' => 'true', 'mostrar_proveedor' => 'false', 'posicion_menu' => 'superior',
+            'pedir_direccion_envio' => 'true', 'robots_index' => 'true', 'ubicacion_activa' => 'false',
+            'color_primario' => '#c9a24a',
+        ];
+        $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_menu' => '#000000', 'color_fondo' => '#000000'])
+            ->assertSessionHasNoErrors();
+
+        $html = $this->get($this->urlTenant('/'))->assertOk()->getContent();
+        $this->assertStringContainsString('data-bs-theme="dark"', $html);
+        $this->assertStringContainsString('--color-primary: #c9a24a;', $html);
+        $this->assertStringContainsString('--color-menu: #000000;', $html);
+        $this->assertStringContainsString('--tienda-fondo: #000000;', $html);
+        $this->assertStringContainsString('navbar-dark navbar-custom', $html);
+
+        // Vacíos (las casillas "Igual que los botones" y "Blanco"): vuelve a como siempre.
+        $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_menu' => '', 'color_fondo' => ''])
+            ->assertSessionHasNoErrors();
+
+        $html = $this->get($this->urlTenant('/'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('data-bs-theme="dark"', $html);
+        $this->assertStringContainsString('--color-menu: #c9a24a;', $html);
+        $this->assertStringNotContainsString('--tienda-fondo:', $html);
+
+        $this->comoAdmin()->put($this->urlTenant('admin/configuraciones'), $datos + ['color_menu' => 'negro'])
+            ->assertSessionHasErrors('color_menu');
+    }
+
     public function test_color_oscuro_mantiene_texto_blanco_en_la_tienda()
     {
         $this->guardarColor('#4a148c');

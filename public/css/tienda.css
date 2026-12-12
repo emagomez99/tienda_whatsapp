@@ -46,7 +46,12 @@
     --tienda-marca-texto: var(--color-primary-texto);
     --tienda-marca-tinta: var(--color-primary-tinta);
     --tienda-marca-oscuro: color-mix(in srgb, var(--color-primary) 85%, black);
-    --tienda-marca-suave: color-mix(in srgb, var(--color-primary) 10%, white);
+    --tienda-marca-suave: color-mix(in srgb, var(--color-primary) 10%, var(--tienda-superficie));
+
+    /* Barra del menú (y cajón del celular): su propio color, o el de marca. */
+    --tienda-menu: var(--color-menu, var(--color-primary));
+    --tienda-menu-texto: var(--color-menu-texto, var(--color-primary-texto));
+    --tienda-menu-texto-rgb: var(--color-menu-texto-rgb, var(--color-primary-texto-rgb));
 
     --tienda-radio: 14px;                 /* tarjetas, paneles, imágenes */
     --tienda-radio-control: 10px;         /* botones, campos, buscador */
@@ -263,17 +268,23 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 
 /* ── Barra superior ─────────────────────────────────────────────────────── */
 .navbar-custom {
-    background-color: var(--tienda-marca) !important;
+    background-color: var(--tienda-menu) !important;
     box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 2px 10px rgba(16, 24, 40, .08);
     --bs-navbar-padding-y: .65rem;
-    /* Opciones con el texto legible sobre la marca (Bootstrap las deja al 55%,
-       que sobre un color de marca se lee apagado). */
-    --bs-navbar-color: rgba(var(--color-primary-texto-rgb), .86);
-    --bs-navbar-hover-color: var(--color-primary-texto);
-    --bs-navbar-active-color: var(--color-primary-texto);
-    --bs-navbar-brand-color: var(--color-primary-texto);
-    --bs-navbar-brand-hover-color: var(--color-primary-texto);
+    /* Opciones con el texto legible sobre el color del menú (Bootstrap las deja al
+       55%, que sobre un color se lee apagado). */
+    --bs-navbar-color: rgba(var(--tienda-menu-texto-rgb), .86);
+    --bs-navbar-hover-color: var(--tienda-menu-texto);
+    --bs-navbar-active-color: var(--tienda-menu-texto);
+    --bs-navbar-brand-color: var(--tienda-menu-texto);
+    --bs-navbar-brand-hover-color: var(--tienda-menu-texto);
 }
+/* Barra clara en una tienda de fondo oscuro: el tema oscuro pondría blancos el ☰
+   y la X del cajón, invisibles sobre ella. Van oscuros. */
+[data-bs-theme="dark"] .navbar-custom.navbar-light .navbar-toggler-icon {
+    --bs-navbar-toggler-icon-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%2833, 37, 41, 0.75%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+[data-bs-theme="dark"] #menuDrawer .btn-close:not(.btn-close-white) { filter: none; }
 .navbar-custom .nav-link { font-weight: 500; white-space: nowrap; }
 @media (min-width: 992px) {
     /* Un menú de 6–8 opciones entra en una línea a 1280px: Inter es más ancha que
@@ -326,7 +337,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 .navbar .dropdown-item:focus,
 .navbar .dropend:hover > .dropdown-item,
 .navbar .dropend > .dropdown-item.show {
-    background-color: color-mix(in srgb, var(--tienda-marca) 18%, white);
+    background-color: color-mix(in srgb, var(--tienda-marca) 18%, var(--tienda-superficie));
     color: var(--tienda-texto);
 }
 .navbar .dropdown-divider { margin: .3rem .25rem; border-color: var(--tienda-borde); }
@@ -369,26 +380,26 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 .dropdown-menu .dropend:hover > .dropdown-menu { display: block; }
 
 /* ── Cajón del celular (offcanvas) ──────────────────────────────────────── */
-#menuDrawer { background-color: var(--tienda-marca); width: 280px; }
-#menuDrawer .offcanvas-header { border-bottom: 1px solid rgba(var(--color-primary-texto-rgb), .15); }
-.drawer-pie { border-top: 1px solid rgba(var(--color-primary-texto-rgb), .15); }
+#menuDrawer { background-color: var(--tienda-menu); width: 280px; }
+#menuDrawer .offcanvas-header { border-bottom: 1px solid rgba(var(--tienda-menu-texto-rgb), .15); }
+.drawer-pie { border-top: 1px solid rgba(var(--tienda-menu-texto-rgb), .15); }
 .drawer-item {
     display: block;
     width: 100%;
-    color: rgba(var(--color-primary-texto-rgb), .92);
+    color: rgba(var(--tienda-menu-texto-rgb), .92);
     text-decoration: none;
     padding: .9rem 1.5rem;
     font-size: 1rem;
     font-weight: 500;
     border: none;
     background: none;
-    border-bottom: 1px solid rgba(var(--color-primary-texto-rgb), .1);
+    border-bottom: 1px solid rgba(var(--tienda-menu-texto-rgb), .1);
     text-align: left;
     cursor: pointer;
 }
 .drawer-item:hover, .drawer-item:focus {
-    background: rgba(var(--color-primary-texto-rgb), .1);
-    color: var(--tienda-marca-texto);
+    background: rgba(var(--tienda-menu-texto-rgb), .1);
+    color: var(--tienda-menu-texto);
     outline: none;
 }
 .drawer-chevron { transition: transform .2s ease; font-size: .85rem; opacity: .7; }
@@ -397,24 +408,24 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 /* La sangría crece con la profundidad: cada opción trae su --nivel (0, 1, 2…). */
 .drawer-subitem {
     display: block;
-    color: rgba(var(--color-primary-texto-rgb), .75);
+    color: rgba(var(--tienda-menu-texto-rgb), .75);
     text-decoration: none;
     padding: .7rem 1.5rem .7rem calc(2.25rem + (var(--nivel, 1) - 1) * .85rem);
     font-size: .95rem;
-    border-bottom: 1px solid rgba(var(--color-primary-texto-rgb), .07);
+    border-bottom: 1px solid rgba(var(--tienda-menu-texto-rgb), .07);
     /* Teñido con el color del texto y no con negro: no oscurece el color elegido. */
-    background: rgba(var(--color-primary-texto-rgb), .04);
-    box-shadow: inset 2px 0 0 rgba(var(--color-primary-texto-rgb), .15);
+    background: rgba(var(--tienda-menu-texto-rgb), .04);
+    box-shadow: inset 2px 0 0 rgba(var(--tienda-menu-texto-rgb), .15);
 }
-.drawer-subitem:hover { background: rgba(var(--color-primary-texto-rgb), .1); color: var(--tienda-marca-texto); }
+.drawer-subitem:hover { background: rgba(var(--tienda-menu-texto-rgb), .1); color: var(--tienda-menu-texto); }
 .drawer-footer-link {
     display: block;
-    color: rgba(var(--color-primary-texto-rgb), .8);
+    color: rgba(var(--tienda-menu-texto-rgb), .8);
     text-decoration: none;
     padding: .5rem 0;
     font-size: .95rem;
 }
-.drawer-footer-link:hover { color: var(--tienda-marca-texto); }
+.drawer-footer-link:hover { color: var(--tienda-menu-texto); }
 
 /* ── Menú lateral (Ajustes › posición del menú: lateral) ────────────────── */
 /* Una lista liviana al costado, sin caja ni franja de color (la cabecera ya lleva
@@ -536,7 +547,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 }
 .producto-sin-stock-overlay {
     position: absolute; inset: 0;
-    background: rgba(255, 255, 255, .6);
+    background: color-mix(in srgb, var(--tienda-superficie) 60%, transparent);
     display: flex; align-items: center; justify-content: center;
 }
 .producto-sin-stock-overlay span {

@@ -75,17 +75,35 @@ class ColorHex
      */
     public function legibleSobreBlanco($contrasteMinimo = 3.0)
     {
-        $blanco = self::desde(self::TEXTO_CLARO);
+        return $this->legibleSobre(self::desde(self::TEXTO_CLARO), $contrasteMinimo);
+    }
+
+    /**
+     * Este color, usado como texto sobre $fondo. Sobre un fondo claro se oscurece de
+     * a poco hacia el negro; sobre uno oscuro se aclara hacia el blanco (un azul de
+     * marca sobre una tienda negra pasa a un celeste legible). Si ya se lee, tal cual.
+     */
+    public function legibleSobre(ColorHex $fondo, $contrasteMinimo = 3.0)
+    {
+        $haciaBlanco = !$fondo->esClaro();
         $color = $this;
 
-        for ($paso = 1; $paso <= 20 && $color->contrasteCon($blanco) < $contrasteMinimo; $paso++) {
-            $factor = 1 - $paso * 0.05;
-            $color = self::desde('#' . implode('', array_map(function ($canal) use ($factor) {
-                return str_pad(dechex((int) round($canal * $factor)), 2, '0', STR_PAD_LEFT);
-            }, $this->componentes())));
+        for ($paso = 1; $paso <= 20 && $color->contrasteCon($fondo) < $contrasteMinimo; $paso++) {
+            $color = $this->mezclaCon(self::desde($haciaBlanco ? '#ffffff' : '#000000'), $paso * 0.05);
         }
 
         return $color;
+    }
+
+    /** Este color con una parte ($parte, de 0 a 1) de $otro: 0 es éste, 1 es $otro. */
+    public function mezclaCon(ColorHex $otro, $parte)
+    {
+        $propios = $this->componentes();
+        $ajenos = $otro->componentes();
+
+        return self::desde('#' . implode('', array_map(function ($a, $b) use ($parte) {
+            return str_pad(dechex((int) round($a + ($b - $a) * $parte)), 2, '0', STR_PAD_LEFT);
+        }, $propios, $ajenos)));
     }
 
     public function contrasteCon(ColorHex $otro)

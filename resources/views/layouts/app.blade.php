@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<html lang="es">
+@php
+    // Barra del menú, botones y fondo (Configuración › Apariencia). Con un fondo
+    // oscuro, la tienda usa el tema oscuro de Bootstrap: campos, ventanas y menús
+    // desplegables también se pintan oscuros. Ver App\Support\ColoresDeLaTienda.
+    $coloresTienda = App\Models\Configuracion::coloresDeLaTienda();
+    $menuClaro = $coloresTienda->menu()->esClaro();
+@endphp
+<html lang="es" @if($coloresTienda->fondoOscuro()) data-bs-theme="dark" @endif>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,20 +79,15 @@
          ?v= cambia con el archivo, así el navegador no se queda con uno viejo. --}}
     <link href="{{ asset('css/tienda.css') }}?v={{ @filemtime(public_path('css/tienda.css')) }}" rel="stylesheet">
     @php
-        $colorPrimario = App\Models\Configuracion::colorPrimario();
-        $textoSobrePrimario = $colorPrimario->textoLegible();
         $menuEnSidebar = App\Models\Configuracion::menuEnSidebar();
     @endphp
     {{-- Sólo lo que depende de los Ajustes de cada tienda; todo lo demás está en tienda.css. --}}
     <style>
         :root {
-            --color-primary: {{ $colorPrimario->hex() }};
-            --color-primary-rgb: {{ $colorPrimario->rgb() }};
-            /* Texto legible sobre el color principal: blanco u oscuro según su contraste. */
-            --color-primary-texto: {{ $textoSobrePrimario->hex() }};
-            --color-primary-texto-rgb: {{ $textoSobrePrimario->rgb() }};
-            /* El color principal como texto sobre blanco (precios, links). */
-            --color-primary-tinta: {{ $colorPrimario->legibleSobreBlanco()->hex() }};
+            /* Marca (botones, precios), barra del menú y fondo, con sus textos legibles. */
+            @foreach($coloresTienda->variables() as $variable => $valor)
+            {{ $variable }}: {{ $valor }};
+            @endforeach
             --logo-alto: {{ App\Models\Configuracion::logoAlto() }}px;
         }
     </style>
@@ -98,7 +100,7 @@
         $mostrarNombre = App\Models\Configuracion::mostrarNombreTienda();
         $nombreTienda = App\Models\Configuracion::nombreTienda();
     @endphp
-    <nav class="navbar navbar-expand-lg {{ $colorPrimario->esClaro() ? 'navbar-light' : 'navbar-dark' }} navbar-custom sticky-top">
+    <nav class="navbar navbar-expand-lg {{ $menuClaro ? 'navbar-light' : 'navbar-dark' }} navbar-custom sticky-top">
         <div class="container">
 
             {{-- === BARRA MOBILE: 3 columnas flex, oculta en desktop === --}}
@@ -204,7 +206,7 @@
                     <i class="bi bi-shop me-2"></i>{{ $nombreTienda }}
                 @endif
             </a>
-            <button type="button" class="btn-close {{ $colorPrimario->esClaro() ? '' : 'btn-close-white' }}" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+            <button type="button" class="btn-close {{ $menuClaro ? '' : 'btn-close-white' }}" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-0">
             <nav class="flex-grow-1 overflow-auto">

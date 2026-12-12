@@ -61,6 +61,16 @@
                             $colorElegido = $colorActual->hex();
                         }
                         $colorPreview = App\Support\ColorHex::desde($colorElegido);
+
+                        // Barra del menú y fondo: vacíos = "igual que los botones" / "blanco".
+                        $menuGuardado  = App\Models\Configuracion::colorMenuElegido() ? App\Models\Configuracion::colorMenu()->hex() : '';
+                        $menuElegido   = (string) old('color_menu', $menuGuardado);
+                        $menuIgual     = ! App\Support\ColorHex::esValido($menuElegido);
+                        $fondoGuardado = optional(App\Models\Configuracion::colorFondo())->hex() ?: '';
+                        $fondoElegido  = (string) old('color_fondo', $fondoGuardado);
+                        $fondoBlanco   = ! App\Support\ColorHex::esValido($fondoElegido);
+                        $colorCabecera = $menuIgual ? $colorPreview : App\Support\ColorHex::desde($menuElegido);
+
                         $mostrarNombrePreview = old('mostrar_nombre_tienda', App\Models\Configuracion::obtener('mostrar_nombre_tienda', 'true')) === 'true';
                     @endphp
 
@@ -69,9 +79,9 @@
                          tamaño y el nombre. El texto pasa a oscuro solo si el color es claro. --}}
                     {{-- Fija bajo la barra del admin: sigue a la vista mientras se ajustan los controles de abajo. --}}
                     <div class="ajuste-cabecera-fija mb-4 pb-2">
-                        <div class="form-label pt-2">Vista previa de la cabecera</div>
-                        <div id="cabecera_preview" class="rounded px-3 d-flex align-items-center justify-content-between gap-3"
-                             style="min-height: 72px; background-color: {{ $colorPreview->hex() }}; color: {{ $colorPreview->textoLegible()->hex() }};">
+                        <div class="form-label pt-2">Vista previa</div>
+                        <div id="cabecera_preview" class="rounded-top px-3 d-flex align-items-center justify-content-between gap-3"
+                             style="min-height: 72px; background-color: {{ $colorCabecera->hex() }}; color: {{ $colorCabecera->textoLegible()->hex() }};">
                             <div class="d-flex align-items-center gap-2 fw-bold text-truncate">
                                 <img id="cabecera_preview_logo" src="{{ $logoActual ? url('storage/' . $logoActual) : '' }}" alt="Logo"
                                      class="{{ $logoActual ? '' : 'd-none' }}"
@@ -80,6 +90,16 @@
                                 <span id="cabecera_preview_nombre" class="{{ $logoActual && ! $mostrarNombrePreview ? 'd-none' : '' }}">{{ old('nombre_tienda', App\Models\Configuracion::nombreTienda()) }}</span>
                             </div>
                             <i class="bi bi-cart3 fs-5"></i>
+                        </div>
+                        {{-- Debajo de la barra: el fondo de la página con una tarjeta de producto
+                             (precio y botón con el color de los botones). Lo pinta el script. --}}
+                        <div id="pagina_preview" class="rounded-bottom border border-top-0 px-3 py-3 d-flex align-items-center gap-3" data-bs-theme="light">
+                            <div id="pagina_preview_tarjeta" class="rounded-3 p-2 small" style="width: 190px;">
+                                <div class="fw-semibold text-truncate">Producto de ejemplo</div>
+                                <div id="pagina_preview_precio" class="fw-bold">$ 15.000</div>
+                                <span id="pagina_preview_boton" class="d-inline-block rounded-2 px-2 py-1 mt-1">Agregar</span>
+                            </div>
+                            <span id="pagina_preview_texto" class="small">Así se ve el fondo de tu tienda.</span>
                         </div>
                     </div>
 
@@ -173,7 +193,7 @@
 
                     @php $posicionMenu = old('posicion_menu', App\Models\Configuracion::posicionMenu()); @endphp
                     <div class="row g-3">
-                        <div class="col-lg-5">
+                        <div class="col-lg-7">
                             <div class="ajuste-tarjeta h-100">
                                 <label for="nombre_tienda" class="fw-semibold d-block">Nombre de la tienda</label>
                                 <input type="text" class="form-control mt-2 @error('nombre_tienda') is-invalid @enderror" id="nombre_tienda" name="nombre_tienda"
@@ -189,21 +209,7 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-sm-5 col-lg-3">
-                            <div class="ajuste-tarjeta h-100">
-                                <label for="color_primario" class="fw-semibold d-block">Color principal</label>
-                                <div class="small text-muted">Cabecera, botones y menú.</div>
-                                <div class="d-flex align-items-center gap-2 mt-2">
-                                    <input type="color" class="form-control form-control-color @error('color_primario') is-invalid @enderror"
-                                           id="color_primario" name="color_primario" value="{{ $colorElegido }}" title="Elegir color">
-                                    <span id="color_primario_valor" class="font-monospace text-muted">{{ $colorElegido }}</span>
-                                </div>
-                                @error('color_primario')
-                                    <div class="small text-danger mt-1">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-                        <div class="col-sm-7 col-lg-4">
+                        <div class="col-lg-5">
                             <div class="ajuste-tarjeta h-100">
                                 <div class="fw-semibold">Menú de la tienda</div>
                                 <div class="small text-muted">Dónde se muestran las categorías.</div>
@@ -217,6 +223,66 @@
                                         <i class="bi bi-layout-sidebar d-block fs-5"></i><span class="small">Menú lateral</span>
                                     </label>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Tres colores: botones (el "principal" de siempre), barra del menú y fondo.
+                         Los dos últimos pueden quedar sin elegir: el campo oculto va vacío y la
+                         tienda usa el de los botones y el blanco. Con un fondo oscuro la tienda
+                         arma sola un tema oscuro (App\Support\ColoresDeLaTienda). --}}
+                    <div class="ajuste-seccion mt-4">Colores de la tienda</div>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="ajuste-tarjeta h-100">
+                                <label for="color_primario" class="fw-semibold d-block">Botones, precios y detalles</label>
+                                <div class="small text-muted">Agregar, Comprar, los precios y los links.</div>
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <input type="color" class="form-control form-control-color @error('color_primario') is-invalid @enderror"
+                                           id="color_primario" name="color_primario" value="{{ $colorElegido }}" title="Elegir color">
+                                    <span id="color_primario_valor" class="font-monospace text-muted">{{ $colorElegido }}</span>
+                                </div>
+                                @error('color_primario')
+                                    <div class="small text-danger mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="ajuste-tarjeta h-100">
+                                <label for="color_menu_elegir" class="fw-semibold d-block">Barra del menú</label>
+                                <div class="small text-muted">La franja de arriba, con el logo y el menú.</div>
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <input type="color" class="form-control form-control-color @error('color_menu') is-invalid @enderror"
+                                           id="color_menu_elegir" value="{{ $menuIgual ? $colorElegido : $menuElegido }}" title="Elegir color" {{ $menuIgual ? 'disabled' : '' }}>
+                                    <span id="color_menu_valor" class="font-monospace text-muted">{{ $menuIgual ? $colorElegido : $menuElegido }}</span>
+                                </div>
+                                <div class="form-check mt-2 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="color_menu_igual" {{ $menuIgual ? 'checked' : '' }}>
+                                    <label class="form-check-label small" for="color_menu_igual">Igual que los botones</label>
+                                </div>
+                                <input type="hidden" name="color_menu" id="color_menu" value="{{ $menuIgual ? '' : $menuElegido }}">
+                                @error('color_menu')
+                                    <div class="small text-danger mt-1">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="ajuste-tarjeta h-100">
+                                <label for="color_fondo_elegir" class="fw-semibold d-block">Fondo de la página</label>
+                                <div class="small text-muted">Detrás de los productos. Si es oscuro, los textos y las tarjetas se acomodan solos.</div>
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <input type="color" class="form-control form-control-color @error('color_fondo') is-invalid @enderror"
+                                           id="color_fondo_elegir" value="{{ $fondoBlanco ? '#ffffff' : $fondoElegido }}" title="Elegir color" {{ $fondoBlanco ? 'disabled' : '' }}>
+                                    <span id="color_fondo_valor" class="font-monospace text-muted">{{ $fondoBlanco ? '#ffffff' : $fondoElegido }}</span>
+                                </div>
+                                <div class="form-check mt-2 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="color_fondo_blanco" {{ $fondoBlanco ? 'checked' : '' }}>
+                                    <label class="form-check-label small" for="color_fondo_blanco">Blanco, como siempre</label>
+                                </div>
+                                <input type="hidden" name="color_fondo" id="color_fondo" value="{{ $fondoBlanco ? '' : $fondoElegido }}">
+                                @error('color_fondo')
+                                    <div class="small text-danger mt-1">{{ $message }}</div>
+                                @enderror
                             </div>
                         </div>
                     </div>
@@ -1043,11 +1109,76 @@ document.querySelectorAll('input[type=file][data-miniatura]').forEach(function (
         return !!logo.getAttribute('src') && !(eliminar && eliminar.checked);
     }
 
+    // Barra del menú y fondo: con la casilla tildada el campo oculto va vacío (igual que
+    // los botones / blanco) y el selector queda apagado mostrando ese color.
+    var menuElegir  = document.getElementById('color_menu_elegir');
+    var menuValor   = document.getElementById('color_menu_valor');
+    var menuIgual   = document.getElementById('color_menu_igual');
+    var menuCampo   = document.getElementById('color_menu');
+    var fondoElegir = document.getElementById('color_fondo_elegir');
+    var fondoValor  = document.getElementById('color_fondo_valor');
+    var fondoBlanco = document.getElementById('color_fondo_blanco');
+    var fondoCampo  = document.getElementById('color_fondo');
+    var pagina      = document.getElementById('pagina_preview');
+    var tarjeta     = document.getElementById('pagina_preview_tarjeta');
+    var precio      = document.getElementById('pagina_preview_precio');
+    var boton       = document.getElementById('pagina_preview_boton');
+    var paginaTexto = document.getElementById('pagina_preview_texto');
+
+    function canales(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }); }
+    function mezclar(hex, otro, parte) {
+        var a = canales(hex), b = canales(otro);
+        return '#' + a.map(function (c, i) {
+            return ('0' + Math.round(c + (b[i] - c) * parte).toString(16)).slice(-2);
+        }).join('');
+    }
+    function luminancia(hex) {
+        return canales(hex).map(function (c) {
+            c = c / 255;
+            return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        }).reduce(function (total, c, i) { return total + c * [0.2126, 0.7152, 0.0722][i]; }, 0);
+    }
+    function contraste(a, b) {
+        var la = luminancia(a), lb = luminancia(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+    function esOscuro(hex) { return textoLegibleSobre(hex) === '#ffffff'; }
+    // Igual que ColorHex::legibleSobre: el precio se aclara u oscurece hasta leerse.
+    function legibleSobre(hex, fondo) {
+        var hacia = esOscuro(fondo) ? '#ffffff' : '#000000', resultado = hex;
+        for (var paso = 1; paso <= 20 && contraste(resultado, fondo) < 3; paso++) resultado = mezclar(hex, hacia, paso * 0.05);
+        return resultado;
+    }
+
     function actualizar() {
         var hex = color.value.toLowerCase();
         colorValor.textContent = hex;
-        preview.style.backgroundColor = hex;
-        preview.style.color = textoLegibleSobre(hex);
+
+        menuElegir.disabled = menuIgual.checked;
+        if (menuIgual.checked) menuElegir.value = hex;
+        var menu = menuElegir.value.toLowerCase();
+        menuValor.textContent = menuIgual.checked ? 'igual que los botones' : menu;
+        menuCampo.value = menuIgual.checked ? '' : menu;
+        preview.style.backgroundColor = menu;
+        preview.style.color = textoLegibleSobre(menu);
+
+        fondoElegir.disabled = fondoBlanco.checked;
+        if (fondoBlanco.checked) fondoElegir.value = '#ffffff';
+        var fondo = fondoElegir.value.toLowerCase();
+        fondoValor.textContent = fondoBlanco.checked ? 'blanco' : fondo;
+        fondoCampo.value = fondoBlanco.checked ? '' : fondo;
+
+        // Mismo criterio que ColoresDeLaTienda: con fondo oscuro, tarjetas un poco más claras que él.
+        var oscuro = esOscuro(fondo);
+        var superficie = oscuro ? mezclar(fondo, '#ffffff', 0.08) : '#ffffff';
+        pagina.style.backgroundColor = fondo;
+        paginaTexto.style.color = oscuro ? '#b8bfcb' : '#5f6878';
+        tarjeta.style.backgroundColor = superficie;
+        tarjeta.style.color = oscuro ? '#f2f4f7' : '#1d2433';
+        tarjeta.style.border = '1px solid ' + (oscuro ? mezclar(fondo, '#ffffff', 0.16) : '#e7e9ee');
+        precio.style.color = legibleSobre(hex, superficie);
+        boton.style.backgroundColor = hex;
+        boton.style.color = textoLegibleSobre(hex);
 
         altoValor.textContent = alto.value;
         logo.style.height = alto.value + 'px';
@@ -1074,8 +1205,8 @@ document.querySelectorAll('input[type=file][data-miniatura]').forEach(function (
         lector.readAsDataURL(archivo.files[0]);
     });
 
-    [color, alto, campoNombre].forEach(function (el) { el.addEventListener('input', actualizar); });
-    [mostrarNombre, eliminar].forEach(function (el) { if (el) el.addEventListener('change', actualizar); });
+    [color, alto, campoNombre, menuElegir, fondoElegir].forEach(function (el) { el.addEventListener('input', actualizar); });
+    [mostrarNombre, eliminar, menuIgual, fondoBlanco].forEach(function (el) { if (el) el.addEventListener('change', actualizar); });
 
     actualizar();
 })();

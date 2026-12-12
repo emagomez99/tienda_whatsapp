@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ColoresDeLaTienda;
 use App\Support\ColorHex;
 use App\Support\LogoEnModoOscuro;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -147,6 +148,34 @@ class Configuracion extends Model
         $paleta = self::obtener('paleta', 'azul');
 
         return ColorHex::desde(self::PALETAS_ANTERIORES[$paleta] ?? self::PALETAS_ANTERIORES['azul']);
+    }
+
+    /** Color de la barra del menú de la tienda. Sin elegir, el principal (como siempre). */
+    public static function colorMenu()
+    {
+        $color = self::obtener('color_menu', '');
+
+        return ColorHex::esValido($color) ? ColorHex::desde($color) : self::colorPrimario();
+    }
+
+    /** Si la barra del menú tiene un color propio, distinto del principal. */
+    public static function colorMenuElegido()
+    {
+        return ColorHex::esValido(self::obtener('color_menu', ''));
+    }
+
+    /** Fondo de la página de la tienda, o null: blanco, como siempre. */
+    public static function colorFondo()
+    {
+        $color = self::obtener('color_fondo', '');
+
+        return ColorHex::esValido($color) ? ColorHex::desde($color) : null;
+    }
+
+    /** Los tres colores juntos, como variables CSS para la tienda (ver ColoresDeLaTienda). */
+    public static function coloresDeLaTienda()
+    {
+        return new ColoresDeLaTienda(self::colorPrimario(), self::colorMenu(), self::colorFondo());
     }
 
     // Paletas cerradas que existían antes de liberar el color. Solo se usan de
