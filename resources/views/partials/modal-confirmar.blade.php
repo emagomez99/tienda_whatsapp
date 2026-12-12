@@ -9,8 +9,9 @@
     Opcionales:
         data-confirmar-detalle="Esta acción no se puede deshacer."
         data-confirmar-boton="Sí, eliminar"
+        data-confirmar-tipo="exito"   (botón verde y tilde: para lo que no es borrar, ej. confirmar un pedido)
 
-    Para lo que no es un formulario: confirmarAccion({texto, detalle, boton}, callback).
+    Para lo que no es un formulario: confirmarAccion({texto, detalle, boton, tipo}, callback).
 
     Sigue el mismo patrón de los modales ya existentes (ver admin/pedidos/show.blade.php).
 --}}
@@ -18,7 +19,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger"></i> Confirmar</h5>
+                <h5 class="modal-title"><i class="bi bi-exclamation-triangle text-danger" id="modalConfirmarIcono"></i> Confirmar</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
@@ -42,6 +43,7 @@
         var texto        = document.getElementById('modalConfirmarTexto');
         var detalle      = document.getElementById('modalConfirmarDetalle');
         var btnAceptar   = document.getElementById('modalConfirmarAceptar');
+        var icono        = document.getElementById('modalConfirmarIcono');
         var alAceptar    = null;
 
         /**
@@ -56,6 +58,9 @@
             btnAceptar.textContent = opciones.boton || 'Sí, continuar';
             detalle.textContent    = opciones.detalle || '';
             detalle.classList.toggle('d-none', !opciones.detalle);
+            var exito = opciones.tipo === 'exito';
+            btnAceptar.className = 'btn ' + (exito ? 'btn-success' : 'btn-danger');
+            icono.className = 'bi ' + (exito ? 'bi-check-circle text-success' : 'bi-exclamation-triangle text-danger');
             modal.show();
         };
 
@@ -72,7 +77,8 @@
             window.confirmarAccion({
                 texto:   form.getAttribute('data-confirmar'),
                 detalle: form.getAttribute('data-confirmar-detalle'),
-                boton:   form.getAttribute('data-confirmar-boton')
+                boton:   form.getAttribute('data-confirmar-boton'),
+                tipo:    form.getAttribute('data-confirmar-tipo')
             }, function () {
                 form.dataset.confirmado = '1';
 

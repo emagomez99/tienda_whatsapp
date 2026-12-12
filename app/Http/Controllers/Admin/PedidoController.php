@@ -115,6 +115,17 @@ class PedidoController extends Controller
 
     private const LISTA_EN_SESION = 'pedidos.lista';
 
+    /**
+     * Adónde ir después de una acción: a la lista (con sus filtros) si se hizo desde
+     * el menú ⋮ de la lista (volver=lista), si no al pedido.
+     */
+    private function despuesDeLaAccion(Pedido $pedido)
+    {
+        return request()->input('volver') === 'lista'
+            ? redirect($this->volverALaLista())
+            : redirect()->route('admin.pedidos.show', $pedido);
+    }
+
     /** La lista como se vio por última vez, o la de siempre. Sólo una de Pedidos de este panel. */
     private function volverALaLista(): string
     {
@@ -249,8 +260,8 @@ class PedidoController extends Controller
         $nuevo = PedidoEstado::find((int) $request->input('pedido_estado_id'));
         $error = $nuevo ? $pedido->cambiarEstado($nuevo) : 'Ese estado ya no existe.';
 
-        return redirect()->route('admin.pedidos.show', $pedido)
-            ->with($error ? 'error' : 'success', $error ?: 'Ahora está «' . $nuevo->nombre . '».');
+        return $this->despuesDeLaAccion($pedido)
+            ->with($error ? 'error' : 'success', $error ?: 'El pedido #' . $pedido->id . ' ahora está «' . $nuevo->nombre . '».');
     }
 
     public function pagado(Request $request, Pedido $pedido)
@@ -258,8 +269,8 @@ class PedidoController extends Controller
         $request->validate(['pagado' => 'required|boolean']);
         $pedido->marcarPagado($request->boolean('pagado'));
 
-        return redirect()->route('admin.pedidos.show', $pedido)
-            ->with('success', $pedido->estaPagado() ? 'Marcado como pagado.' : 'Se quitó la marca de pagado.');
+        return $this->despuesDeLaAccion($pedido)
+            ->with('success', $pedido->estaPagado() ? 'Pedido #' . $pedido->id . ' marcado como pagado.' : 'Se quitó la marca de pagado del pedido #' . $pedido->id . '.');
     }
 
     /** Llegó lo encargado de un ítem: se descuenta del stock. Ver Pedido::tomarDelStock. */
@@ -333,12 +344,13 @@ class PedidoController extends Controller
             $problema = ['error' => 'El stock cambió mientras se confirmaba (¿otra venta al mismo tiempo?). No se descontó nada. ' . $e->getMessage()];
         }
 
+        // Si algo falta, al pedido aunque se haya confirmado desde la lista: ahí se ve qué.
         if ($problema) {
             return redirect()->route('admin.pedidos.show', $pedido)->with($problema);
         }
 
-        return redirect()->route('admin.pedidos.show', $pedido)
-            ->with('success', 'Pedido confirmado y stock descontado.');
+        return $this->despuesDeLaAccion($pedido)
+            ->with('success', 'Pedido #' . $pedido->id . ' confirmado y stock descontado.');
     }
 
     public function cancelar(Pedido $pedido)
@@ -378,10 +390,10 @@ class PedidoController extends Controller
         });
 
         if ($error) {
-            return redirect()->route('admin.pedidos.show', $pedido)->with('error', $error);
+            return $this->despuesDeLaAccion($pedido)->with('error', $error);
         }
 
-        $redireccion = redirect()->route('admin.pedidos.show', $pedido)->with('success', 'Pedido cancelado.');
+        $redireccion = $this->despuesDeLaAccion($pedido)->with('success', 'Pedido #' . $pedido->id . ' cancelado.');
 
         return $sinDevolver ? $redireccion->with('warning', $this->avisoSinDevolver($sinDevolver)) : $redireccion;
     }

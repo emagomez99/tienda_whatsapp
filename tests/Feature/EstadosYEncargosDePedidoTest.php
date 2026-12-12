@@ -121,7 +121,7 @@ class EstadosYEncargosDePedidoTest extends TestCase
         $this->assertSame('Confirmado', $this->estadoDe($pedidoId));
 
         $this->patch($this->url($pedidoId, '/estado'), ['pedido_estado_id' => $this->estado('Entregado')->id])
-            ->assertSessionHas('success', 'Ahora está «Entregado».');
+            ->assertSessionHas('success', 'El pedido #' . $pedidoId . ' ahora está «Entregado».');
         $this->assertSame('Entregado', $this->estadoDe($pedidoId));
         $this->assertSame(7, $this->stock($productoId), 'Cambiar de estado no toca el stock.');
 
@@ -160,7 +160,7 @@ class EstadosYEncargosDePedidoTest extends TestCase
         [$debeId] = $this->pedidoDe('Remera', 10, 1);
 
         Carbon::setTestNow(Carbon::create(2026, 12, 1, 10));
-        $this->admin()->patch($this->url($pagaId, '/pagado'), ['pagado' => 1])->assertSessionHas('success', 'Marcado como pagado.');
+        $this->admin()->patch($this->url($pagaId, '/pagado'), ['pagado' => 1])->assertSessionHas('success', 'Pedido #' . $pagaId . ' marcado como pagado.');
         Carbon::setTestNow(Carbon::create(2026, 12, 5, 10));
         $this->patch($this->url($pagaId, '/pagado'), ['pagado' => 1]);
         $this->assertSame('2026-12-01', $this->enTenant(function () use ($pagaId) { return Pedido::find($pagaId)->pagado_at->toDateString(); }),
@@ -169,7 +169,7 @@ class EstadosYEncargosDePedidoTest extends TestCase
         $sinPagar = $this->get($this->urlTenant('admin/pedidos?pago=no&desde=&hasta='))->assertOk()->viewData('pedidos');
         $this->assertSame([$debeId], $sinPagar->pluck('id')->all());
 
-        $this->patch($this->url($pagaId, '/pagado'), ['pagado' => 0])->assertSessionHas('success', 'Se quitó la marca de pagado.');
+        $this->patch($this->url($pagaId, '/pagado'), ['pagado' => 0])->assertSessionHas('success', 'Se quitó la marca de pagado del pedido #' . $pagaId . '.');
         $this->assertFalse($this->enTenant(function () use ($pagaId) { return Pedido::find($pagaId)->estaPagado(); }));
     }
 
@@ -298,6 +298,34 @@ class EstadosYEncargosDePedidoTest extends TestCase
         $this->flushSession();
         $this->admin()->get($this->url($pedidoId))->assertOk()
             ->assertSee('href="' . $this->urlTenant('admin/pedidos') . '" class="btn btn-outline-secondary" title="Volver a la lista"', false);
+    }
+
+    /** @test */
+    public function el_menu_de_la_lista_ofrece_lo_que_corresponde_y_vuelve_a_la_lista()
+    {
+        [$pendienteId] = $this->pedidoDe('Gorra', 10, 1);
+        [$sinStockId] = $this->pedidoDe('Remera', 1, 1);
+        $lista = $this->urlTenant('admin/pedidos?' . http_build_query(['buscar' => 'juan', 'desde' => '', 'hasta' => '']));
+
+        // Pendiente: confirmar; todavía no "Marcar como entregado" (eso es después de confirmar).
+        $html = $this->admin()->get($lista)->assertOk()->getContent();
+        $this->assertStringContainsString('Marcar pago como recibido', $html);
+        $this->assertStringContainsString('Confirmar pedido', $html);
+        $this->assertStringNotContainsString('Marcar como entregado', $html);
+
+        // Confirmar desde la lista vuelve a la lista, con sus filtros.
+        $this->post($this->url($pendienteId, '/confirmar'), ['volver' => 'lista'])->assertRedirect($lista);
+        $this->get($lista)->assertSee('Marcar como entregado');
+        $this->patch($this->url($pendienteId, '/estado'), ['volver' => 'lista', 'pedido_estado_id' => $this->estado('Entregado')->id])
+            ->assertRedirect($lista);
+        $this->assertSame('Entregado', $this->estadoDe($pendienteId));
+
+        // Si falta stock, al pedido: ahí se ve qué falta.
+        $this->enTenant(function () { Producto::where('descripcion', 'Remera')->update(['stock' => 0]); });
+        $this->post($this->url($sinStockId, '/confirmar'), ['volver' => 'lista'])->assertRedirect($this->url($sinStockId));
+
+        // Sin volver=lista (desde el pedido), al pedido, como siempre.
+        $this->patch($this->url($pendienteId, '/pagado'), ['pagado' => 1])->assertRedirect($this->url($pendienteId));
     }
 
     /** @test */

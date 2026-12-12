@@ -127,27 +127,35 @@
                 @endif
             </div>
         @else
-            {{-- Celular: una tarjeta por pedido, sin scroll lateral. --}}
+            @php $conAcciones = auth()->user()->puede('pedidos.gestionar'); @endphp
+            {{-- Celular: una tarjeta por pedido, sin scroll lateral. Toda la tarjeta abre el
+                 pedido (stretched-link) menos el ⋮, que va encima con su menú: un menú no
+                 puede ir dentro de un enlace. --}}
             <div class="list-group list-group-flush d-md-none">
                 @foreach($pedidos as $pedido)
-                    <a href="{{ route('admin.pedidos.show', $pedido) }}" class="list-group-item list-group-item-action py-3">
+                    <div class="list-group-item list-group-item-action py-3 position-relative">
                         <div class="d-flex justify-content-between align-items-start gap-2">
                             <div style="min-width: 0;">
-                                <div class="fw-semibold text-truncate">{{ $pedido->nombre }} {{ $pedido->apellido }}</div>
+                                <a href="{{ route('admin.pedidos.show', $pedido) }}" class="stretched-link text-reset text-decoration-none fw-semibold text-truncate d-block">{{ $pedido->nombre }} {{ $pedido->apellido }}</a>
                                 <div class="small text-muted">
                                     <span class="cifras">#{{ $pedido->id }}</span> · {{ $pedido->created_at->format('d/m/Y H:i') }}
                                 </div>
                             </div>
-                            <div class="d-flex flex-column align-items-end gap-1 flex-shrink-0">
-                                @include('admin.pedidos.partials.estado-badge')
-                                @include('admin.pedidos.partials.pago-badge')
-                                @include('admin.pedidos.partials.por-encargar')
-                                @foreach($pedido->totalesVisibles() as $pt)
-                                    <div class="small fw-semibold mt-1">{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}</div>
-                                @endforeach
+                            <div class="d-flex align-items-start gap-2 flex-shrink-0">
+                                <div class="d-flex flex-column align-items-end gap-1">
+                                    @include('admin.pedidos.partials.estado-badge')
+                                    @include('admin.pedidos.partials.pago-badge')
+                                    @include('admin.pedidos.partials.por-encargar')
+                                    @foreach($pedido->totalesVisibles() as $pt)
+                                        <div class="small fw-semibold mt-1">{{ $pt->moneda ? $pt->moneda->simbolo : '$' }}{{ number_format($pt->total, 2, ',', '.') }}</div>
+                                    @endforeach
+                                </div>
+                                @if($conAcciones)
+                                    <div class="acciones-sobre-enlace">@include('admin.pedidos.partials.acciones')</div>
+                                @endif
                             </div>
                         </div>
-                    </a>
+                    </div>
                 @endforeach
             </div>
 
@@ -168,6 +176,7 @@
                             <th>Productos</th>
                             <th>Pago</th>
                             <th>Estado</th>
+                            @if($conAcciones)<th class="text-end"><span class="visually-hidden">Acciones</span></th>@endif
                         </tr>
                     </thead>
                     <tbody>
@@ -213,6 +222,9 @@
                                     @include('admin.pedidos.partials.por-encargar')
                                 </div>
                             </td>
+                            @if($conAcciones)
+                                <td class="text-end">@include('admin.pedidos.partials.acciones')</td>
+                            @endif
                         </tr>
                     @endforeach
                     </tbody>
@@ -234,6 +246,13 @@
     /* Todo alineado arriba, como en Tiendanube: con "Pago" en dos líneas (cartelito y
        cómo paga), centrar dejaba su cartelito más arriba que el del estado. */
     .tabla-pedidos > tbody > tr > td { vertical-align: top; padding-top: .75rem; padding-bottom: .75rem; }
+    /* El ⋮ de cada pedido: redondo, como en Tiendanube; el menú con un ícono por acción. */
+    .boton-acciones { width: 2rem; height: 2rem; padding: 0; border-radius: 50%; border: 1px solid var(--panel-borde, #dee2e6); color: var(--panel-texto); }
+    .boton-acciones:hover, .boton-acciones[aria-expanded="true"] { background: var(--panel-superficie-suave); }
+    .menu-acciones .dropdown-item { display: flex; align-items: center; gap: .6rem; padding-top: .45rem; padding-bottom: .45rem; }
+    .menu-acciones .dropdown-item .bi { width: 1.1rem; text-align: center; font-size: 1.05rem; }
+    /* En el celular el ⋮ va encima del enlace que cubre la tarjeta (stretched-link, z-index 1). */
+    .acciones-sobre-enlace { position: relative; z-index: 2; }
     /* El color de cada estado, en su pestaña. */
     .punto-estado { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .2rem; vertical-align: middle; }
     /* El calendario de fechas, fijo dentro del panel de filtros y de su ancho. */
