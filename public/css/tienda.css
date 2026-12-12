@@ -234,6 +234,15 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     80% { transform: rotate(3deg); }
 }
 .carrito-salta { display: inline-block; animation: carrito-salta .7s ease; }
+/* El recordatorio (cada 8 s con productos en el carrito): un bamboleo más suave. */
+@keyframes carrito-recuerda {
+    0%, 100% { transform: none; }
+    15% { transform: rotate(-10deg); }
+    30% { transform: rotate(8deg); }
+    45% { transform: rotate(-5deg); }
+    60% { transform: rotate(2deg); }
+}
+.carrito-recuerda { display: inline-block; transform-origin: 50% 30%; animation: carrito-recuerda .8s ease; }
 @keyframes badge-salta {
     0%, 100% { scale: 1; }
     40% { scale: 1.5; }
@@ -253,7 +262,7 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     40% { box-shadow: 0 0 0 6px rgba(220, 53, 69, .45); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .carrito-salta { animation: carrito-brilla .9s ease; }
+    .carrito-salta, .carrito-recuerda { animation: carrito-brilla .9s ease; }
     .badge-salta { animation: badge-brilla .9s ease; }
 }
 

@@ -348,16 +348,34 @@
                 .filter(function (enlace) { return enlace.getBoundingClientRect().width > 0; })[0] || null;
         }
 
-        function sacudirCarrito() {
+        function animarCarrito(claseIcono, claseNumero) {
             document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function (badge) {
-                [[badge.parentElement.querySelector('.bi-cart3'), 'carrito-salta'], [badge, 'badge-salta']].forEach(function (par) {
+                [[badge.parentElement.querySelector('.bi-cart3'), claseIcono], [badge, claseNumero]].forEach(function (par) {
                     if (!par[0]) return;
-                    par[0].classList.remove(par[1]);
+                    par[0].classList.remove('carrito-salta', 'carrito-recuerda', 'badge-salta');
                     void par[0].offsetWidth;   // vuelve a arrancar la animación si ya estaba
                     par[0].classList.add(par[1]);
                 });
             });
         }
+
+        function sacudirCarrito() {
+            animarCarrito('carrito-salta', 'badge-salta');
+        }
+
+        // Con productos en el carrito, cada tanto un bamboleo suave: "acordate que tenés
+        // cosas acá". No en el carrito ni en el checkout (ya lo está viendo), ni con la
+        // pestaña escondida, ni mientras vuela una foto.
+        var enElCarrito = {{ request()->routeIs('carrito.*') ? 'true' : 'false' }};
+        var recordatorioDelCarrito = null;
+        function recordarCarrito() {
+            clearInterval(recordatorioDelCarrito);
+            if (cantidadEnCarrito <= 0 || enElCarrito) return;
+            recordatorioDelCarrito = setInterval(function () {
+                if (!document.hidden && !volandoAlCarrito) animarCarrito('carrito-recuerda', 'badge-salta');
+            }, 8000);
+        }
+        recordarCarrito();
 
         /** La foto del producto (la de su tarjeta, o la que se ve en la ficha) vuela al carrito. */
         window.volarAlCarrito = function (desde) {
@@ -411,6 +429,7 @@
             // Con "reducir movimiento" también: tienda.css lo cambia por un parpadeo quieto.
             if (cantidad > cantidadEnCarrito && !volandoAlCarrito) sacudirCarrito();
             cantidadEnCarrito = cantidad;
+            recordarCarrito();   // empieza con el primer producto, se corta si queda vacío
         }
     </script>
     <script>
