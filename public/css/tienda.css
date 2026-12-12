@@ -190,6 +190,9 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     border-color: rgba(var(--tienda-marca-rgb), .6);
     box-shadow: 0 0 0 .2rem rgba(var(--tienda-marca-rgb), .15);
 }
+/* La lista que se despliega, con los colores de la paleta de la tienda (dentro de una
+   tarjeta, los de la tarjeta). Igual que Ordenar en la barra del catálogo. */
+.form-select option { background-color: var(--tienda-superficie); color: var(--tienda-texto); }
 .form-check-input:checked { background-color: var(--tienda-marca); border-color: var(--tienda-marca); }
 .form-label { font-weight: 500; color: var(--tienda-texto); }
 
@@ -974,10 +977,11 @@ footer { margin-top: auto; }
     border: 0; outline: 0; background: transparent; color: inherit; font: inherit;
     padding-right: .25rem; cursor: pointer; appearance: auto;
 }
-/* La lista que se despliega la dibuja el navegador con fondo blanco, pero las opciones
-   heredaban la letra de la píldora: con el fondo de la tienda oscuro quedaba blanco
-   sobre blanco. Colores fijos y legibles, sea cual sea el tema. */
-.refinar-pildora select option { background-color: #ffffff; color: #1d2433; }
+/* La lista que se despliega toma los colores de las opciones: con el select
+   transparente salía blanca y, con el fondo de la tienda oscuro, blanco sobre blanco.
+   Van los de la paleta de la tienda (ColoresDeLaTienda), iguales a los de los
+   desplegables de Filtros (ver .form-select option, en Campos). */
+.refinar-pildora select option { background-color: var(--tienda-superficie); color: var(--tienda-texto); }
 .refinar-boton { cursor: pointer; }
 .refinar-cuenta {
     min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
