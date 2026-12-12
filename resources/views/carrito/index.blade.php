@@ -50,17 +50,17 @@
                             <div class="card-body p-3">
                                 <div class="ci-grid">
 
-                                    {{-- Imagen --}}
-                                    <div class="ci-img overflow-hidden d-flex align-items-center justify-content-center">
+                                    {{-- Imagen: lleva a la ficha, igual que el nombre. --}}
+                                    <a href="{{ $prod->url() }}" class="ci-img overflow-hidden d-flex align-items-center justify-content-center" title="Ver {{ $prod->descripcion }}">
                                         <img src="{{ $prod->imagen_url ?? '/img/no-image.svg' }}"
                                              alt="{{ $prod->descripcion }}"
                                              class="img-contenida"
                                              onerror="this.onerror=null;this.src='/img/no-image.svg';">
-                                    </div>
+                                    </a>
 
                                     {{-- Nombre y código --}}
                                     <div class="ci-name">
-                                        <div class="fw-semibold lh-sm">{{ $prod->descripcion }}</div>
+                                        <a href="{{ $prod->url() }}" class="ci-nombre fw-semibold lh-sm d-block">{{ $prod->descripcion }}</a>
                                         @if($item['variante'])
                                             <span class="badge text-bg-light border fw-normal">{{ $item['variante']->nombreDetallado() }}</span>
                                         @endif

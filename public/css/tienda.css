@@ -216,6 +216,33 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 /* El botón de agregar no se parte en dos renglones en un celular angosto. */
 .selector-cantidad .btn-primary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* Al agregar al carrito: la foto vuela hasta el carrito de la barra y, al llegar, el
+   carrito se sacude y el número salta (layouts/app: volarAlCarrito, updateCartBadge).
+   El número usa "scale" y no "transform": en el celular ya está corrido con
+   translate-middle, y un transform lo sacaría de su lugar. */
+.vuelo-al-carrito {
+    position: fixed; z-index: 2000; pointer-events: none;
+    object-fit: contain; background: #fff; border-radius: var(--tienda-radio);
+    box-shadow: var(--tienda-sombra-alta);
+    transition: transform .65s cubic-bezier(.55, -.15, .6, 1), opacity .65s ease;
+}
+@keyframes carrito-salta {
+    0%, 100% { transform: none; }
+    20% { transform: translateY(-4px) rotate(-14deg) scale(1.2); }
+    40% { transform: rotate(11deg) scale(1.12); }
+    60% { transform: rotate(-7deg); }
+    80% { transform: rotate(3deg); }
+}
+.carrito-salta { display: inline-block; animation: carrito-salta .7s ease; }
+@keyframes badge-salta {
+    0%, 100% { scale: 1; }
+    40% { scale: 1.5; }
+}
+.badge-salta { animation: badge-salta .5s ease; }
+@media (prefers-reduced-motion: reduce) {
+    .carrito-salta, .badge-salta { animation: none; }
+}
+
 /* "2 en stock · 1 por encargue" (partials/encargue-js, LineaDeCarrito::avisoDeEncargue).
    Con los tokens de la tarjeta: se lee en cualquier color de tarjeta. */
 .aviso-encargue { margin-top: .4rem; font-size: .82rem; font-weight: 500; color: var(--tienda-texto-suave); }
@@ -795,6 +822,9 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     background: var(--tienda-foto-fondo);
 }
 .ci-img img { padding: 4px; }
+/* Foto y nombre llevan a la ficha: el nombre con el color del texto, subrayado al pasar. */
+.ci-nombre { color: var(--tienda-texto); text-decoration: none; }
+.ci-nombre:hover, .ci-nombre:focus { color: var(--tienda-marca-tinta); text-decoration: underline; }
 .ci-name  { grid-column: 2; grid-row: 1; min-width: 0; }
 .ci-del   { grid-column: 3; grid-row: 1; align-self: start; }
 .ci-price { display: none; }

@@ -205,6 +205,7 @@
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 showToast(data.message, data.success ? (data.warning ? 'warning' : 'success') : 'danger');
+                if (data.success && window.volarAlCarrito) window.volarAlCarrito(form);
                 updateCartBadge(data.cantidad_carrito);
             })
             .catch(function () {

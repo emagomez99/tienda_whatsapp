@@ -302,11 +302,10 @@
             col.appendChild(input);
         }
 
+        // Una que no pide ninguna de sus categorías es opcional, sin aviso: el cartel en
+        // amarillo ("podés quitarla o dejarla") parecía un error e invitaba a borrar un
+        // dato que está bien. El espacio queda para avisar si falta una obligatoria.
         var estado = el('div', 'etiqueta-estado small mt-1');
-        if (tipo === 'no-aplica') {
-            estado.classList.add('text-warning-emphasis');
-            estado.innerHTML = '<i class="bi bi-exclamation-triangle"></i> Ninguna de sus categorías pide esta característica: podés quitarla o dejarla.';
-        }
         col.appendChild(estado);
         row.appendChild(col);
 

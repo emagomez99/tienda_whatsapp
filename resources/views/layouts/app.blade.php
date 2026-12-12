@@ -335,6 +335,68 @@
         // showToast(mensaje, tipo) está en partials/toast-js (lo comparte el panel).
 
         // Actualizar badge del carrito (mobile y desktop)
+        // Para llamar la atención al agregar: la foto vuela al carrito de la barra y, al
+        // llegar, el carrito se sacude y el número salta (ver .vuelo-al-carrito y
+        // .carrito-salta en tienda.css). Con "reducir movimiento", nada se mueve.
+        var cantidadEnCarrito = {{ (int) $cantidadCarrito }};
+        var volandoAlCarrito = false;
+        var sinMovimiento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function carritoVisible() {
+            return Array.prototype.map.call(document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop'), function (b) { return b.parentElement; })
+                .filter(function (enlace) { return enlace.getBoundingClientRect().width > 0; })[0] || null;
+        }
+
+        function sacudirCarrito() {
+            document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function (badge) {
+                [[badge.parentElement.querySelector('.bi-cart3'), 'carrito-salta'], [badge, 'badge-salta']].forEach(function (par) {
+                    if (!par[0]) return;
+                    par[0].classList.remove(par[1]);
+                    void par[0].offsetWidth;   // vuelve a arrancar la animación si ya estaba
+                    par[0].classList.add(par[1]);
+                });
+            });
+        }
+
+        /** La foto del producto (la de su tarjeta, o la que se ve en la ficha) vuela al carrito. */
+        window.volarAlCarrito = function (desde) {
+            if (sinMovimiento) return;
+            var tarjeta = desde && desde.closest('.producto-card');
+            var imagenes = tarjeta
+                ? [tarjeta.querySelector('img')]
+                : document.querySelectorAll('.ficha-galeria .carousel-item.active img, .ficha-galeria img, .ficha-movil-imagen .carousel-item.active img, .ficha-movil-imagen img');
+            var imagen = Array.prototype.filter.call(imagenes, function (img) { return img && img.getBoundingClientRect().width > 0; })[0];
+            var destino = carritoVisible();
+            if (!imagen || !destino) return;
+
+            var desdeCaja = imagen.getBoundingClientRect();
+            var hastaCaja = destino.getBoundingClientRect();
+            var vuelo = imagen.cloneNode();
+            vuelo.removeAttribute('id');
+            vuelo.removeAttribute('onerror');
+            vuelo.className = 'vuelo-al-carrito';
+            vuelo.style.left = desdeCaja.left + 'px';
+            vuelo.style.top = desdeCaja.top + 'px';
+            vuelo.style.width = desdeCaja.width + 'px';
+            vuelo.style.height = desdeCaja.height + 'px';
+            document.body.appendChild(vuelo);
+            volandoAlCarrito = true;
+
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    var dx = (hastaCaja.left + hastaCaja.width / 2) - (desdeCaja.left + desdeCaja.width / 2);
+                    var dy = (hastaCaja.top + hastaCaja.height / 2) - (desdeCaja.top + desdeCaja.height / 2);
+                    vuelo.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) scale(.1)';
+                    vuelo.style.opacity = '.5';
+                });
+            });
+            setTimeout(function () {
+                vuelo.remove();
+                volandoAlCarrito = false;
+                sacudirCarrito();
+            }, 700);
+        };
+
         function updateCartBadge(cantidad) {
             document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function(badge) {
                 if (cantidad > 0) {
@@ -344,6 +406,9 @@
                     badge.classList.add('d-none');
                 }
             });
+            // Sumó algo: el carrito se sacude (si hay una foto volando, lo hace al llegar).
+            if (cantidad > cantidadEnCarrito && !volandoAlCarrito && !sinMovimiento) sacudirCarrito();
+            cantidadEnCarrito = cantidad;
         }
     </script>
     <script>
