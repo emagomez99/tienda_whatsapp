@@ -16,6 +16,9 @@
             <a href="{{ route('admin.etiquetas.index') }}" class="btn btn-outline-secondary"
                title="Marca, Sabor, Contenido… y lo que se escribió en cada una: corregí algo mal escrito, juntá repetidos u ocultalas en la tienda">
                 <i class="bi bi-ui-checks"></i> Características
+                @if($caracteristicas->isNotEmpty())
+                    <span class="badge rounded-pill text-bg-primary ms-1" aria-label="{{ $caracteristicas->count() }} cargadas">{{ $caracteristicas->count() }}</span>
+                @endif
             </a>
         @endif
         @if($puedeEditar)
@@ -70,6 +73,15 @@
                 <a href="{{ route('admin.categorias.create') }}" class="btn btn-primary">
                     <i class="bi bi-plus-circle"></i> Creá tu primera categoría
                 </a>
+            @endif
+            {{-- Una tienda de un solo tipo de producto (ej. sólo perfumes) no necesita
+                 categorías: sus datos están en Características y no se perdió nada. --}}
+            @if($caracteristicas->isNotEmpty() && auth()->user()->puede('etiquetas.ver'))
+                <p class="text-muted small mx-auto mt-4 mb-0" style="max-width: 32rem;">
+                    ¿Vendés un solo tipo de producto? Entonces no te hacen falta: tus clientes ya eligen por
+                    {{ $caracteristicas->take(3)->implode(', ') }}{{ $caracteristicas->count() > 3 ? '…' : '' }}.
+                    <a href="{{ route('admin.etiquetas.index') }}">Ver tus {{ $caracteristicas->count() }} características</a>
+                </p>
             @endif
         </div>
     </div>

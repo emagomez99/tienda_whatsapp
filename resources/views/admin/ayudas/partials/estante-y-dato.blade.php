@@ -36,8 +36,9 @@
 </figure>
 
 <div class="ayuda-ejemplo">
-    <div class="fw-semibold mb-1">¿Categoría o característica? Tres preguntas</div>
-    <div class="mb-1"><i class="bi bi-signpost-2 text-primary"></i> ¿El cliente <strong>entra por ahí</strong> desde el menú? → <strong>Categoría</strong> (Bebidas, Limpieza).</div>
-    <div class="mb-1"><i class="bi bi-funnel text-primary"></i> ¿Sirve para <strong>elegir dentro</strong> de un estante? → <strong>Característica</strong> (Sabor, Contenido).</div>
-    <div><i class="bi bi-globe text-primary"></i> ¿Lo tiene <strong>casi cualquier producto</strong>? → <strong>Característica</strong>. La marca la tiene una gaseosa, unos fideos y una lavandina: por eso Marca es una característica y no un estante.</div>
+    <div class="fw-semibold mb-1">¿Categoría o característica?</div>
+    <div class="mb-1"><i class="bi bi-bookshelf text-primary"></i> ¿Dice <strong>qué es</strong> el producto? → <strong>Categoría</strong> (Gaseosas, Fideos; en una perfumería: Perfumes, Cremas).</div>
+    <div class="mb-1"><i class="bi bi-tag text-primary"></i> ¿Dice <strong>cómo es</strong>? → <strong>Característica</strong> (Marca, Sabor, Contenido; en una perfumería: Marca, Género). La marca la tiene una gaseosa, unos fideos y una lavandina: por eso es una característica y no un estante.</div>
+    <div class="mb-1"><i class="bi bi-asterisk text-primary"></i> ¿Todo producto tiene que tenerlo <strong>sí o sí</strong>? → <strong>Característica obligatoria</strong>. Una categoría no obliga a nada.</div>
+    <div><i class="bi bi-signpost-2 text-primary"></i> ¿El cliente <strong>entra por ahí</strong> desde el menú? Sirven las dos: el Menú de la tienda puede llevar a una categoría (Perfumes) o a una característica (Marca: Lattafa, Género: Femenino).</div>
 </div>

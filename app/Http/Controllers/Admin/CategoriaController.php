@@ -48,7 +48,11 @@ class CategoriaController extends Controller
         // Las vacías no aparecen en el menú de la tienda: se avisa en su fila.
         $conProductos = Categoria::idsConProductos();
 
-        return view('admin.categorias.index', compact('categorias', 'productosPorCategoria', 'sinCategoria', 'conProductos'));
+        // Cuántas características hay, en el botón: sin categorías, la pantalla vacía
+        // parecía decir que no había nada cargado, y los datos estaban en Características.
+        $caracteristicas = Etiqueta::orderByDesc('global')->orderBy('nombre')->pluck('nombre');
+
+        return view('admin.categorias.index', compact('categorias', 'productosPorCategoria', 'sinCategoria', 'conProductos', 'caracteristicas'));
     }
 
     public function create(Request $request)

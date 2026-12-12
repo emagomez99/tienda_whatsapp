@@ -72,6 +72,33 @@ class CategoriaAdminTest extends TestCase
         $respuesta->assertSee('Remeras')->assertSee('id="categoria-tree"', false);
     }
 
+    /**
+     * Sin categorías, la pantalla no parece vacía de datos: el botón dice cuántas
+     * características hay y el texto dice que con un solo tipo de producto no hacen falta.
+     *
+     * @test
+     */
+    public function sin_categorias_muestra_cuantas_caracteristicas_hay()
+    {
+        $this->enTenant(function () {
+            \App\Models\Etiqueta::create(['nombre' => 'Marca', 'visible_usuarios' => true, 'global' => true]);
+            \App\Models\Etiqueta::create(['nombre' => 'Contenido', 'visible_usuarios' => true]);
+        });
+
+        $this->como()->get($this->urlTenant('admin/categorias'))->assertOk()
+            ->assertSee('aria-label="2 cargadas"', false)
+            ->assertDontSee('Ver tus 2 características');   // con categorías, el texto no va
+
+        $this->enTenant(function () {
+            Categoria::query()->update(['parent_id' => null]);
+            Categoria::query()->delete();
+        });
+
+        $this->como()->get($this->urlTenant('admin/categorias'))->assertOk()
+            ->assertSee('Marca, Contenido.')
+            ->assertSee('Ver tus 2 características');
+    }
+
     /** @test */
     public function crear_una_subcategoria_desde_el_mas()
     {
