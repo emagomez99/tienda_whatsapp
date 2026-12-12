@@ -1,9 +1,11 @@
 {{--
-    Variantes del producto, como en Tiendanube: "¿Tu producto tiene color, talle o
-    sabor? Creá propiedades." → Agregar → panel a la derecha donde se elige Color,
-    Talle o una propiedad nueva y se tildan los valores (talles y colores ya vienen
-    listos). Con eso se arma sola una fila por combinación, para el stock (y si hace
-    falta un precio o un código distinto). Ver App\Services\VariantesDeProducto.
+    Variantes del producto: Agregar → panel a la derecha donde se elige una propiedad
+    que la tienda ya usa o se crea una nueva (Tamaño, Aroma…) y se tildan o escriben
+    sus valores. Con eso se arma sola una fila por combinación, para el stock (y si
+    hace falta un precio o un código distinto). Ver App\Services\VariantesDeProducto.
+
+    No trae propiedades fijas (Color, Talle): cada tienda vende otra cosa, y a una de
+    perfumes no le sirven. La lista es sólo lo que la tienda ya creó.
 
     No hace falta pasar por Características: la propiedad se crea sola con su nombre.
     Si se le quitan todas las propiedades, deja de tener variantes (pide confirmación
@@ -47,7 +49,7 @@
     <div class="card-body">
         <input type="hidden" name="variantes_enviadas" value="1">
 
-        <p class="text-muted mb-0" id="variantes-vacio">¿Tu producto tiene color, talle o sabor? Creá propiedades.</p>
+        <p class="text-muted mb-0" id="variantes-vacio">¿Tu producto viene en varias opciones, cada una con su stock? Creá propiedades.</p>
 
         @if($stockSinVariantes > 0)
             <div class="alert alert-info small py-2 d-none" id="variantes-stock-anterior">
@@ -100,19 +102,15 @@
     <div class="offcanvas-body">
         <select class="form-select mb-3" id="propiedad-tipo" aria-label="Propiedad">
             <option value="">Seleccionar</option>
-            <option value="Color">Color</option>
-            <option value="Talle">Talle</option>
             @foreach($propiedadesDeLaTienda as $p)
-                @if(!in_array(mb_strtolower($p['nombre']), ['color', 'talle'], true))
-                    <option value="{{ $p['nombre'] }}" data-url="{{ $p['url'] }}">{{ $p['nombre'] }}</option>
-                @endif
+                <option value="{{ $p['nombre'] }}" data-url="{{ $p['url'] }}">{{ $p['nombre'] }}</option>
             @endforeach
             <option value="__nueva">+ Nueva propiedad</option>
         </select>
 
         <div id="propiedad-nombre-caja" class="mb-3 d-none">
-            <label for="propiedad-nombre" class="form-label">Nombre</label>
-            <input type="text" class="form-control" id="propiedad-nombre" maxlength="60" placeholder="Ej.: Sabor, Material, Aroma">
+            <label for="propiedad-nombre" class="form-label">Nombre de la propiedad</label>
+            <input type="text" class="form-control" id="propiedad-nombre" maxlength="60" placeholder="Ej.: Tamaño, Aroma">
         </div>
 
         <div id="propiedad-valores-caja" class="d-none">
@@ -139,18 +137,6 @@
 (function () {
     var INICIALES = @json($variantesParaElFormulario);
     var MAXIMO_PROPIEDADES = 3;
-
-    // Listos para tildar, como en Tiendanube.
-    var SUGERIDOS = {
-        talle: [
-            { titulo: 'Adultos', valores: ['XS', 'S', 'M', 'L', 'XL', 'XXL'] },
-            { titulo: 'Niños', valores: ['2', '4', '6', '8', '10', '12', '14'] },
-            { titulo: 'Calzado', valores: ['34', '35', '36', '37', '38', '39', '40', '41', '42', '43', '44', '45'] }
-        ],
-        color: [
-            { titulo: 'Colores sugeridos', valores: ['Amarillo', 'Azul', 'Beige', 'Blanco', 'Bordó', 'Celeste', 'Fucsia', 'Gris', 'Marrón', 'Naranja', 'Negro', 'Plata', 'Rojo', 'Rosa', 'Verde', 'Violeta'] }
-        ]
-    };
 
     var vacio       = document.getElementById('variantes-vacio');
     var lista       = document.getElementById('variantes-propiedades');
@@ -497,20 +483,11 @@
         cajaValores.classList.toggle('d-none', elegido === '');
         if (elegido === '') return;
 
-        var sugeridos = SUGERIDOS[normal(elegido)];
-        indicacion.textContent = normal(elegido) === 'talle'
-            ? 'Seleccioná todos los talles que vas a ofrecer para este producto.'
-            : normal(elegido) === 'color'
-                ? 'Seleccioná todos los colores que vas a ofrecer para este producto.'
-                : 'Agregá los valores de esta propiedad (por ejemplo, para Sabor: Frutilla, Limón).';
-        nuevoValor.placeholder = normal(elegido) === 'talle' ? 'Agregar nuevo talle…' : (normal(elegido) === 'color' ? 'Agregar nuevo color…' : 'Agregar valor…');
+        indicacion.textContent = 'Escribí cada opción que vas a ofrecer y tocá Agregar (por ejemplo, para Tamaño: 50 ml, 100 ml).';
+        nuevoValor.placeholder = 'Agregar opción…';
 
-        if (sugeridos) {
-            sugeridos.forEach(function (g) { grupo(g.titulo, g.valores, marcados); });
-        }
-        // Lo que ya tenía y no está entre los sugeridos (un talle "Único", un color "Coral").
-        var propios = actuales.filter(function (v) { return !yaListado(v); });
-        if (propios.length) grupo('Tuyos', propios, marcados);
+        // Lo que ya tiene este producto.
+        if (actuales.length) grupo('De este producto', actuales, marcados);
 
         // Una propiedad que la tienda ya usa: sus valores de otros productos.
         var opcion = tipo.options[tipo.selectedIndex];
@@ -554,9 +531,14 @@
 
         // Al crear, no se ofrece una que ya tiene el producto.
         var usadas = propiedades.map(function (p) { return normal(p.nombre); });
+        var deLaTienda = 0;
         Array.prototype.forEach.call(tipo.options, function (o) {
             o.hidden = !actual && o.value !== '' && o.value !== '__nueva' && usadas.indexOf(normal(o.value)) !== -1;
+            if (o.value !== '' && o.value !== '__nueva' && !o.hidden) deLaTienda++;
         });
+        // Sin propiedades de la tienda para elegir, la lista sobra: directo a escribir el nombre.
+        var soloNueva = !actual && deLaTienda === 0;
+        tipo.classList.toggle('d-none', soloNueva);
 
         if (actual) {
             var existe = Array.prototype.some.call(tipo.options, function (o) { return normal(o.value) === normal(actual.nombre); });
@@ -568,7 +550,7 @@
             }
             tipo.value = Array.prototype.filter.call(tipo.options, function (o) { return normal(o.value) === normal(actual.nombre); })[0].value;
         } else {
-            tipo.value = '';
+            tipo.value = soloNueva ? '__nueva' : '';
         }
         tipo.disabled = !!actual;
         campoNombre.value = '';
@@ -577,6 +559,9 @@
         offcanvas.show();
     }
 
+    panel.addEventListener('shown.bs.offcanvas', function () {
+        if (!tipo.disabled && tipo.value === '__nueva') campoNombre.focus();
+    });
     botonAgregar.addEventListener('click', function () { abrirPanel(null); });
     tipo.addEventListener('change', function () { armarValores([]); if (tipo.value === '__nueva') campoNombre.focus(); });
     document.getElementById('propiedad-agregar-valor').addEventListener('click', agregarValorEscrito);
@@ -592,8 +577,8 @@
 
         var nombre = tipo.value === '__nueva' ? limpiarNombre(campoNombre.value) : tipo.value;
         var valores = valoresMarcados();
-        if (tipo.value === '') { avisar('Elegí qué propiedad es (Color, Talle u otra).'); tipo.focus(); return; }
-        if (!nombre) { avisar('Escribí el nombre de la propiedad (por ejemplo, Sabor).'); campoNombre.focus(); return; }
+        if (tipo.value === '') { avisar('Elegí una propiedad o creá una nueva.'); tipo.focus(); return; }
+        if (!nombre) { avisar('Escribí el nombre de la propiedad (por ejemplo, Tamaño).'); campoNombre.focus(); return; }
         if (!valores.length) { avisar('Elegí o agregá al menos un valor.'); nuevoValor.focus(); return; }
 
         var repetida = propiedades.some(function (p, i) { return i !== editando && normal(p.nombre) === normal(nombre); });

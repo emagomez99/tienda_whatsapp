@@ -108,7 +108,7 @@ class AyudaTest extends TestCase
     {
         $this->como(null)->get($this->urlTenant('admin/ayuda'))->assertOk()
             ->assertSee('Empezá por acá')
-            ->assertSee('Talles, colores y variantes')
+            ->assertSee('Variantes: opciones con su stock')
             ->assertSee('Preguntas frecuentes')
             ->assertSee('¿Categoría o característica?');
 

@@ -43,7 +43,7 @@ return [
 
         'categorias' => 'El estante donde va el producto: Gaseosas, Fideos, Detergentes. Puede estar en más de uno. Si elegís uno de adentro (Bebidas › Gaseosas), aparece también en el de afuera (Bebidas) sin marcarlo.',
         'etiquetas' => 'Lo que piden sus categorías para describir el producto (Marca, Sabor, Contenido…) y que la tienda usa en los filtros. Cuáles se piden se define en cada categoría; las marcadas con * son obligatorias. Al escribir el valor se sugieren los que ya existen, con cuántos productos los usan: elegir uno de esos evita duplicados como "Asus" y "Asuz".',
-        'variantes' => 'Para un producto que viene en varias opciones, como una remera en talles S, M y L. Tocá Agregar, elegí Talle, tildá los talles y poné cuántas hay de cada uno. El cliente elige el talle al comprar y se descuenta el stock de ese talle.',
+        'variantes' => 'Para un producto que viene en varias opciones, como un perfume en 50 ml y 100 ml. Tocá Agregar, escribí qué es (Tamaño) y sus opciones, y poné cuántas hay de cada una. El cliente elige la opción al comprar y se descuenta el stock de esa opción.',
 
         'especificaciones' => 'Datos sueltos que sólo tiene este producto y no hace falta filtrar: el nombre lo escribís vos. Se muestran en la ficha. Ej: Envase → Retornable, Edición → Navidad. Si es algo que tienen todos los de la categoría (Marca, Sabor), va en Características.',
 

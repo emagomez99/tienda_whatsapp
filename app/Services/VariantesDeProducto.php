@@ -183,7 +183,7 @@ class VariantesDeProducto
             ksort($valores);
 
             if (empty($valores)) {
-                $this->error('Cada variante tiene que decir qué es (por ejemplo, Talle M).');
+                $this->error('Cada variante tiene que decir qué es (por ejemplo, Tamaño 100 ml).');
             }
 
             $ejesDeEsta = array_keys($valores);
@@ -260,7 +260,7 @@ class VariantesDeProducto
     private function validarEjes(array $etiquetaIds): void
     {
         if (count($etiquetaIds) > 3) {
-            $this->error('Un producto puede tener hasta 3 propiedades (por ejemplo Color, Talle y Material).');
+            $this->error('Un producto puede tener hasta 3 propiedades.');
         }
     }
 

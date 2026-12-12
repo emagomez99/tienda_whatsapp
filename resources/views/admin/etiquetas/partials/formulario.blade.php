@@ -40,7 +40,7 @@
                            {{ ($errors->has('varios_valores') ? $etiqueta->varios_valores : old('varios_valores', $etiqueta->varios_valores)) ? 'checked' : '' }}>
                     <label class="form-check-label" for="varios_valores">Un producto puede tener más de un valor</label>
                     <div class="form-text">Prendelo si un mismo producto puede llevar dos o más. Ej.: un pack de gaseosas con Sabor «Cola» y «Lima». Apagado, lleva uno solo, como la Marca.</div>
-                    <div class="form-text"><i class="bi bi-grid-3x3-gap"></i> ¿Talles o colores, cada uno con su stock? Eso no va acá: se carga en el producto, en <em>Variantes</em>.</div>
+                    <div class="form-text"><i class="bi bi-grid-3x3-gap"></i> ¿Opciones con su propio stock (50 ml, 100 ml)? Eso no va acá: se carga en el producto, en <em>Variantes</em>.</div>
                 </div>
 
                 <input type="hidden" name="global" value="0">

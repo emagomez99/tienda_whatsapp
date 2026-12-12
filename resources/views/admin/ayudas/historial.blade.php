@@ -16,7 +16,7 @@
 </div>
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-grid-3x3-gap"></i></span>
-    <div><strong>Con talles o colores.</strong><br>La fila dice de cuál fue (Talle: M) y el stock de al lado es el de ese talle, no el del producto entero.</div>
+    <div><strong>Con variantes.</strong><br>La fila dice de cuál fue (Tamaño: 100 ml) y el stock de al lado es el de esa variante, no el del producto entero.</div>
 </div>
 
 <div class="ayuda-ejemplo">
@@ -27,5 +27,5 @@
 <h6 class="ayuda-titulo">¿Cómo cambio el stock?</h6>
 <div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-arrow-left-right"></i></span>
-    <div>Con <strong>Ajustar stock</strong>, arriba. Si el producto tiene talles o colores, el stock de cada uno se cambia en <strong>Editar</strong>, en Variantes.</div>
+    <div>Con <strong>Ajustar stock</strong>, arriba. Si el producto tiene variantes, el stock de cada una se cambia en <strong>Editar</strong>, en Variantes.</div>
 </div>

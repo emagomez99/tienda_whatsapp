@@ -17,7 +17,7 @@
     <p class="text-muted mb-3">Todo lo que hace falta para manejar tu tienda, explicado fácil.</p>
     <div class="position-relative" style="max-width: 560px;">
         <i class="bi bi-search position-absolute text-muted" style="left: 14px; top: 50%; transform: translateY(-50%);"></i>
-        <input type="search" class="form-control form-control-lg ps-5" id="buscar-ayuda" placeholder="¿Qué querés hacer? Ej.: talles, precios, WhatsApp" autocomplete="off" aria-label="Buscar en la ayuda">
+        <input type="search" class="form-control form-control-lg ps-5" id="buscar-ayuda" placeholder="¿Qué querés hacer? Ej.: variantes, precios, WhatsApp" autocomplete="off" aria-label="Buscar en la ayuda">
     </div>
 </div>
 

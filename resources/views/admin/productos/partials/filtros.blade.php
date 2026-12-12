@@ -18,7 +18,7 @@
         ['nombre' => 'proveedor', 'titulo' => 'Proveedor', 'lista' => true, 'opciones' => $proveedores->mapWithKeys(function ($p) { return [$p->id => $p->nombre . ($p->activo ? '' : ' (inactivo)')]; })->all()],
         ['nombre' => 'disponible', 'titulo' => 'En la tienda', 'opciones' => ['1' => 'Se muestran', '0' => 'No se muestran']],
         ['nombre' => 'stock', 'titulo' => 'Stock', 'opciones' => ['con' => 'Con stock', 'poco' => 'Poco (1 a ' . App\Support\FiltroDeProductos::POCO_STOCK . ')', 'sin' => 'Sin stock']],
-        ['nombre' => 'variantes', 'titulo' => 'Talles, colores…', 'opciones' => ['con' => 'Con variantes', 'sin' => 'Sin variantes']],
+        ['nombre' => 'variantes', 'titulo' => 'Variantes', 'opciones' => ['con' => 'Con variantes', 'sin' => 'Sin variantes']],
         ['nombre' => 'foto', 'titulo' => 'Foto', 'opciones' => ['con' => 'Con foto', 'sin' => 'Sin foto']],
         ['nombre' => 'encargue', 'titulo' => 'Sin stock, ¿se puede pedir?', 'ficha' => 'Se puede pedir sin stock', 'opciones' => ['1' => 'Sí', '0' => 'No']],
         ['nombre' => 'precio', 'titulo' => 'Precio', 'tipo' => 'rango'],
