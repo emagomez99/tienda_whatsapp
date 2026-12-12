@@ -145,6 +145,9 @@ class ColorPrimarioTest extends TestCase
         $this->assertStringContainsString('navbar-light navbar-custom', $html);
         // La tienda también limpia los campos de números (la cantidad).
         $this->assertStringContainsString('id="numeros-sin-letras"', $html);
+        // El pie va con el color de la barra y lleva al carrito.
+        $this->assertStringContainsString('<footer class="tienda-pie">', $html);
+        $this->assertStringContainsString('Todos los derechos reservados', $html);
     }
 
     public function test_el_admin_usa_el_mismo_color_con_texto_legible()

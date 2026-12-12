@@ -878,17 +878,52 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
 #toast-container { z-index: 1100; }
 .toast { border-radius: var(--tienda-radio-control); box-shadow: var(--tienda-sombra-alta); }
 footer { margin-top: auto; }
+/* Pie: del color de la barra del menú, así arman un marco (con la barra negra, el pie
+   negro). Texto legible sobre ese color (--tienda-menu-texto), como en la barra. */
 .tienda-pie {
-    background: var(--tienda-superficie-suave) !important;
-    border-top: 1px solid var(--tienda-borde) !important;
-    padding-top: 1.5rem !important;
-    padding-bottom: 1.5rem !important;
+    margin-top: 3.5rem;
+    padding: 3rem 0 1.25rem;
+    background: var(--tienda-menu);
+    color: rgba(var(--tienda-menu-texto-rgb), .75);
+    font-size: .92rem;
 }
-/* Cada red se pinta con su color al pasar el mouse (--red, lo pone la vista). */
-.footer-social-icon { transition: color .15s ease; }
-.footer-social-icon:hover, .footer-social-icon:focus { color: var(--red) !important; }
-.creado-por { opacity: .4; transition: opacity .2s; }
-.creado-por:hover, .creado-por:focus { opacity: 1; }
+.pie-marca { color: var(--tienda-menu-texto); font-size: 1.1rem; }
+.pie-logo { max-height: 56px; max-width: 200px; object-fit: contain; }
+.pie-texto { color: rgba(var(--tienda-menu-texto-rgb), .7); line-height: 1.55; max-width: 26rem; }
+.pie-titulo {
+    color: var(--tienda-menu-texto);
+    font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    margin-bottom: .9rem;
+}
+.pie-enlace {
+    display: inline-block; padding: .22rem 0;
+    color: rgba(var(--tienda-menu-texto-rgb), .75); text-decoration: none;
+    transition: color .15s ease;
+}
+.pie-enlace:hover, .pie-enlace:focus { color: var(--tienda-menu-texto); text-decoration: underline; text-underline-offset: 3px; }
+/* Redes: botones redondos; al pasar el mouse se llenan con el color de cada red (--red). */
+.pie-red {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--tienda-menu-texto); font-size: 1.05rem; text-decoration: none;
+    border: 1px solid rgba(var(--tienda-menu-texto-rgb), .25);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.pie-red:hover, .pie-red:focus { background: var(--red); border-color: var(--red); color: #fff; }
+.pie-medio {
+    display: inline-flex; align-items: center; gap: .35rem;
+    padding: .25rem .6rem; border-radius: var(--tienda-radio-chico);
+    border: 1px solid rgba(var(--tienda-menu-texto-rgb), .2);
+    color: var(--tienda-menu-texto); font-size: .82rem;
+}
+.tienda-pie .logo-pago { background: #fff; }
+.pie-abajo {
+    margin-top: 2.5rem; padding-top: 1.25rem;
+    border-top: 1px solid rgba(var(--tienda-menu-texto-rgb), .12);
+    font-size: .82rem; color: rgba(var(--tienda-menu-texto-rgb), .6);
+}
+.creado-por { color: inherit; opacity: .55; transition: opacity .2s; }
+.creado-por:hover, .creado-por:focus { opacity: 1; color: inherit; }
 .creado-por img { height: 16px; width: 16px; object-fit: contain; }
 
 /* ── Modal de confirmación ──────────────────────────────────────────────── */

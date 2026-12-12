@@ -282,8 +282,27 @@
         @endif
     </main>
 
-    <footer class="tienda-pie py-3 mt-5">
-        <div class="container text-center text-muted small">
+    {{-- Pie: del color de la barra del menú (arman un marco), en cuatro columnas que en
+         el celular se apilan. Todo sale de lo cargado en el panel; una columna sin datos
+         no aparece. Estilos en .tienda-pie (tienda.css). --}}
+    <footer class="tienda-pie">
+        <div class="container">
+            @php
+                $pieDescripcion = App\Models\Configuracion::seoDescripcionDefault();
+                $pieWhatsapp    = App\Models\Configuracion::socialWhatsapp();
+                $pieLugar       = App\Models\Configuracion::ubicacionActiva()
+                    ? implode(', ', array_filter([App\Models\Configuracion::direccion(), App\Models\Configuracion::ciudad(), App\Models\Configuracion::provincia()]))
+                    : '';
+                // Comprar: las opciones del menú; de las que agrupan (Fragancias), sus hijas.
+                $pieEnlaces = collect();
+                foreach (App\Services\MenuDeLaTienda::opciones() as $opcion) {
+                    foreach ($opcion->esContenedor() ? $opcion->hijos() : [$opcion] as $enlace) {
+                        if (!$enlace->esContenedor()) $pieEnlaces->push($enlace);
+                    }
+                }
+                $pieEnlaces = $pieEnlaces->take(8);
+                $pieMedios = tenancy()->initialized ? App\Models\MedioDePago::activos()->get() : collect();
+            @endphp
             @php
                 $footerSocial = [];
                 $inst = App\Models\Configuracion::socialInstagram();
@@ -299,21 +318,82 @@
                 if ($yout) $footerSocial[] = ['url' => $yout, 'icon' => 'bi-youtube',    'color' => '#FF0000', 'label' => 'YouTube'];
                 if ($wapp) $footerSocial[] = ['url' => 'https://wa.me/' . preg_replace('/\D/', '', $wapp), 'icon' => 'bi-whatsapp', 'color' => '#25D366', 'label' => 'WhatsApp'];
             @endphp
-            @if(count($footerSocial) > 0)
-                <div class="d-flex justify-content-center gap-3 mb-2">
-                    @foreach($footerSocial as $red)
-                        <a href="{{ $red['url'] }}" target="_blank" rel="noopener noreferrer"
-                           aria-label="{{ $red['label'] }}"
-                           class="footer-social-icon text-muted fs-5"
-                           style="--red: {{ $red['color'] }};">
-                            <i class="bi {{ $red['icon'] }}"></i>
-                        </a>
-                    @endforeach
+            <div class="row g-4 g-lg-5">
+                {{-- La tienda: logo, de qué se trata y las redes. --}}
+                <div class="col-12 col-lg-4">
+                    <a href="{{ route('tienda.index') }}" class="pie-marca d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
+                        @if($logoTienda)
+                            <img src="{{ url('storage/' . $logoTienda) }}" alt="{{ $nombreTienda }}" class="pie-logo">
+                        @endif
+                        @if($mostrarNombre || !$logoTienda)
+                            <span class="fw-semibold">{{ $nombreTienda }}</span>
+                        @endif
+                    </a>
+                    @if($pieDescripcion)
+                        <p class="pie-texto mb-3">{{ $pieDescripcion }}</p>
+                    @endif
+                    @if(count($footerSocial) > 0)
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach($footerSocial as $red)
+                                <a href="{{ $red['url'] }}" target="_blank" rel="noopener noreferrer"
+                                   aria-label="{{ $red['label'] }}" title="{{ $red['label'] }}"
+                                   class="pie-red footer-social-icon" style="--red: {{ $red['color'] }};">
+                                    <i class="bi {{ $red['icon'] }}"></i>
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
-            @endif
-            <div>&copy; {{ date('Y') }} {{ App\Models\Configuracion::obtener('nombre_tienda', 'Tienda MC') }}. Todos los derechos reservados.</div>
-            <div class="mt-2">
-                <a href="https://tredevs.com.ar/" target="_blank" rel="noopener" class="creado-por d-inline-flex align-items-center gap-1 text-muted text-decoration-none">
+
+                @if($pieEnlaces->isNotEmpty())
+                    <div class="col-6 col-lg">
+                        <div class="pie-titulo">Comprar</div>
+                        <ul class="list-unstyled mb-0">
+                            @foreach($pieEnlaces as $enlace)
+                                <li><a href="{{ $enlace->url() }}" class="pie-enlace">{{ $enlace->nombre() }}</a></li>
+                            @endforeach
+                            <li><a href="{{ route('carrito.index') }}" class="pie-enlace">Mi carrito</a></li>
+                        </ul>
+                    </div>
+                @endif
+
+                @if($pieWhatsapp || $pieLugar)
+                    <div class="col-6 col-lg">
+                        <div class="pie-titulo">Contacto</div>
+                        <ul class="list-unstyled mb-0">
+                            @if($pieWhatsapp)
+                                <li>
+                                    <a href="https://wa.me/{{ preg_replace('/\D/', '', $pieWhatsapp) }}" target="_blank" rel="noopener noreferrer" class="pie-enlace">
+                                        <i class="bi bi-whatsapp me-1"></i> {{ $pieWhatsapp }}
+                                    </a>
+                                </li>
+                            @endif
+                            @if($pieLugar)
+                                <li class="pie-texto pt-1"><i class="bi bi-geo-alt me-1"></i> {{ $pieLugar }}</li>
+                            @endif
+                        </ul>
+                    </div>
+                @endif
+
+                @if($pieMedios->isNotEmpty())
+                    <div class="col-12 col-lg-3">
+                        <div class="pie-titulo">Medios de pago</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            @foreach($pieMedios as $medio)
+                                @if($medio->listaDeLogos())
+                                    @include('partials.medio-pago-icono', ['medio' => $medio, 'alto' => 24])
+                                @else
+                                    <span class="pie-medio"><i class="bi {{ App\Models\MedioDePago::iconoValido($medio->icono) }}"></i> {{ $medio->nombre }}</span>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            <div class="pie-abajo d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+                <div>&copy; {{ date('Y') }} {{ $nombreTienda }}. Todos los derechos reservados.</div>
+                <a href="https://tredevs.com.ar/" target="_blank" rel="noopener" class="creado-por d-inline-flex align-items-center gap-1 text-decoration-none">
                     Creado por <img src="/img/tredevs.ico" alt="Tredevs">
                 </a>
             </div>
