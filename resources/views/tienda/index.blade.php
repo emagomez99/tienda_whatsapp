@@ -11,10 +11,6 @@
 @else
     @section('title', (string) (isset($menuActual) && $menuActual ? $menuActual->meta_title : ''))
     @section('meta_description', (string) (isset($menuActual) && $menuActual ? $menuActual->meta_description : ''))
-    {{-- "Todos los productos" sin filtrar es una copia del inicio: el original es el inicio. --}}
-    @if(isset($menuActual) && $menuActual && $menuActual->muestraLoMismoQueElInicio())
-        @section('meta_canonical', route('tienda.index'))
-    @endif
 @endif
 
 @php $menuEnSidebar = App\Models\Configuracion::menuEnSidebar(); @endphp
