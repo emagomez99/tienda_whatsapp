@@ -168,7 +168,7 @@ class ProductoCategoriasTest extends TestCase
             ->assertSee('"porCategoria"', false)
             ->assertSee('"origen":"Ropa"', false)
             // Sin categoría elegida, se avisa qué pasa en la tienda (lo escribe el script).
-            ->assertSee('tus clientes no lo van a encontrar en el menú de la tienda: sólo en el inicio y en el buscador', false);
+            ->assertSee('Elegí al menos una para que aparezca en el menú de la tienda.', false);
 
         $this->como()->post($this->urlTenant('admin/productos'), $this->formulario(['categorias' => [$this->ids['remeras']]]))
             ->assertSessionHasErrors(['etiquetas' => 'Falta una característica obligatoria: Talle.']);

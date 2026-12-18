@@ -86,11 +86,11 @@
             icono.className = 'bi bi-exclamation-triangle-fill mt-1';
             var texto = document.createElement('span');
             var fuerte = document.createElement('strong');
-            fuerte.textContent = panel.hay() ? 'Todavía no está en ninguna categoría.' : 'Todavía no hay categorías.';
+            fuerte.textContent = panel.hay() ? 'Este producto aún no está en ninguna categoría.' : 'Todavía no hay categorías.';
             texto.appendChild(fuerte);
             texto.appendChild(document.createTextNode(panel.hay()
-                ? ' Así, tus clientes no lo van a encontrar en el menú de la tienda: sólo en el inicio y en el buscador. Elegí al menos una.'
-                : ' Sin categorías, tus clientes no lo van a encontrar en el menú de la tienda. Creá la primera con «Elegir categorías».'));
+                ? ' Elegí al menos una para que aparezca en el menú de la tienda.'
+                : ' Creá la primera con «Elegir categorías» para que aparezca en el menú de la tienda.'));
             vacio.appendChild(icono);
             vacio.appendChild(texto);
             chips.insertBefore(vacio, boton);
