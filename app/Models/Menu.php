@@ -41,11 +41,9 @@ class Menu extends Model
     const TIPO_ETIQUETA = 'etiqueta';
     const TIPO_ESPECIFICACION = 'especificacion';
     const TIPO_CATEGORIA = 'categoria';
-    /** El catálogo completo: no filtra nada (sus submenús sí, y la disponibilidad). */
-    const TIPO_TODOS = 'todos';
 
     /** Todos los tipos, en el orden en que los guarda la base (ver el CHECK de menus.tipo_enlace). */
-    const TIPOS = [self::TIPO_NINGUNO, self::TIPO_PROVEEDOR, self::TIPO_ETIQUETA, self::TIPO_ESPECIFICACION, self::TIPO_CATEGORIA, self::TIPO_TODOS];
+    const TIPOS = [self::TIPO_NINGUNO, self::TIPO_PROVEEDOR, self::TIPO_ETIQUETA, self::TIPO_ESPECIFICACION, self::TIPO_CATEGORIA];
 
     /** Los tipos que filtran por un registro (enlace_id): sin elegirlo, el menú no está completo. */
     const TIPOS_CON_REGISTRO = [self::TIPO_PROVEEDOR, self::TIPO_ETIQUETA, self::TIPO_CATEGORIA];
@@ -143,8 +141,6 @@ class Menu extends Model
             return route('tienda.index', $params);
         } elseif ($this->tipo_enlace === self::TIPO_ESPECIFICACION) {
             $params['especificacion'] = $this->enlace_valor;
-            return route('tienda.index', $params);
-        } elseif ($this->tipo_enlace === self::TIPO_TODOS) {
             return route('tienda.index', $params);
         }
         // Una categoría no tiene filtro equivalente en la tienda: sin slug no hay dirección.
@@ -392,8 +388,6 @@ class Menu extends Model
             return 'Especificación';
         } elseif ($this->tipo_enlace === self::TIPO_CATEGORIA) {
             return 'Categoría';
-        } elseif ($this->tipo_enlace === self::TIPO_TODOS) {
-            return 'Todos los productos';
         }
         return 'Contenedor';
     }

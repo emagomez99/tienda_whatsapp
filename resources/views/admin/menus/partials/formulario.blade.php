@@ -3,7 +3,7 @@
 
     Ordenado por las preguntas que se hace quien arma el menú, una por bloque:
       1. Qué es y dónde va        (nombre, padre, activo)
-      2. Qué productos muestra    (todos / categoría / etiqueta / proveedor / nada, disponibilidad)
+      2. Qué productos muestra    (proveedor / etiqueta / nada, disponibilidad)
       3. Qué filtros ve el cliente
       SEO va plegado: casi nunca se toca y tiene valores por defecto razonables.
 
@@ -79,14 +79,6 @@
                         <span>
                             <strong>Ninguno</strong>
                             <small class="d-block text-muted">Sólo agrupa submenús. Al hacer clic se despliegan sus opciones.</small>
-                        </span>
-                    </label>
-
-                    <label class="tipo-opcion">
-                        <input class="form-check-input" type="radio" name="tipo_enlace" value="todos" {{ $tipoActual === 'todos' ? 'checked' : '' }}>
-                        <span>
-                            <strong>Todos los productos</strong>
-                            <small class="d-block text-muted">Tu catálogo completo, con el buscador y los filtros. Ej: un menú «Todos» o «Catálogo».</small>
                         </span>
                     </label>
 

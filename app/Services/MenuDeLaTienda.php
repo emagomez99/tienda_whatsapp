@@ -22,27 +22,6 @@ class MenuDeLaTienda
 
     const CLAVE_AJUSTE = 'menu_origen';
 
-    /**
-     * En el automático, una opción "Todos" al principio que lleva al catálogo completo
-     * (el inicio de la tienda). Se guarda el nombre que eligió la tienda; vacío =
-     * no se muestra. En el armado a mano es un menú más (Menu::TIPO_TODOS).
-     */
-    const CLAVE_TODOS = 'menu_todos';
-    const NOMBRE_TODOS = 'Todos';
-
-    /** El nombre de la opción "Todos" del automático, o null si no se muestra. */
-    public static function opcionTodos(): ?string
-    {
-        $nombre = trim((string) Configuracion::obtener(self::CLAVE_TODOS, ''));
-
-        return $nombre !== '' ? $nombre : null;
-    }
-
-    public static function elegirOpcionTodos(?string $nombre): void
-    {
-        Configuracion::establecer(self::CLAVE_TODOS, trim((string) $nombre), 'Menú automático: nombre de la opción con todos los productos (vacío: no se muestra)');
-    }
-
     public static function origen(): string
     {
         $elegido = Configuracion::obtener(self::CLAVE_AJUSTE);
@@ -122,11 +101,6 @@ class MenuDeLaTienda
             })->values();
         };
 
-        $opciones = $armar(0);
-        $todos = self::opcionTodos();
-
-        return $todos !== null
-            ? $opciones->prepend(new OpcionDeMenu('todos', $todos, route('tienda.index')))->values()
-            : $opciones;
+        return $armar(0);
     }
 }
