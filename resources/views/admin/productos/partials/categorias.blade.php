@@ -86,7 +86,7 @@
             icono.className = 'bi bi-exclamation-triangle-fill mt-1';
             var texto = document.createElement('span');
             var fuerte = document.createElement('strong');
-            fuerte.textContent = panel.hay() ? 'Este producto aún no está en ninguna categoría.' : 'Todavía no hay categorías.';
+            fuerte.textContent = panel.hay() ? 'Este producto aún no se asignó a ninguna categoría.' : 'Todavía no hay categorías.';
             texto.appendChild(fuerte);
             texto.appendChild(document.createTextNode(panel.hay()
                 ? ' Elegí al menos una para que aparezca en el menú de la tienda.'
