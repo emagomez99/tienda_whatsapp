@@ -9,6 +9,7 @@ use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\User;
 use App\Services\MenuDeLaTienda;
+use Illuminate\Support\Facades\Cache;
 use Tests\CreaTenantDePrueba;
 use Tests\TestCase;
 
@@ -93,9 +94,17 @@ class MenuTodosTest extends TestCase
         // También lo que no tiene categoría.
         $this->assertSame(['Buzo agotado', 'Pelota sin categoria', 'Remera Nike'], $this->nombresEn('catalogo/' . $menu->slug));
 
-        // La disponibilidad se respeta, como en cualquier menú.
+        // Así es una copia del inicio: el original para Google es el inicio, y no va al sitemap.
+        $canonical = '<link rel="canonical" href="' . rtrim($this->urlTenant(''), '/');
+        $this->get($this->urlTenant('catalogo/' . $menu->slug))->assertSee($canonical, false);
+        $this->get($this->urlTenant('sitemap-paginas.xml'))->assertDontSee('catalogo/' . $menu->slug);
+
+        // La disponibilidad se respeta, como en cualquier menú. Y ya es otra lista: página propia.
         $this->enTenant(function () use ($menu) { $menu->update(['filtro_stock' => 'con_stock']); });
         $this->assertSame(['Pelota sin categoria', 'Remera Nike'], $this->nombresEn('catalogo/' . $menu->slug));
+        $this->get($this->urlTenant('catalogo/' . $menu->slug))->assertSee('<link rel="canonical" href="' . $this->urlTenant('catalogo/' . $menu->slug), false);
+        Cache::flush();   // el sitemap se guarda una hora (en los tests la caché es "array")
+        $this->get($this->urlTenant('sitemap-paginas.xml'))->assertSee('catalogo/' . $menu->slug);
 
         // Un submenú de categoría dentro de "Todos" muestra sólo esa categoría.
         $sub = $this->enTenant(function () use ($menu) {

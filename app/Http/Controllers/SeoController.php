@@ -113,8 +113,10 @@ class SeoController extends Controller
             'priority' => '1.0',
         ];
 
+        // Un "Todos los productos" que es una copia del inicio no va: ya está el inicio.
         Menu::where('activo', true)->whereNotNull('slug')->orderBy('id')
-            ->get(['id', 'slug', 'updated_at'])
+            ->get(['id', 'slug', 'updated_at', 'tipo_enlace', 'filtro_stock', 'parent_id'])
+            ->reject(function (Menu $menu) { return $menu->muestraLoMismoQueElInicio(); })
             ->each(function ($menu) use (&$urls) {
                 $urls[] = [
                     'loc' => route('tienda.catalogo', $menu->slug),

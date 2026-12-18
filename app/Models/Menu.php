@@ -235,6 +235,27 @@ class Menu extends Model
     }
 
     /**
+     * Si muestra lo mismo que el inicio de la tienda: "Todos los productos", sin
+     * "sólo con stock" y sin un menú de arriba que filtre. Su página es entonces una
+     * copia del inicio: va con el inicio como canonical y no entra al sitemap, así
+     * Google no ve dos páginas iguales.
+     */
+    public function muestraLoMismoQueElInicio(): bool
+    {
+        if ($this->tipo_enlace !== self::TIPO_TODOS || $this->filtro_stock !== 'todos') {
+            return false;
+        }
+
+        foreach ($this->linaje() as $nivel) {
+            if (!in_array($nivel->tipo_enlace, [self::TIPO_TODOS, self::TIPO_NINGUNO], true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Los filtros que un submenú de este menú hereda: el de él y los de sus ancestros,
      * de la raíz hacia abajo. Es lo que se le muestra a quien arma un submenú para
      * que sepa que "Asus" dentro de "Notebook" no es todo lo de Asus.
