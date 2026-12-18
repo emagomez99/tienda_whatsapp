@@ -169,6 +169,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         // Antes del resource: si no, menus/{menu} se queda con "contar-productos".
         Route::get('/menus/contar-productos', [MenuController::class, 'contarProductos'])->name('menus.contar-productos');
         Route::patch('/menus/origen', [MenuController::class, 'cambiarOrigen'])->name('menus.origen');
+        Route::patch('/menus/todos', [MenuController::class, 'opcionTodos'])->name('menus.todos');
         Route::resource('menus', MenuController::class)->except(['show']);
 
         // Estas pantallas no tienen "ver": abrir /admin/categorias/12 (un enlace a mano,

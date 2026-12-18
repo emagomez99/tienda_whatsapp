@@ -20,7 +20,7 @@ class MenuController extends Controller
     public function __construct()
     {
         $this->middleware('permiso:menus.ver')->only(['index', 'show', 'valoresEtiqueta', 'contarProductos']);
-        $this->middleware('permiso:menus.gestionar')->only(['create', 'store', 'edit', 'update', 'destroy', 'reordenar', 'mover', 'cambiarOrigen']);
+        $this->middleware('permiso:menus.gestionar')->only(['create', 'store', 'edit', 'update', 'destroy', 'reordenar', 'mover', 'cambiarOrigen', 'opcionTodos']);
     }
 
     public function index()
@@ -61,6 +61,23 @@ class MenuController extends Controller
         return redirect()->route('admin.menus.index')->with('success', $datos['origen'] === MenuDeLaTienda::ORIGEN_CATEGORIAS
             ? 'La tienda ahora muestra tus categorías como menú.'
             : 'La tienda ahora muestra el menú armado acá.');
+    }
+
+    /** En el menú automático: mostrar o no "Todos" al principio, y con qué nombre. */
+    public function opcionTodos(Request $request)
+    {
+        $datos = $request->validate([
+            'mostrar' => 'nullable|boolean',
+            'nombre'  => 'nullable|string|max:40',
+        ]);
+
+        $nombre = trim((string) ($datos['nombre'] ?? '')) ?: MenuDeLaTienda::NOMBRE_TODOS;
+        $mostrar = $request->boolean('mostrar');
+        MenuDeLaTienda::elegirOpcionTodos($mostrar ? $nombre : null);
+
+        return redirect()->route('admin.menus.index')->with('success', $mostrar
+            ? "Listo: «{$nombre}» aparece al principio del menú, con todos tus productos."
+            : 'Listo: el menú ya no muestra la opción con todos los productos.');
     }
 
     private function contarOpciones($opciones): int
@@ -226,6 +243,10 @@ class MenuController extends Controller
             $validated['filtros_config'] = null;
         } elseif ($validated['tipo_enlace'] === 'especificacion') {
             $validated['enlace_id'] = null;
+        } elseif ($validated['tipo_enlace'] === Menu::TIPO_TODOS) {
+            // Todos los productos: no hay nada que elegir (sí disponibilidad y filtros).
+            $validated['enlace_id'] = null;
+            $validated['enlace_valor'] = null;
         }
 
         Menu::create($validated);
@@ -305,6 +326,10 @@ class MenuController extends Controller
             $validated['filtros_config'] = null;
         } elseif ($validated['tipo_enlace'] === 'especificacion') {
             $validated['enlace_id'] = null;
+        } elseif ($validated['tipo_enlace'] === Menu::TIPO_TODOS) {
+            // Todos los productos: no hay nada que elegir (sí disponibilidad y filtros).
+            $validated['enlace_id'] = null;
+            $validated['enlace_valor'] = null;
         }
 
         $menu->update($validated);

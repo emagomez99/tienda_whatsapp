@@ -903,6 +903,8 @@ class Producto extends Model
                 // Si la categoría ya no existe, el menú no muestra nada (no "todo").
                 $nivel->categoria ? $query->enCategoria($nivel->categoria) : $query->whereRaw('false');
             }
+            // TIPO_TODOS no filtra: es el catálogo completo. Lo achican sus submenús y
+            // la disponibilidad.
         }
 
         return $query->segunDisponibilidadDelMenu($menu);

@@ -21,6 +21,10 @@
     <div><strong>Los de una categoría.</strong><br>«Bebidas» muestra todas las bebidas, también las de Gaseosas y Aguas.</div>
 </div>
 <div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-grid"></i></span>
+    <div><strong>Todos los productos.</strong><br>Un botón «Todos» con tu catálogo completo. Con el menú «Con las categorías», prendelo en «Así se ve en la tienda»; en el armado a mano, es un menú más.</div>
+</div>
+<div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-tag"></i></span>
     <div><strong>Los que tienen un dato.</strong><br>«Arcor» muestra los productos con Marca: Arcor. «Sin TACC» muestra los que tienen Apto celíacos: Sí.</div>
 </div>

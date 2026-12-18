@@ -74,6 +74,22 @@
                 </div>
             @endforelse
             <div class="small text-muted mt-2"><i class="bi bi-info-circle"></i> Para cambiar el orden o los nombres, andá a <a href="{{ route('admin.categorias.index') }}">Categorías</a>.</div>
+
+            {{-- Una opción al principio con todo el catálogo (lleva al inicio de la tienda). --}}
+            @if($puedeGestionar)
+                @php $todos = App\Services\MenuDeLaTienda::opcionTodos(); @endphp
+                <form action="{{ route('admin.menus.todos') }}" method="POST" class="border-top mt-3 pt-3 d-flex flex-wrap align-items-center gap-2">
+                    @csrf
+                    @method('PATCH')
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="mostrar-todos" name="mostrar" value="1" {{ $todos ? 'checked' : '' }}>
+                        <label class="form-check-label" for="mostrar-todos">Sumar al principio una opción con <strong>todos los productos</strong>, que se llame</label>
+                    </div>
+                    <input type="text" class="form-control form-control-sm w-auto" name="nombre" maxlength="40" aria-label="Nombre de la opción"
+                           value="{{ $todos ?: App\Services\MenuDeLaTienda::NOMBRE_TODOS }}" placeholder="{{ App\Services\MenuDeLaTienda::NOMBRE_TODOS }}">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">Guardar</button>
+                </form>
+            @endif
         </div>
     </div>
 @endif

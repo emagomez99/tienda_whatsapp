@@ -39,6 +39,8 @@
             <div class="arbol-detalle">
                 @if($menu->esContenedor())
                     <i class="bi bi-folder2"></i> Agrupa{{ $hijos->count() ? ' · ' . $hijos->count() . ($hijos->count() === 1 ? ' submenú' : ' submenús') : '' }}
+                @elseif($menu->tipo_enlace === App\Models\Menu::TIPO_TODOS)
+                    <i class="bi bi-grid"></i> Todos los productos
                 @elseif($menu->tipo_enlace === 'proveedor')
                     <i class="bi bi-truck"></i> {{ $menu->nombre_enlace }}
                 @elseif($menu->tipo_enlace === 'categoria' && !$menu->categoria)
