@@ -77,12 +77,22 @@
         boton.innerHTML = (elegidas.length ? '<i class="bi bi-pencil"></i>' : '<i class="bi bi-plus-lg"></i>') + ' Elegir categorías';
         chips.appendChild(boton);
 
+        // Sin categoría el producto se ve en el inicio y en el buscador, pero no en las
+        // secciones del menú (por donde la mayoría recorre la tienda): que se note.
         if (!elegidas.length) {
-            var vacio = document.createElement('span');
-            vacio.className = 'text-muted small';
-            vacio.textContent = panel.hay()
-                ? 'Todavía no está en ninguna categoría.'
-                : 'Todavía no hay categorías: creá la primera desde el panel.';
+            var vacio = document.createElement('div');
+            vacio.className = 'w-100 small text-warning-emphasis d-flex gap-2 align-items-start';
+            var icono = document.createElement('i');
+            icono.className = 'bi bi-exclamation-triangle-fill mt-1';
+            var texto = document.createElement('span');
+            var fuerte = document.createElement('strong');
+            fuerte.textContent = panel.hay() ? 'Todavía no está en ninguna categoría.' : 'Todavía no hay categorías.';
+            texto.appendChild(fuerte);
+            texto.appendChild(document.createTextNode(panel.hay()
+                ? ' Así, tus clientes no lo van a encontrar en el menú de la tienda: sólo en el inicio y en el buscador. Elegí al menos una.'
+                : ' Sin categorías, tus clientes no lo van a encontrar en el menú de la tienda. Creá la primera con «Elegir categorías».'));
+            vacio.appendChild(icono);
+            vacio.appendChild(texto);
             chips.insertBefore(vacio, boton);
         }
     }
