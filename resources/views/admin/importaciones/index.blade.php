@@ -21,48 +21,54 @@
 </div>
 <p class="text-muted mb-4">Cargá o actualizá muchos productos de una vez con una planilla de Excel. Antes de cambiar nada, te mostramos qué va a pasar.</p>
 
+{{-- Los dos pasos, uno al lado del otro y parejos: arriba el título y la explicación
+     (de largo distinto) y abajo, a la misma altura en las dos, una sola fila con el
+     campo y el botón. --}}
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-body">
+            <div class="card-body d-flex flex-column">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="ayuda-icono">1</span>
                     <h5 class="mb-0">Bajá la plantilla</h5>
                 </div>
-                <p class="text-muted small">Elegí la categoría de los productos que vas a cargar: la planilla trae una columna por cada característica que pide (las obligatorias con *) y una hoja que explica cómo completarla.</p>
-                <form action="{{ route('admin.importaciones.plantilla') }}" method="GET" class="d-flex flex-wrap gap-2">
-                    <select name="categoria" class="form-select" style="max-width: 320px;" aria-label="Categoría de la plantilla">
+                <p class="text-muted small mb-2">Elegí la categoría de los productos que vas a cargar: la planilla trae una columna por cada característica que pide (las obligatorias con *) y una hoja que explica cómo completarla.</p>
+                <p class="small text-muted mb-3">
+                    ¿Querés cambiar productos que ya tenés? <a href="{{ route('admin.importaciones.exportar') }}">Exportá tus productos</a>, cambiá lo que quieras en Excel y subila acá.
+                </p>
+                <form action="{{ route('admin.importaciones.plantilla') }}" method="GET" class="d-flex flex-wrap flex-sm-nowrap gap-2 mt-auto">
+                    <select name="categoria" class="form-select flex-grow-1" aria-label="Categoría de la plantilla">
                         <option value="">Todas las categorías</option>
                         @foreach($categorias as $categoria)
                             <option value="{{ $categoria->id }}">{!! str_repeat('&nbsp;&nbsp;&nbsp;', $categoria->nivel()) !!}{{ $categoria->nombre }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-download"></i> Bajar plantilla</button>
+                    <button type="submit" class="btn btn-outline-primary text-nowrap"><i class="bi bi-download"></i> Bajar plantilla</button>
                 </form>
-                <p class="small text-muted mt-3 mb-0">
-                    ¿Querés cambiar productos que ya tenés? <a href="{{ route('admin.importaciones.exportar') }}">Exportá tus productos</a>, cambiá lo que quieras en Excel y subila acá.
-                </p>
             </div>
         </div>
     </div>
     <div class="col-lg-6">
         <div class="card h-100">
-            <div class="card-body">
+            <div class="card-body d-flex flex-column">
                 <div class="d-flex align-items-center gap-2 mb-2">
                     <span class="ayuda-icono">2</span>
                     <h5 class="mb-0">Subí la planilla</h5>
                 </div>
-                <p class="text-muted small">Todavía no se cambia nada: primero vas a ver cuántos productos se crean, cuántos se actualizan y si hay algo para corregir.</p>
-                <form action="{{ route('admin.importaciones.store') }}" method="POST" enctype="multipart/form-data" id="form-subir-planilla">
+                <p class="text-muted small mb-3">Todavía no se cambia nada: primero vas a ver cuántos productos se crean, cuántos se actualizan y si hay algo para corregir. Sirve un archivo .xlsx, .csv u .ods.</p>
+                <form action="{{ route('admin.importaciones.store') }}" method="POST" enctype="multipart/form-data" id="form-subir-planilla" class="mt-auto">
                     @csrf
-                    <input type="file" name="planilla" class="form-control @error('planilla') is-invalid @enderror" accept=".xlsx,.csv,.ods" required>
-                    @error('planilla')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                    <button type="submit" class="btn btn-primary mt-2" id="boton-subir-planilla">
-                        <i class="bi bi-search"></i> Revisar planilla
-                    </button>
-                    <span class="small text-muted ms-2 d-none" id="subiendo-planilla">
+                    <div class="d-flex flex-wrap flex-sm-nowrap gap-2">
+                        <input type="file" name="planilla" class="form-control flex-grow-1 @error('planilla') is-invalid @enderror" accept=".xlsx,.csv,.ods" required aria-label="Planilla">
+                        {{-- Corto: el campo del archivo necesita lugar para el nombre elegido. --}}
+                        <button type="submit" class="btn btn-primary text-nowrap" id="boton-subir-planilla" title="Revisar la planilla">
+                            <i class="bi bi-search"></i> Revisar
+                        </button>
+                    </div>
+                    @error('planilla')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                    <div class="small text-muted mt-2 d-none" id="subiendo-planilla">
                         <span class="spinner-border spinner-border-sm"></span> Leyendo la planilla… con muchos productos puede tardar un poco.
-                    </span>
+                    </div>
                 </form>
             </div>
         </div>
