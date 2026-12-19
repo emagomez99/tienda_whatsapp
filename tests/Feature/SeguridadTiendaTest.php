@@ -180,13 +180,14 @@ class SeguridadTiendaTest extends TestCase
             ->assertStatus(301)
             ->assertRedirect('http://' . $central . '/?utm_source=ig');
 
+        // Una página que no existe en la plataforma: la suya, no la de una tienda. (Antes
+        // de pedir una tienda: en la prueba la tienda queda inicializada entre pedidos.)
+        $this->get('http://' . $central . '/no-existe')->assertNotFound()
+            ->assertSee('Esta página no existe')->assertSee('NO HAY')->assertDontSee('Tienda MC');
+
         // El panel sigue pidiendo usuario y clave, y en una tienda "/" sigue siendo la tienda.
         $this->get('http://' . $central . '/tenants')->assertStatus(401);
         $this->get($this->urlTenant('/'))->assertOk()->assertDontSee('Tu tienda online con los pedidos');
-
-        // Una página que no existe en la plataforma: la suya, no la de una tienda.
-        $this->get('http://' . $central . '/no-existe')->assertNotFound()
-            ->assertSee('Esta página no existe')->assertSee('NO HAY')->assertDontSee('Tienda MC');
     }
 
     /**
@@ -200,7 +201,7 @@ class SeguridadTiendaTest extends TestCase
         config(['plataforma.whatsapp' => '542915387194']);
 
         $this->get($this->urlTenant('/'))->assertStatus(503)
-            ->assertSee('Esta tienda está cerrada por ahora')
+            ->assertSee('Esta tienda está cerrada')
             ->assertSee('CERRADO')
             ->assertSee('https://wa.me/542915387194?text=', false);
     }

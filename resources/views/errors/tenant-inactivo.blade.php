@@ -13,7 +13,7 @@
 @section('cartel_chico', 'por ahora')
 
 @section('contenido')
-    <h1 class="tw-h2">Esta tienda está cerrada por ahora</h1>
+    <h1 class="tw-h2">Esta tienda está cerrada</h1>
     <p class="tw-lead">Volvé a pasar más adelante.</p>
 
     <div class="tw-perdido-senal">

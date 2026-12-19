@@ -11,7 +11,7 @@
 
 @section('contenido')
     <h1 class="tw-h2">Esta página no existe</h1>
-    <p class="tw-lead">Puede que el enlace esté mal escrito o que la página ya no esté.</p>
+    <p class="tw-lead">El enlace está mal escrito, o la página ya no está.</p>
     <div class="tw-perdido-senal">
         <a href="{{ url('/') }}" class="tw-btn">Volver al inicio</a>
     </div>
