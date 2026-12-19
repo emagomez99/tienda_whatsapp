@@ -768,6 +768,15 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     margin-bottom: .5rem;
 }
 .ficha-detalle { color: var(--tienda-texto); line-height: 1.65; }
+/* El stock de la ficha (En stock, Sin stock, Podés encargarlo): con la letra chica de
+   un .badge (12px) se perdía al lado del precio. Del tamaño de un texto chico, con
+   aire, y en varias líneas si no entra. También el que pone el script al elegir una variante. */
+.ficha-stock .badge {
+    font-size: .875rem; font-weight: 600; line-height: 1.3;
+    padding: .45em .8em; border-radius: var(--tienda-radio-control);
+    white-space: normal; text-align: left;
+}
+.ficha-stock .badge .bi { margin-right: .2em; }
 .ficha-especificaciones {
     --bs-table-striped-bg: var(--tienda-superficie-suave);
     --bs-table-border-color: var(--tienda-borde);
