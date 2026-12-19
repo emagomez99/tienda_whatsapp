@@ -1,21 +1,27 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Tienda no disponible</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <style>
-        body { background: #f8f9fa; }
-    </style>
-</head>
-<body>
-<div class="container d-flex align-items-center justify-content-center" style="min-height:100vh">
-    <div class="text-center">
-        <div class="display-1 mb-3">🔒</div>
-        <h1 class="h2 fw-bold mb-2">Ups, esta tienda no está activa</h1>
-        <p class="text-muted">Si sos el dueño, contactá al administrador para activarla.</p>
+{{--
+    Una tienda dada de baja (App\Http\Middleware\CheckTenantActivo, 503): la ven sus
+    clientes. El cartel de CERRADO; si es el dueño, el contacto de la plataforma.
+--}}
+@php
+    $telefono = preg_replace('/\D/', '', (string) config('plataforma.whatsapp'));
+    $whatsapp = $telefono !== '' ? 'https://wa.me/' . $telefono . '?text=' . rawurlencode('¡Hola! Quiero volver a abrir mi tienda ' . request()->getHost() . '.') : null;
+@endphp
+@extends('central.cartel', ['cartelClase' => 'tw-cartel-cerrado'])
+
+@section('titulo', 'Esta tienda está cerrada')
+@section('cartel', 'CERRADO')
+@section('cartel_chico', 'por ahora')
+
+@section('contenido')
+    <h1 class="tw-h2">Esta tienda está cerrada por ahora</h1>
+    <p class="tw-lead">Volvé a pasar más adelante.</p>
+
+    <div class="tw-perdido-senal">
+        <p class="tw-mano">¿sos el dueño?</p>
+        @if($whatsapp)
+            <a href="{{ $whatsapp }}" class="tw-btn tw-btn--fluo" target="_blank" rel="noopener">Escribinos para volver a abrirla</a>
+        @else
+            <p class="tw-lead" style="margin:0;">Escribinos para volver a abrirla.</p>
+        @endif
     </div>
-</div>
-</body>
-</html>
+@endsection

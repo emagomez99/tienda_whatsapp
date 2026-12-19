@@ -340,8 +340,11 @@ class SolidezDeStockYConsultasTest extends TestCase
     public function un_dominio_sin_tienda_no_llena_el_log()
     {
         $this->assertFalse(app(ExceptionHandler::class)->shouldReport(new TenantCouldNotBeIdentifiedOnDomainException('nada.test')));
+        // La página de la plataforma: dice qué dirección escribieron y lleva a la landing.
         $this->get('http://dominio-que-no-es-de-nadie.test/')->assertNotFound()
-            ->assertSee('No encontramos esta tienda')->assertDontSee('Tienda MC');
+            ->assertSee('No encontramos esta tienda')->assertDontSee('Tienda MC')
+            ->assertSee('dominio-que-no-es-de-nadie.test')
+            ->assertSee('href="http://' . config('tenancy.central_domains')[0] . '/"', false);
 
         // Con "www." delante (y la tienda cargada sin él): a la dirección que sí existe.
         $this->get('http://www.' . self::TENANT_DOMAIN . '/carrito?x=1')

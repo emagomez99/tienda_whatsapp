@@ -449,6 +449,28 @@ body.tw-menu-abierto .tw-menu-link:nth-child(4) { animation-delay: .18s; }
 .tw-pie-credito:hover, .tw-pie-credito:hover strong { color: var(--fluo); }
 .tw-pie-credito svg { color: var(--verde-2); }
 
+/* ══════════════════════════════════════════════════════════════════════
+   NO ENCONTRAMOS ESTA TIENDA (errors/tienda-no-encontrada): el local vacío
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-perdido { min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
+.tw-perdido-cabeza { width: 100%; padding-top: 28px; padding-bottom: 8px; }
+.tw-perdido-centro { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-top: 24px; padding-bottom: 72px; }
+.tw-perdido-centro .tw-colgado { margin-bottom: 40px; }
+.tw-perdido-centro .tw-lead { max-width: 560px; }
+.tw-perdido-host { color: var(--tinta); word-break: break-all; background: linear-gradient(transparent 60%, var(--fluo) 60%); padding: 0 2px; }
+/* El cartel de SE ALQUILA: letras rojas sobre blanco, como el de cualquier vidriera. */
+.tw-cartel-alquila { transform: rotate(-1deg); }
+.tw-cartel-alquila b { color: var(--naranja); font-size: clamp(40px, 8vw, 74px); letter-spacing: .03em; }
+.tw-cartel-alquila::before { content: ''; position: absolute; inset: 7px; border: 2px solid var(--naranja); border-radius: 8px; pointer-events: none; opacity: .55; }
+.tw-perdido-senal { margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tw-perdido-senal .tw-mano { font-size: 28px; margin: 0; transform: rotate(-2deg); display: inline-flex; align-items: flex-end; gap: 4px; }
+.tw-perdido-senal svg path { fill: none; stroke: var(--verde); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) {
+    .tw-perdido-senal .tw-mano { font-size: 24px; }
+    .tw-perdido-senal svg { display: none; }
+    .tw-perdido-centro .tw-colgado svg { width: 160px; height: 46px; }
+}
+
 /* ── Aparecer al llegar ───────────────────────────────────────────────── */
 .tw-revela { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
 .tw-revela.is-visible { opacity: 1; transform: none; }

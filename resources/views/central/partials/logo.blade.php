@@ -1,0 +1,3 @@
+{{-- El logo de la plataforma: un globito de charla con el toldo de la tienda arriba.
+     Lo usan la landing (también como favicon) y la página de "tienda no encontrada". --}}
+<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 12h24a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H17l-7 5v-5H8a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z" fill="#fff" stroke="#1E1B16" stroke-width="2.4" stroke-linejoin="round"/><path d="M14.5 22.5l4 4 7.5-7.5" fill="none" stroke="#19A463" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>@foreach([3, 11.5, 20, 28.5] as $i => $x)<path d="M{{ $x }} 3h8.5v8a4.25 4.25 0 0 1-8.5 0z" fill="{{ $i % 2 ? '#FAF4E6' : '#0E7A4B' }}" stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"/>@endforeach</svg>

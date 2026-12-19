@@ -16,14 +16,7 @@
     $descripcion = 'Creá tu tienda online, compartí el link y recibí cada pedido armado en tu WhatsApp: productos, total y cómo paga. Fácil de usar, sin que tus clientes se registren.';
     $version = function ($ruta) { return asset($ruta) . '?v=' . @filemtime(public_path($ruta)); };
 
-    // El logo: un globito de charla con el toldo de la tienda arriba.
-    $logo = '<svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">'
-        . '<path d="M8 12h24a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H17l-7 5v-5H8a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z" fill="#fff" stroke="#1E1B16" stroke-width="2.4" stroke-linejoin="round"/>'
-        . '<path d="M14.5 22.5l4 4 7.5-7.5" fill="none" stroke="#19A463" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
-    foreach ([3, 11.5, 20, 28.5] as $i => $x) {
-        $logo .= '<path d="M' . $x . ' 3h8.5v8a4.25 4.25 0 0 1-8.5 0z" fill="' . ($i % 2 ? '#FAF4E6' : '#0E7A4B') . '" stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"/>';
-    }
-    $logo .= '</svg>';
+    $logo = trim(view('central.partials.logo')->render());
     $marca = $nombre === 'TiendaWA' ? 'Tienda<b>WA</b>' : e($nombre);
 
     $tilde = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 13c2 1 4 3 6 6 3-6 7-11 13-15"/></svg>';

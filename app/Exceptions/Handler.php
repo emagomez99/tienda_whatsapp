@@ -73,8 +73,9 @@ class Handler extends ExceptionHandler
     /**
      * Un dominio que no es de ninguna tienda. Si entraron con "www." y la tienda está
      * cargada sin él (o al revés), se los manda a la dirección que sí existe, con la
-     * misma página. Si no, una página propia sin el encabezado de ninguna tienda (ni
-     * el de la plataforma).
+     * misma página. Si no, la página de la plataforma: "no encontramos esta tienda"
+     * (con el subdominio comodín, cualquier nombre mal escrito cae acá), con un
+     * enlace a la landing para abrir una.
      */
     private function dominioSinTienda($request)
     {
@@ -84,6 +85,25 @@ class Handler extends ExceptionHandler
             return redirect()->away($request->getScheme() . '://' . $otro . $request->getRequestUri(), 301);
         }
 
-        return response()->view('errors.tienda-no-encontrada', [], 404);
+        return response()->view('errors.tienda-no-encontrada', [
+            'host'    => $host,
+            'nombre'  => (string) config('plataforma.nombre'),
+            'landing' => $this->urlDeLaPlataforma($request),
+        ], 404);
+    }
+
+    /**
+     * La landing, en el dominio central que es un dominio de verdad (no localhost ni
+     * una IP): el de APP_URL va primero. Null si no hay ninguno.
+     */
+    private function urlDeLaPlataforma($request): ?string
+    {
+        foreach (config('tenancy.central_domains', []) as $dominio) {
+            if (strpos($dominio, '.') !== false && !filter_var($dominio, FILTER_VALIDATE_IP)) {
+                return $request->getScheme() . '://' . $dominio . '/';
+            }
+        }
+
+        return null;
     }
 }
