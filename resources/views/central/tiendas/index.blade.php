@@ -119,9 +119,9 @@
                                 <div class="d-inline-flex gap-1">
                                     @if($dominio)
                                         {{-- Abre el panel de la tienda: el ingreso lo hace uno (no entra solo). --}}
-                                        <a href="{{ $esquema }}://{{ $dominio }}/admin" target="_blank" rel="noopener" class="btn btn-sm btn-primary text-nowrap"
-                                           title="Abrir el panel de esta tienda (entrás con tu usuario de la tienda)">
-                                            <i class="bi bi-box-arrow-in-right"></i> <span class="d-none d-sm-inline">Entrar a la tienda</span>
+                                        <a href="{{ $esquema }}://{{ $dominio }}/admin" target="_blank" rel="noopener" class="btn btn-sm btn-primary"
+                                           title="Entrar a la tienda (con tu usuario de la tienda)" aria-label="Entrar a la tienda {{ $tienda->nombre }}">
+                                            <i class="bi bi-box-arrow-in-right"></i>
                                         </a>
                                         <a href="{{ $esquema }}://{{ $dominio }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="Ver la tienda" aria-label="Ver la tienda {{ $tienda->nombre }}">
                                             <i class="bi bi-globe"></i>
