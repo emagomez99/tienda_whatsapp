@@ -24,7 +24,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Tiendas') · Consola de {{ $nombrePlataforma }}</title>
-    <link rel="icon" href="data:image/svg+xml,{{ rawurlencode($logo) }}">
+    @include('central.partials.favicon')
     @include('admin.partials.preferencias-inicio')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

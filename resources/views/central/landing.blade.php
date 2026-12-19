@@ -39,7 +39,7 @@
     <meta property="og:description" content="{{ $descripcion }}">
     <meta property="og:url" content="{{ url('/') }}">
     <meta name="theme-color" content="#FAF4E6">
-    <link rel="icon" href="data:image/svg+xml,{{ rawurlencode($logo) }}">
+    @include('central.partials.favicon')
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

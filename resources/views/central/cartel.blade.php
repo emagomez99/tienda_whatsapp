@@ -21,7 +21,7 @@
     <meta name="robots" content="noindex">
     <title>@yield('titulo') · {{ $nombre }}</title>
     <meta name="theme-color" content="#FAF4E6">
-    <link rel="icon" href="data:image/svg+xml,{{ rawurlencode($logo) }}">
+    @include('central.partials.favicon')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Caveat:wght@700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">

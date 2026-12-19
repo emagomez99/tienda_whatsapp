@@ -145,7 +145,12 @@ class SeguridadTiendaTest extends TestCase
             ->assertSee('<title>TiendaWA · Tu tienda online con los pedidos por WhatsApp</title>', false)
             ->assertDontSee('Quiero mi tienda')
             ->assertSee('Creado por')
-            ->assertSee('href="https://wa.me/542915387194"', false);
+            ->assertSee('href="https://wa.me/542915387194"', false)
+            ->assertSee('img/tiendawa/icono.svg" type="image/svg+xml"', false)
+            ->assertSee('rel="apple-touch-icon"', false);
+        foreach (['icono.svg', 'favicon.ico', 'apple-touch-icon.png'] as $icono) {
+            $this->assertFileExists(public_path('img/tiendawa/' . $icono));
+        }
 
         config(['plataforma.whatsapp' => '+54 9 11 1234-5678']);
         $this->get('http://' . $central . '/')

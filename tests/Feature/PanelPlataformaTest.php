@@ -23,7 +23,7 @@ class PanelPlataformaTest extends TestCase
     const CLAVE = 'una-clave-bien-larga';
     const OTRO  = 'nuevo-admin@tiendawa.test';
 
-    /** @var string http://tienda_mc.test/3devs.tenants */
+    /** @var string http://{primer dominio central}/3devs.tenants */
     private $panel;
 
     protected function setUp(): void
@@ -263,9 +263,9 @@ class PanelPlataformaTest extends TestCase
             ->assertSee('Cómo se cargan')->assertSee('id="modo_solo_url" value="solo_url" autocomplete="off" checked', false)
             ->assertSee('Imágenes adicionales por producto')->assertSee('Máximo por producto');
 
-        // La dirección se sugiere con el dominio de la plataforma (no con uno que no sirve
-        // de dominio, como tienda_mc.test, localhost o una IP).
-        config(['tenancy.central_domains' => array_merge(config('tenancy.central_domains'), ['tiendawa.com.ar'])]);
+        // La dirección se sugiere con el dominio de la plataforma: el primero que sirve de
+        // dominio (no uno con guion bajo como tienda_mc.test, localhost ni una IP).
+        config(['tenancy.central_domains' => array_merge(['tienda_mc.test', 'localhost', '127.0.0.1', 'tiendawa.com.ar'], config('tenancy.central_domains'))]);
         $this->get($this->panel . '/tiendas/crear')->assertSee('data-sufijo="tiendawa.com.ar"', false)
             ->assertSee('id="tipo_subdominio" value="subdominio" autocomplete="off" checked', false)
             ->assertSee('Dominio propio')->assertSee('<span class="input-group-text" id="dominio-sufijo">.tiendawa.com.ar</span>', false);
