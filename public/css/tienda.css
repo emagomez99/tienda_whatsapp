@@ -511,20 +511,9 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     color: var(--tienda-menu-texto);
     outline: none;
 }
-/* inline-block: un ícono en línea no gira (en la flechita aparte no es parte de un flex). */
-.drawer-chevron { display: inline-block; transition: transform .2s ease; font-size: .85rem; opacity: .7; }
+.drawer-chevron { transition: transform .2s ease; font-size: .85rem; opacity: .7; }
 .drawer-item[aria-expanded="true"] .drawer-chevron,
-.drawer-subitem[aria-expanded="true"] .drawer-chevron,
-.drawer-flecha[aria-expanded="true"] .drawer-chevron { transform: rotate(180deg); }
-/* Opción con submenús que muestra productos (components/menu-drawer-item): el nombre
-   es el enlace, de borde a borde, y la flechita va encima, a la derecha. */
-.drawer-fila { position: relative; }
-.drawer-fila > a { padding-right: 3.5rem; }
-.drawer-flecha {
-    position: absolute; top: 0; right: 0; bottom: 1px; width: 3.25rem;
-    border: 0; background: transparent; color: rgba(var(--tienda-menu-texto-rgb), .85);
-}
-.drawer-flecha:hover, .drawer-flecha:focus-visible { background: rgba(var(--tienda-menu-texto-rgb), .1); color: var(--tienda-menu-texto); outline: none; }
+.drawer-subitem[aria-expanded="true"] .drawer-chevron { transform: rotate(180deg); }
 /* La sangría crece con la profundidad: cada opción trae su --nivel (0, 1, 2…). */
 .drawer-subitem {
     display: block;

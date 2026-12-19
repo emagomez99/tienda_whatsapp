@@ -196,6 +196,12 @@ class MenuListadoTest extends TestCase
 
         $this->assertStringContainsString('data-bs-target="#drawer-sub-m' . $this->ids['asus'] . '"', $html);
         $this->assertStringContainsString('catalogo/asus-gamer', $html);
+
+        // Asus muestra productos y tiene submenús: en el celular, tocar el nombre
+        // despliega y lo primero es "Ver todos"; en escritorio, el nombre es el enlace.
+        $cajon = substr($html, strpos($html, 'id="drawer-sub-m' . $this->ids['asus'] . '"'), 600);
+        $this->assertStringContainsString('Ver todos', $cajon);
+        $this->assertStringContainsString('menu-desplegable con-enlace', $html);
     }
 
     /** @test */
