@@ -184,8 +184,8 @@
                         </li>
                     @else
                         <li class="nav-item">
-                            <a class="nav-link" href="{{ route('login') }}">
-                                <i class="bi bi-person icono-barra"></i> Acceder
+                            <a class="nav-link" href="{{ route('login') }}" title="Acceder" aria-label="Acceder">
+                                <i class="bi bi-person icono-barra"></i>
                             </a>
                         </li>
                     @endauth
