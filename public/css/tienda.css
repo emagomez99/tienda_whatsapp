@@ -672,6 +672,15 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     letter-spacing: -.01em;
     font-variant-numeric: tabular-nums;
 }
+/* El mejor precio según cómo pague ("$593.100,00 con Transferencia"), en una cajita
+   verde como en Tiendanube. Los colores "success" de Bootstrap se acomodan solos en
+   una tienda oscura. */
+.producto-mejor-precio {
+    margin-top: .4rem; padding: .3rem .55rem; border-radius: var(--tienda-radio-control);
+    background: var(--bs-success-bg-subtle); color: var(--bs-success-text-emphasis); line-height: 1.2;
+}
+.producto-mejor-precio-monto { display: block; font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.producto-mejor-precio-medio { display: block; font-size: .78rem; font-weight: 500; }
 .producto-sin-stock-boton { border: 1px solid var(--tienda-borde); }
 
 /* Grilla sin resultados. */

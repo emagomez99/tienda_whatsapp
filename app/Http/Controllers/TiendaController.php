@@ -256,7 +256,7 @@ class TiendaController extends Controller
         $refinado = RefinadoDelCatalogo::desde($request);
         $refinado->aplicar($query);
         $productos = $refinado->orden($orden)->aplicar($query)->paginate(12);
-        Producto::cargarResumenDeVariantes($productos->getCollection());
+        Producto::cargarParaLaGrilla($productos->getCollection());
         $mostrarPrecios = Configuracion::mostrarPrecios();
         $menuEnSidebar  = Configuracion::menuEnSidebar();
 
@@ -412,8 +412,9 @@ class TiendaController extends Controller
             abort(404);
         }
 
-        // Variantes activas y "Desde $…" de toda la página, en una consulta.
-        Producto::cargarResumenDeVariantes($productos->getCollection());
+        // Lo que la tarjeta necesita de toda la página de una vez: el "Desde $…" y el
+        // mejor precio según cómo pague ("$593.100 con Transferencia").
+        Producto::cargarParaLaGrilla($productos->getCollection());
 
         return $productos;
     }

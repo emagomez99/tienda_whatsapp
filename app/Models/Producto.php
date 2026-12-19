@@ -219,6 +219,102 @@ class Producto extends Model
         return $lista;
     }
 
+    /**
+     * El mejor precio según cómo pague, para la tarjeta de la lista: "$593.100,00 con
+     * Transferencia" (como en Tiendanube). Lo carga cargarParaLaGrilla para toda la
+     * página; false = ya se miró y ningún medio lo baja.
+     *
+     * @var array{texto: string, medio: string}|false|null
+     */
+    private $mejorPrecioSegunComoPague = null;
+
+    /**
+     * El medio de pago activo que más baja el precio, con el ajuste propio del producto
+     * si tiene (el mismo cálculo que preciosSegunMedioDePago, el de la ficha). Sólo
+     * descuentos por unidad: uno de monto fijo por compra no es el precio de un
+     * producto. Con variantes de precios distintos, sobre el "Desde".
+     *
+     * @return array{texto: string, medio: string}|null  texto: "$593.100,00" o "Desde $…"
+     */
+    public function mejorPrecioSegunComoPague(): ?array
+    {
+        if ($this->mejorPrecioSegunComoPague === null) {
+            static::cargarMejoresPrecios([$this]);
+        }
+
+        return $this->mejorPrecioSegunComoPague ?: null;
+    }
+
+    /**
+     * Todo lo que la tarjeta de la tienda necesita de cada producto, para toda la
+     * página de una vez: el resumen de variantes ("Desde $…") y el mejor precio
+     * según cómo pague. Después de paginar.
+     *
+     * @param iterable<Producto> $productos
+     */
+    public static function cargarParaLaGrilla($productos): void
+    {
+        static::cargarResumenDeVariantes($productos);
+        static::cargarMejoresPrecios($productos);
+    }
+
+    /**
+     * El mejor precio de cada producto con dos consultas para toda la página (los
+     * medios activos y los ajustes propios de estos productos), no unas por tarjeta.
+     *
+     * @param iterable<Producto> $productos
+     */
+    private static function cargarMejoresPrecios($productos): void
+    {
+        $porId = collect($productos)->filter(function ($p) { return $p instanceof self && $p->exists; })->keyBy('id');
+        if ($porId->isEmpty()) {
+            return;
+        }
+
+        $medios = MedioDePago::activos()->get();
+        $propios = [];
+        if ($medios->isNotEmpty()) {
+            $filas = DB::table('producto_medio_pago')->whereIn('producto_id', $porId->keys()->all())
+                ->whereIn('medio_pago_id', $medios->pluck('id'))->get();
+            foreach ($filas as $fila) {
+                $propios[(int) $fila->producto_id][(int) $fila->medio_pago_id] = \App\Support\AjusteDePago::de($fila->ajuste, $fila->modo, $fila->valor);
+            }
+        }
+
+        foreach ($porId as $id => $producto) {
+            $producto->mejorPrecioSegunComoPague = $producto->calcularMejorPrecio($medios, $propios[$id] ?? []) ?: false;
+        }
+    }
+
+    /** @param array<int, \App\Support\AjusteDePago> $propios por medio_pago_id */
+    private function calcularMejorPrecio($medios, array $propios): ?array
+    {
+        $rango = $this->rangoDePrecios();
+        $base = $rango ? (float) $rango[0] : $this->precioCobrado();
+        if ($base <= 0) {
+            return null;
+        }
+
+        $mejor = null;
+        foreach ($medios as $medio) {
+            $propio = $propios[(int) $medio->id] ?? null;
+            $ajuste = $propio ?: $medio->ajusteGeneral();
+            // El general en monto es por compra, no por producto: no es un precio de tarjeta.
+            if (!$ajuste->esDescuento() || ($propio === null && $ajuste->esMonto())) {
+                continue;
+            }
+            $precio = $ajuste->aplicarA($base);
+            if ($precio < $base && ($mejor === null || $precio < $mejor['precio'])) {
+                $mejor = ['precio' => $precio, 'medio' => $medio->nombre];
+            }
+        }
+
+        return $mejor === null ? null : [
+            'texto' => ($rango ? 'Desde ' : '') . $this->formatearPrecio($mejor['precio']),
+            'medio' => $mejor['medio'],
+        ];
+    }
+
     /** Ajuste propio de este producto con cada medio de pago (manda sobre el general). */
     public function mediosDePago()
     {

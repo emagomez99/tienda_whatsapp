@@ -71,6 +71,15 @@
                                     </div>
                                 @endif
                                 <span class="producto-precio text-primary">{{ ($producto->variantes_activas ?? 0) > 0 ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</span>
+                                {{-- El mejor precio según cómo pague, como en Tiendanube: sólo si
+                                     algún medio lo baja (ver Producto::mejorPrecioSegunComoPague). --}}
+                                @php $mejorPrecio = $producto->mejorPrecioSegunComoPague(); @endphp
+                                @if($mejorPrecio)
+                                    <div class="producto-mejor-precio">
+                                        <span class="producto-mejor-precio-monto">{{ $mejorPrecio['texto'] }}</span>
+                                        <span class="producto-mejor-precio-medio">con {{ $mejorPrecio['medio'] }}</span>
+                                    </div>
+                                @endif
                             </div>
                         @endif
                     </div>
