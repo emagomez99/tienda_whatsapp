@@ -92,7 +92,7 @@
                 @if($producto->stock > 0)
                     <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-check-circle"></i> En stock ({{ $producto->stock }} {{ (int) $producto->stock === 1 ? 'disponible' : 'disponibles' }})</span>
                 @elseif($producto->por_encargue)
-                    <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-clock"></i> Sin stock ahora: lo encargamos para vos</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-clock"></i> Sin stock. Podés encargarlo</span>
                 @elseif($producto->stock !== null)
                     <span class="badge bg-danger-subtle text-danger-emphasis"><i class="bi bi-x-circle"></i> Sin stock</span>
                 @endif

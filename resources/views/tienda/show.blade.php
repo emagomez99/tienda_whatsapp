@@ -116,7 +116,7 @@
                 var html = elegida.hayStock
                     ? badge('bg-success-subtle text-success-emphasis', 'bi-check-circle', 'En stock (' + elegida.cantidad + (Number(elegida.cantidad) === 1 ? ' disponible)' : ' disponibles)'))
                     : (elegida.sePide
-                        ? badge('bg-warning-subtle text-warning-emphasis', 'bi-clock', 'Sin stock ahora: lo encargamos para vos')
+                        ? badge('bg-warning-subtle text-warning-emphasis', 'bi-clock', 'Sin stock. Podés encargarlo')
                         : badge('bg-danger-subtle text-danger-emphasis', 'bi-x-circle', 'Sin stock en ' + escapar(elegida.nombre)));
 
                 document.querySelectorAll('.ficha-stock').forEach(function (el) { el.innerHTML = html; });

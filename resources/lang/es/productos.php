@@ -36,7 +36,7 @@ return [
 
         'disponible' => 'Si está desactivado, el producto no aparece en la tienda aunque tenga stock.',
 
-        'por_encargue' => "Prendido, el cliente lo puede pedir aunque no te quede stock, y vos lo conseguís después (por encargue). En la tienda ve el aviso 'Sin stock ahora: lo encargamos para vos'.",
+        'por_encargue' => "Prendido, el cliente lo puede pedir aunque no te quede stock, y vos lo conseguís después (por encargue). En la tienda ve el aviso 'Sin stock. Podés encargarlo'.",
 
         'seo' => 'Si dejás estos campos vacíos, se usa el nombre del producto como título y un resumen de la descripción detallada como meta description.',
         'galeria' => 'La primera imagen es la principal: la que se ve en el listado y en Google. Las demás aparecen en el carrusel de la ficha. Arrastrá para cambiar el orden, o usá ★ para pasar una al primer lugar. Se recomienda fondo blanco o transparente.',
