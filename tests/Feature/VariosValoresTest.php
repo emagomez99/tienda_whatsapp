@@ -189,12 +189,13 @@ class VariosValoresTest extends TestCase
             $lector->close();
             $this->assertSame('S; M', $filas[1][array_search('Talle', $filas[0], true)]);
 
-            // Subir: "M; L; XL" reemplaza los talles; en Marca (un solo valor) el ";" es parte del texto.
+            // Subir: "M; L; XL" reemplaza los talles (uno repetido cuenta una vez, sin importar
+            // mayúsculas); en Marca (un solo valor) el ";" es parte del texto.
             $ruta = sys_get_temp_dir() . '/planilla-' . uniqid() . '.xlsx';
             $escritor = WriterEntityFactory::createXLSXWriter();
             $escritor->openToFile($ruta);
             $escritor->addRow(WriterEntityFactory::createRowFromArray(['Código', 'Talle', 'Marca']));
-            $escritor->addRow(WriterEntityFactory::createRowFromArray(['REM-1', 'M; L;XL', 'Rip; Curl']));
+            $escritor->addRow(WriterEntityFactory::createRowFromArray(['REM-1', 'M; L;XL; m; L', 'Rip; Curl']));
             $escritor->close();
 
             $servicio = app(ImportacionDeProductos::class);

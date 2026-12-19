@@ -200,7 +200,9 @@ class FormatoDePlanilla
 
     /**
      * Los valores de una celda de característica. Si la característica admite uno
-     * solo, el punto y coma es parte del texto.
+     * solo, el punto y coma es parte del texto. Uno repetido cuenta una vez, sin
+     * importar mayúsculas ("M; M; L", o una fila que agrupa varios modelos y repite
+     * el valor de cada uno: "Diamante; Diamante; Lágrima").
      *
      * @return string[]
      */
@@ -210,7 +212,16 @@ class FormatoDePlanilla
             return [$texto];
         }
 
-        return array_values(array_filter(array_map('trim', explode(self::SEPARADOR_VALORES, $texto)), 'strlen'));
+        $valores = [];
+        foreach (explode(self::SEPARADOR_VALORES, $texto) as $valor) {
+            $valor = trim($valor);
+            $clave = mb_strtolower($valor, 'UTF-8');
+            if ($valor !== '' && !isset($valores[$clave])) {
+                $valores[$clave] = $valor;
+            }
+        }
+
+        return array_values($valores);
     }
 
     /** @param string[] $valores */
