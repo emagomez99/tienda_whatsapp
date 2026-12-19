@@ -1,4 +1,5 @@
-{{-- Una opción de la vista previa del menú lateral (celular), con sus submenús. --}}
+{{-- Una opción de la vista previa del menú lateral (celular), con sus submenús. Como en
+     la tienda: si muestra productos, su nombre lleva a ellos (por eso lleva la cantidad). --}}
 @php
     $hijos    = $activos($menu->children);
     $cantidad = $productosPorMenu[$menu->id] ?? null;
@@ -7,15 +8,12 @@
     <details>
         <summary>
             <span>{{ $menu->nombre }}</span>
-            <i class="bi bi-chevron-down"></i>
+            <span class="d-inline-flex align-items-center gap-2">
+                @if($cantidad !== null)<span class="vp-cuenta">{{ $cantidad }}</span>@endif
+                <i class="bi bi-chevron-down"></i>
+            </span>
         </summary>
         <div class="vp-sub">
-            @unless($menu->esContenedor())
-                <a class="vp-drawer-item" href="#menu-{{ $menu->id }}">
-                    <span><i class="bi bi-grid me-1 opacity-50"></i> Ver todos</span>
-                    @if($cantidad !== null)<span class="vp-cuenta">{{ $cantidad }}</span>@endif
-                </a>
-            @endunless
             @foreach($hijos as $hijo)
                 @include('admin.menus.partials.vista-previa-drawer', ['menu' => $hijo, 'nivel' => $nivel + 1])
             @endforeach
