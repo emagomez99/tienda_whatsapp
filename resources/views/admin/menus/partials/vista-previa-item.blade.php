@@ -1,7 +1,7 @@
 {{--
     Una opción de la vista previa de escritorio, con sus submenús. Sigue las mismas
     reglas que components/menu-item de la tienda: si tiene submenús se despliega, y
-    si además muestra productos, su nombre lleva a ellos (por eso lleva la cantidad).
+    si además muestra productos, el desplegable empieza con "Ver todos".
 --}}
 @php
     $hijos    = $activos($menu->children);
@@ -10,7 +10,7 @@
 <div class="vp-item">
     <a class="vp-link" href="#menu-{{ $menu->id }}" title="Ir a «{{ $menu->nombre }}» en la lista">
         <span>{{ $menu->nombre }}</span>
-        @if($cantidad !== null)
+        @if($hijos->isEmpty() && $cantidad !== null)
             <span class="vp-cuenta {{ $cantidad === 0 ? 'vacio' : '' }}">
                 @if($cantidad === 0)<i class="bi bi-exclamation-triangle"></i>@endif {{ $cantidad }}
             </span>
@@ -22,6 +22,13 @@
 
     @if($hijos->isNotEmpty())
         <div class="vp-panel">
+            @unless($menu->esContenedor())
+                <a class="vp-link vp-todos" href="#menu-{{ $menu->id }}">
+                    <span>Ver todos</span>
+                    @if($cantidad !== null)<span class="vp-cuenta">{{ $cantidad }}</span>@endif
+                </a>
+                <div class="vp-separador"></div>
+            @endunless
             @foreach($hijos as $hijo)
                 @include('admin.menus.partials.vista-previa-item', ['menu' => $hijo, 'nivel' => $nivel + 1])
             @endforeach

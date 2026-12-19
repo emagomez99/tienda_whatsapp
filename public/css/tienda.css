@@ -475,19 +475,6 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     width: .5rem;
 }
 .dropdown-menu .dropend:hover > .dropdown-menu { display: block; }
-
-/* Primer nivel con enlace (components/menu-item): el nombre lleva a su página y lo
-   de adentro se abre al pasar el mouse, como en Tiendanube. La flechita, pegada al
-   nombre, lo abre con un clic (teclado, pantallas táctiles). */
-.navbar .menu-desplegable.con-enlace { display: flex; align-items: center; }
-.navbar .menu-desplegable.con-enlace > .nav-link:first-child { padding-right: .15rem; }
-.navbar .menu-desplegable-flecha { border: 0; background: transparent; padding-left: .1rem; padding-right: .4rem; }
-@media (min-width: 992px) and (hover: hover) {
-    .navbar .menu-desplegable:hover > .dropdown-menu { display: block; top: 100%; left: 0; }
-    /* Sin espacio entre la opción y el panel: al bajar con el mouse no se cierra. */
-    .navbar .menu-desplegable > .dropdown-menu { margin-top: 0; }
-}
-
 /* ── Cajón del celular (offcanvas) ──────────────────────────────────────── */
 #menuDrawer { background-color: var(--tienda-menu); width: 280px; }
 #menuDrawer .offcanvas-header { border-bottom: 1px solid rgba(var(--tienda-menu-texto-rgb), .15); }

@@ -3,11 +3,10 @@
     El primer nivel usa .drawer-item; los de adentro, .drawer-subitem, con más
     sangría en cada nivel: la calcula tienda.css a partir de --nivel.
 
-    En el celular, tocar el nombre despliega lo de adentro (con el dedo es lo que se
-    espera; un enlace con una flechita aparte resultaba menos intuitivo). Si la
-    opción además muestra productos ("Paletas"), lo primero es "Ver todos", que lleva
-    a su página; una que sólo agrupa no lo tiene. En escritorio, el nombre es el
-    enlace y lo de adentro se abre al pasar el mouse (components/menu-item).
+    Tocar el nombre despliega lo de adentro (un enlace con una flechita aparte
+    resultaba menos intuitivo). Si la opción además muestra productos ("Paletas"),
+    lo primero es "Ver todos", que lleva a su página; una que sólo agrupa no lo
+    tiene. La barra de escritorio funciona igual (components/menu-item).
 --}}
 @php
     $clase = $nivel === 0 ? 'drawer-item' : 'drawer-subitem';
