@@ -3,7 +3,10 @@
 {{-- El (string) no es decorativo: con null, @section no lo toma como valor sino como
      el comienzo de una sección que nunca se cierra, y deja un buffer de salida abierto
      en cada página de un menú sin meta description. --}}
-@php $categoriaActual = $categoriaActual ?? null; @endphp
+@php
+    $categoriaActual = $categoriaActual ?? null;
+    $filtrosDelCatalogo = $filtrosDelCatalogo ?? App\Support\FiltrosDelCatalogo::ninguno();
+@endphp
 @if($categoriaActual)
     @section('title', $categoriaActual->tituloParaBuscadores())
     @section('meta_description', $categoriaActual->descripcionParaBuscadores())
@@ -64,8 +67,8 @@
     {{-- Buscador, Ordenar por y Filtrar (opcionales, precio, stock), en una fila: en todas las páginas del catálogo. --}}
     @include('tienda.partials.barra-refinar')
 
-    {{-- Filtros en cascada si el menú los tiene configurados (los obligatorios, a la vista) --}}
-    @include('components.filtros-cascada', ['menuActual' => $menuActual ?? null, 'filtrosAplicados' => $filtrosAplicados ?? []])
+    {{-- Filtros por característica, del menú o de la categoría (los obligatorios, a la vista) --}}
+    @include('components.filtros-cascada', ['filtrosDelCatalogo' => $filtrosDelCatalogo, 'filtrosAplicados' => $filtrosAplicados ?? []])
 
     {{-- Contenedor de productos (actualizable via AJAX) --}}
     <div id="productos-container">
@@ -134,7 +137,8 @@ document.addEventListener('submit', function (e) {
 </script>
 @endpush
 
-@if(!$menuActual || !$menuActual->tieneFiltros())
+{{-- Con filtros por característica, buscar y paginar lo hace el script de components/filtros-cascada. --}}
+@if(!$filtrosDelCatalogo->hay())
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function() {

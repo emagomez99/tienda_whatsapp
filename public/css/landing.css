@@ -1,0 +1,510 @@
+/* ==========================================================================
+   TiendaWA — landing de la plataforma (resources/views/central/landing.blade.php)
+   Concepto: "del mostrador al celular". El negocio de barrio que se pasa a
+   internet: papel, toldo a rayas, carteles pintados a mano, el ticket del pedido,
+   el pizarrón del almacén y el cartel de ABIERTO. Nada de degradés de plantilla.
+   ========================================================================== */
+
+:root {
+    --papel:      #FAF4E6;
+    --papel-2:    #F3E9D2;
+    --kraft:      #D9B98A;
+    --tinta:      #1E1B16;
+    --tinta-2:    #3A352C;
+    --gris:       #6E6656;
+    --verde:      #0E7A4B;
+    --verde-2:    #19A463;
+    --verde-osc:  #0F2A1F;
+    --menta:      #D6F2DF;
+    --fluo:       #FFE24A;
+    --naranja:    #FF5B35;
+    --rosa:       #F7B6C9;
+    --pizarra:    #1E3A2F;
+    --chat:       #DCF8C6;
+
+    --f-titulo: 'Bricolage Grotesque', 'Arial Black', system-ui, sans-serif;
+    --f-texto:  'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-mano:   'Caveat', 'Comic Sans MS', cursive;
+    --f-ticket: 'Courier Prime', 'Courier New', monospace;
+
+    --sombra-dura: 4px 4px 0 var(--tinta);
+    --ease: cubic-bezier(.22, .9, .3, 1);
+    --header-h: 74px;
+
+    /* Grano de papel: ruido SVG muy suave, sin imágenes. */
+    --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .12 0 0 0 0 .1 0 0 0 0 .08 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    /* Tiza: el mismo ruido, en claro, para el pizarrón. */
+    --tiza: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); overflow-x: hidden; overflow-x: clip; }
+body {
+    margin: 0; font-family: var(--f-texto); font-size: 17px; line-height: 1.65;
+    color: var(--tinta-2); background: var(--papel) var(--grano);
+    -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip;
+}
+img, svg { max-width: 100%; }
+a { color: inherit; }
+::selection { background: var(--fluo); color: var(--tinta); }
+:focus-visible { outline: 3px dashed var(--verde); outline-offset: 4px; border-radius: 6px; }
+* { scrollbar-width: thin; scrollbar-color: var(--verde) var(--papel-2); }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--papel-2); }
+::-webkit-scrollbar-thumb { background: var(--verde); border-radius: 999px; border: 3px solid var(--papel-2); }
+::-webkit-scrollbar-thumb:hover { background: var(--tinta); }
+
+.tw-skip { position: absolute; left: -999px; top: 8px; z-index: 2000; background: var(--fluo); color: var(--tinta); padding: .6rem 1rem; font-weight: 700; border: 2px solid var(--tinta); border-radius: 8px; }
+.tw-skip:focus { left: 12px; }
+.tw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.tw-wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+.tw-section { position: relative; padding: clamp(72px, 9vw, 120px) 0; }
+
+/* Barra de avance de la lectura, verde con un toque de resaltador. */
+#tw-progreso { position: fixed; top: 0; left: 0; z-index: 1100; height: 4px; width: 100%; background: linear-gradient(90deg, var(--verde-2), var(--fluo)); transform: scaleX(0); transform-origin: 0 50%; pointer-events: none; }
+
+/* ── Tipografía ───────────────────────────────────────────────────────── */
+.tw-h1, .tw-h2, .tw-h3 { font-family: var(--f-titulo); color: var(--tinta); margin: 0; font-weight: 800; letter-spacing: -.025em; }
+.tw-h1 { font-size: clamp(42px, 6.4vw, 78px); line-height: 1; }
+.tw-h2 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.04; }
+.tw-h3 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em; }
+.tw-lead { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.65; color: var(--gris); margin: 18px 0 0; }
+.tw-mano { font-family: var(--f-mano); font-weight: 700; color: var(--verde); line-height: 1.05; }
+
+/* Palabra pasada con resaltador: un trazo SVG detrás, que se "pinta" al entrar. */
+.tw-resaltado { position: relative; display: inline-block; z-index: 0; white-space: nowrap; }
+.tw-resaltado svg { position: absolute; left: -4%; top: 52%; width: 108%; height: 58%; z-index: -1; overflow: visible; }
+.tw-resaltado path { fill: none; stroke: var(--fluo); stroke-width: 26; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: tw-pintar .9s .7s var(--ease) forwards; }
+@keyframes tw-pintar { to { stroke-dashoffset: 0; } }
+
+/* Subrayado a mano (para títulos chicos y enlaces). */
+.tw-subrayado { position: relative; display: inline-block; }
+.tw-subrayado::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 8px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 20 2, 40 7, 60 4 S 90 3, 99 5' fill='none' stroke='%230E7A4B' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+
+/* ── Botones: tipo sticker, con borde de tinta y sombra dura ─────────── */
+.tw-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 15px 28px; border: 2.5px solid var(--tinta); border-radius: 14px;
+    background: var(--verde-2); color: #fff; text-decoration: none; cursor: pointer;
+    font-family: var(--f-titulo); font-weight: 700; font-size: 18px; letter-spacing: -.01em; line-height: 1;
+    box-shadow: var(--sombra-dura); transition: transform .18s var(--ease), box-shadow .18s var(--ease), background .2s;
+}
+.tw-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--tinta); background: var(--verde); }
+.tw-btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--tinta); }
+.tw-btn svg { transition: transform .2s var(--ease); }
+.tw-btn:hover svg { transform: rotate(-8deg) scale(1.08); }
+.tw-btn--chico { padding: 10px 18px; font-size: 15.5px; border-width: 2px; box-shadow: 3px 3px 0 var(--tinta); }
+.tw-btn--chico:hover { box-shadow: 5px 5px 0 var(--tinta); }
+.tw-btn--fluo { background: var(--fluo); color: var(--tinta); }
+.tw-btn--fluo:hover { background: #FFEA7A; }
+.tw-link { font-family: var(--f-titulo); font-weight: 700; font-size: 18px; color: var(--tinta); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 12px 4px; }
+.tw-link span { position: relative; }
+.tw-link span::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 3px; background: var(--fluo); transform: scaleX(.35); transform-origin: left; transition: transform .3s var(--ease); border-radius: 3px; }
+.tw-link:hover span::after { transform: scaleX(1); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   TOLDO Y ENCABEZADO
+   ══════════════════════════════════════════════════════════════════════ */
+/* El toldo de la vidriera: rayas verde y crema, con el borde festoneado. */
+/* z-index: el festón cuelga sobre el encabezado, que viene justo abajo. Las rayas
+   llevan una sombra arriba (el pliegue de la lona) para que no parezcan cuadritos. */
+.tw-toldo {
+    position: relative; z-index: 1001; height: 34px;
+    background:
+        linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,0) 45%, rgba(255,255,255,.08) 80%, rgba(0,0,0,.06)),
+        repeating-linear-gradient(90deg, var(--verde) 0 44px, #F7F1E1 44px 88px);
+    border-bottom: 2px solid rgba(30,27,22,.25);
+}
+.tw-toldo::after {
+    content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 18px;
+    background:
+        linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,0)),
+        repeating-linear-gradient(90deg, var(--verde) 0 44px, #F7F1E1 44px 88px);
+    -webkit-mask: radial-gradient(22px 18px at 22px 0, #000 98%, transparent 100%) 0 0 / 44px 18px repeat-x;
+    mask: radial-gradient(22px 18px at 22px 0, #000 98%, transparent 100%) 0 0 / 44px 18px repeat-x;
+    filter: drop-shadow(0 4px 2px rgba(30,27,22,.18));
+    pointer-events: none;
+}
+
+.tw-header {
+    position: sticky; top: 0; z-index: 1000; height: var(--header-h);
+    background: rgba(250,244,230,.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 2px solid transparent; transition: transform .45s var(--ease), border-color .3s, box-shadow .3s;
+}
+.tw-header.is-solid { border-color: var(--tinta); box-shadow: 0 6px 0 -3px rgba(30,27,22,.08); }
+.tw-header.is-hidden { transform: translateY(-105%); }
+.tw-header-inner { display: flex; align-items: center; gap: 28px; height: 100%; }
+.tw-logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--tinta); font-family: var(--f-titulo); font-weight: 800; font-size: 25px; letter-spacing: -.04em; }
+.tw-logo svg { flex-shrink: 0; transition: transform .4s var(--ease); }
+.tw-logo:hover svg { transform: rotate(-8deg); }
+.tw-logo b { color: var(--verde); font-weight: 800; }
+.tw-nav { display: flex; gap: 6px; margin-left: auto; }
+.tw-nav a { position: relative; padding: 8px 12px; color: var(--tinta-2); text-decoration: none; font-weight: 600; font-size: 15.5px; }
+.tw-nav a::after {
+    content: ''; position: absolute; left: 12px; right: 12px; bottom: 2px; height: 7px; opacity: 0; transform: translateY(3px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 C 20 2, 40 7, 60 4 S 90 3, 99 5' fill='none' stroke='%230E7A4B' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+    transition: opacity .2s, transform .25s var(--ease);
+}
+.tw-nav a:hover::after { opacity: 1; transform: none; }
+
+.tw-burger { display: none; margin-left: auto; width: 48px; height: 48px; border: 2px solid var(--tinta); border-radius: 12px; background: var(--fluo); position: relative; cursor: pointer; box-shadow: 3px 3px 0 var(--tinta); }
+.tw-burger span { position: absolute; left: 12px; right: 12px; height: 2.5px; background: var(--tinta); border-radius: 2px; transition: transform .35s var(--ease), opacity .2s, top .35s var(--ease); }
+.tw-burger span:nth-child(1) { top: 14px; }
+.tw-burger span:nth-child(2) { top: 21px; right: 18px; }
+.tw-burger span:nth-child(3) { top: 28px; }
+body.tw-menu-abierto .tw-burger span:nth-child(1) { top: 21px; transform: rotate(45deg); }
+body.tw-menu-abierto .tw-burger span:nth-child(2) { opacity: 0; }
+body.tw-menu-abierto .tw-burger span:nth-child(3) { top: 21px; transform: rotate(-45deg); }
+
+/* Menú del celular: una hoja de papel que se despliega desde arriba. */
+.tw-menu-movil {
+    position: fixed; inset: 0; z-index: 990; background: var(--papel) var(--grano);
+    padding: calc(var(--header-h) + 30px) 24px 32px; display: flex; flex-direction: column; overflow-y: auto;
+    clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .55s var(--ease), visibility .55s;
+}
+body.tw-menu-abierto { overflow: hidden; }
+body.tw-menu-abierto .tw-menu-movil { clip-path: inset(0 0 0 0); visibility: visible; }
+body.tw-menu-abierto .tw-header { transform: none; }
+.tw-menu-movil a.tw-menu-link {
+    font-family: var(--f-titulo); font-weight: 800; font-size: clamp(34px, 10vw, 46px); letter-spacing: -.03em; line-height: 1.2;
+    color: var(--tinta); text-decoration: none; padding: 10px 0; border-bottom: 2px dashed rgba(30,27,22,.15);
+    opacity: 0; transform: translateY(18px);
+}
+body.tw-menu-abierto .tw-menu-link { animation: tw-subir .5s var(--ease) forwards; }
+body.tw-menu-abierto .tw-menu-link:nth-child(2) { animation-delay: .06s; }
+body.tw-menu-abierto .tw-menu-link:nth-child(3) { animation-delay: .12s; }
+body.tw-menu-abierto .tw-menu-link:nth-child(4) { animation-delay: .18s; }
+.tw-menu-movil .tw-btn { margin-top: 30px; align-self: flex-start; }
+.tw-menu-nota { margin-top: auto; padding-top: 28px; font-family: var(--f-mano); font-size: 26px; color: var(--verde); transform: rotate(-2deg); }
+@keyframes tw-subir { to { opacity: 1; transform: none; } }
+
+/* ══════════════════════════════════════════════════════════════════════
+   HERO
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-hero { padding: clamp(48px, 7vw, 88px) 0 clamp(64px, 8vw, 110px); }
+.tw-hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 48px; align-items: center; }
+.tw-abierto {
+    display: inline-flex; align-items: center; gap: 10px; margin-bottom: 26px;
+    font-family: var(--f-ticket); font-weight: 700; font-size: 13.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta);
+    background: #fff; border: 2px solid var(--tinta); border-radius: 999px; padding: 7px 16px 7px 12px; box-shadow: 3px 3px 0 var(--tinta);
+    transform: rotate(-1.5deg);
+}
+.tw-abierto i { width: 11px; height: 11px; border-radius: 50%; background: var(--verde-2); box-shadow: 0 0 0 0 rgba(25,164,99,.6); animation: tw-latido 2s ease-out infinite; }
+@keyframes tw-latido { 0% { box-shadow: 0 0 0 0 rgba(25,164,99,.55); } 80%, 100% { box-shadow: 0 0 0 10px rgba(25,164,99,0); } }
+.tw-hero .tw-lead { max-width: 560px; }
+.tw-hero-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 34px; }
+.tw-hero-checks { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 30px 0 0; padding: 0; list-style: none; font-weight: 600; font-size: 15.5px; color: var(--tinta-2); }
+.tw-hero-checks li { display: inline-flex; align-items: center; gap: 7px; }
+.tw-hero-checks svg { color: var(--verde-2); flex-shrink: 0; }
+
+/* Entrada del hero, de a una. */
+.tw-entra { opacity: 0; transform: translateY(16px); animation: tw-subir .8s var(--ease) forwards; }
+.tw-d1 { animation-delay: .08s; } .tw-d2 { animation-delay: .18s; } .tw-d3 { animation-delay: .3s; } .tw-d4 { animation-delay: .42s; } .tw-d5 { animation-delay: .55s; }
+
+/* La composición: el celular con la tienda, el ticket pegado con cinta y la nota. */
+.tw-mesa { position: relative; min-height: 600px; }
+.tw-celu {
+    position: absolute; left: 4%; top: 10px; width: 292px; z-index: 2;
+    border-radius: 44px; padding: 11px; background: var(--tinta);
+    border: 2.5px solid var(--tinta); box-shadow: 10px 12px 0 rgba(30,27,22,.14);
+    transform: rotate(-4deg); animation: tw-entra-celu 1s .3s var(--ease) both;
+}
+@keyframes tw-entra-celu { from { opacity: 0; transform: translateY(40px) rotate(-9deg); } to { opacity: 1; transform: rotate(-4deg); } }
+.tw-pantalla { border-radius: 34px; overflow: hidden; background: #F7F4EC; color: var(--tinta); font-size: 11px; }
+.tw-isla { height: 28px; display: flex; justify-content: center; align-items: center; background: #fff; }
+.tw-isla span { width: 86px; height: 20px; border-radius: 20px; background: var(--tinta); }
+.tw-tienda-head { background: #fff; padding: 6px 14px 12px; border-bottom: 1.5px solid #EDE6D6; }
+.tw-tienda-nombre { display: flex; align-items: center; justify-content: space-between; font-family: var(--f-titulo); font-weight: 800; font-size: 15px; letter-spacing: -.02em; margin-bottom: 9px; }
+.tw-tienda-bolsa { position: relative; }
+.tw-tienda-bolsa i { position: absolute; top: -5px; right: -7px; width: 16px; height: 16px; border-radius: 50%; background: var(--naranja); color: #fff; font-style: normal; font-size: 9.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; }
+.tw-tienda-buscar { display: flex; align-items: center; gap: 6px; background: #F3EEE2; border-radius: 10px; padding: 8px 11px; color: #958C7A; }
+.tw-tienda-chips { display: flex; gap: 6px; padding: 10px 14px 4px; overflow: hidden; }
+.tw-tienda-chips span { flex-shrink: 0; padding: 5px 11px; border-radius: 8px; background: #fff; border: 1.5px solid #E6DECB; font-weight: 700; font-size: 10.5px; }
+.tw-tienda-chips span.is-on { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.tw-tienda-grilla { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 10px 14px 12px; }
+.tw-prod { background: #fff; border-radius: 12px; padding: 7px; border: 1.5px solid #ECE4D2; }
+.tw-prod-img { height: 78px; border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 7px; position: relative; overflow: hidden; }
+.tw-prod b { display: block; font-size: 10.5px; font-weight: 700; line-height: 1.25; margin-bottom: 2px; }
+.tw-prod s { display: block; color: #A39A88; font-size: 9.5px; line-height: 1.2; }
+.tw-prod strong { font-family: var(--f-titulo); font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+.tw-prod em { display: block; font-style: normal; color: var(--verde); font-size: 9.5px; font-weight: 700; margin-top: 1px; }
+.tw-prod-oferta { position: absolute; top: 5px; right: 5px; background: var(--naranja); color: #fff; font-weight: 800; font-size: 8.5px; letter-spacing: .04em; padding: 2px 6px; border-radius: 5px; transform: rotate(6deg); }
+.tw-enviar { margin: 0 14px 16px; border-radius: 12px; background: var(--verde-2); color: #fff; font-weight: 800; font-size: 11.5px; padding: 11px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 2px solid var(--tinta); box-shadow: 2px 2px 0 var(--tinta); }
+
+/* El ticket del pedido: papel térmico, letra de impresora, borde cortado en zigzag. */
+.tw-ticket-lugar { position: absolute; right: 0; top: 150px; z-index: 3; width: 250px; }
+.tw-ticket {
+    position: relative;
+    background: #FFFEFA; color: #2B2A27; font-family: var(--f-ticket); font-size: 12.5px; line-height: 1.5;
+    padding: 22px 20px 30px; transform: rotate(5deg);
+    filter: drop-shadow(8px 10px 0 rgba(30,27,22,.13));
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+    animation: tw-imprimir 1.1s 1s var(--ease) both;
+}
+@keyframes tw-imprimir { from { opacity: 0; transform: translateY(-30px) rotate(1deg); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: rotate(5deg); clip-path: inset(0 0 0 0); } }
+.tw-ticket-centro { text-align: center; }
+.tw-ticket hr { border: 0; border-top: 1.5px dashed #B9B3A6; margin: 10px 0; }
+.tw-ticket-fila { display: flex; justify-content: space-between; gap: 10px; }
+.tw-ticket-total { font-weight: 700; font-size: 14.5px; }
+.tw-ticket small { color: #7C766A; font-size: 11px; }
+/* La cinta que lo sostiene, arriba al medio (está afuera del ticket: la máscara la cortaría). */
+.tw-cinta {
+    position: absolute; z-index: 4; left: 50%; top: -12px; width: 96px; height: 28px; margin-left: -40px;
+    background: repeating-linear-gradient(45deg, rgba(255,226,74,.85) 0 8px, rgba(255,236,140,.85) 8px 16px); box-shadow: 0 1px 2px rgba(0,0,0,.12);
+    transform: rotate(-6deg); animation: tw-aparece .4s 1.9s both;
+}
+@keyframes tw-aparece { from { opacity: 0; transform: scale(.6) rotate(-6deg); } to { opacity: 1; transform: rotate(-6deg); } }
+
+/* Anotación a mano con flecha. */
+.tw-nota { position: absolute; z-index: 5; font-family: var(--f-mano); font-weight: 700; color: var(--verde); font-size: 28px; line-height: 1; }
+.tw-nota--hero { right: 4%; bottom: 8px; transform: rotate(-5deg); animation: tw-aparece-nota .6s 2.2s both; }
+.tw-nota svg { display: block; margin: 0 0 4px 70px; }
+.tw-nota svg path { fill: none; stroke: var(--verde); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes tw-aparece-nota { from { opacity: 0; transform: translateY(10px) rotate(-5deg); } to { opacity: 1; transform: rotate(-5deg); } }
+
+/* ══════════════════════════════════════════════════════════════════════
+   CARTELES DE RUBROS
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-carteles { padding: 34px 0 50px; border-top: 2px solid var(--tinta); border-bottom: 2px solid var(--tinta); background: var(--papel-2) var(--grano); overflow: hidden; }
+.tw-carteles-titulo { text-align: center; margin: 0 0 22px; font-size: 32px; transform: rotate(-1.5deg); }
+.tw-cinta-carteles { overflow: hidden; padding: 12px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.tw-cinta-pista { display: flex; align-items: center; gap: 22px; width: max-content; animation: tw-correr 55s linear infinite; }
+.tw-cinta-carteles:hover .tw-cinta-pista { animation-play-state: paused; }
+@keyframes tw-correr { to { transform: translateX(-50%); } }
+.tw-cartel { flex-shrink: 0; padding: 12px 22px; border: 2.5px solid var(--tinta); border-radius: 10px; box-shadow: 4px 4px 0 var(--tinta); white-space: nowrap; line-height: 1; transition: transform .25s var(--ease); }
+.tw-cartel:hover { transform: rotate(0deg) scale(1.06) !important; }
+.tw-cartel--1 { background: #fff; font-family: var(--f-titulo); font-weight: 800; text-transform: uppercase; font-size: 22px; letter-spacing: .02em; }
+.tw-cartel--2 { background: var(--fluo); font-family: var(--f-mano); font-weight: 700; font-size: 34px; }
+.tw-cartel--3 { background: var(--verde); color: #fff; font-family: var(--f-titulo); font-weight: 700; font-size: 21px; }
+.tw-cartel--4 { background: var(--rosa); font-family: var(--f-titulo); font-weight: 500; font-style: italic; font-size: 22px; }
+.tw-cartel--5 { background: var(--tinta); color: var(--fluo); font-family: var(--f-ticket); font-weight: 700; font-size: 20px; text-transform: uppercase; letter-spacing: .06em; }
+.tw-cartel--6 { background: var(--kraft); font-family: var(--f-mano); font-weight: 700; font-size: 32px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   CÓMO FUNCIONA
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-cabeza { max-width: 720px; margin: 0 0 56px; }
+.tw-cabeza--centro { margin-left: auto; margin-right: auto; text-align: center; }
+.tw-cabeza .tw-mano { display: block; font-size: 30px; margin-top: 6px; transform: rotate(-2deg); }
+.tw-pasos { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.tw-camino { position: absolute; left: 12%; right: 12%; top: 36px; height: 60px; z-index: 0; pointer-events: none; }
+.tw-camino path { fill: none; stroke: var(--tinta); stroke-width: 2.2; stroke-dasharray: 7 9; stroke-linecap: round; opacity: .35; }
+.tw-paso { position: relative; z-index: 1; }
+.tw-paso-num { position: relative; width: 82px; height: 82px; margin-bottom: 22px; display: flex; align-items: center; justify-content: center; font-family: var(--f-mano); font-weight: 700; font-size: 48px; color: var(--tinta); background: var(--papel); border-radius: 50%; }
+.tw-paso-num svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tw-paso-num svg path { fill: none; stroke: var(--verde-2); stroke-width: 3; stroke-linecap: round; }
+.tw-paso:nth-child(3) .tw-paso-num svg path { stroke: var(--naranja); }
+.tw-paso:nth-child(4) .tw-paso-num svg path { stroke: var(--tinta); }
+.tw-paso-dibujo { position: absolute; top: 0; right: 0; width: 74px; height: 74px; color: var(--tinta); opacity: .9; transform: rotate(6deg); }
+.tw-paso-dibujo path, .tw-paso-dibujo rect, .tw-paso-dibujo circle { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tw-paso .tw-h3 { margin-bottom: 10px; }
+.tw-paso p { margin: 0; color: var(--gris); font-size: 16.5px; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   EL PEDIDO (sección oscura, verde almacén)
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-oscura { background: var(--verde-osc) var(--tiza); color: #F3EFE4; border-top: 2px solid var(--tinta); border-bottom: 2px solid var(--tinta); }
+.tw-oscura .tw-h2 { color: #FFF9EA; }
+.tw-oscura .tw-lead { color: rgba(243,239,228,.72); }
+.tw-oscura .tw-mano { color: var(--fluo); }
+.tw-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+.tw-comillas { position: relative; display: inline; }
+.tw-tachado { position: relative; white-space: nowrap; }
+.tw-tachado::after { content: ''; position: absolute; left: -3%; right: -3%; top: 54%; height: 5px; background: var(--naranja); border-radius: 4px; transform: rotate(-3deg) scaleX(0); transform-origin: left; transition: transform .6s .3s var(--ease); }
+.is-visible .tw-tachado::after, .tw-tachado.is-visible::after { transform: rotate(-3deg) scaleX(1); }
+.tw-lista { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 15px; }
+.tw-lista li { display: flex; gap: 14px; align-items: flex-start; font-size: 17px; line-height: 1.5; }
+.tw-lista svg { flex-shrink: 0; margin-top: 2px; color: var(--fluo); }
+.tw-lista svg path { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* width: con margen automático, un elemento de la grilla se achica a su contenido.
+   La nota va afuera del chat: el chat recorta lo que se le sale (overflow). */
+.tw-chat-lugar { position: relative; width: 100%; max-width: 410px; margin: 0 auto; }
+.tw-chat { position: relative; border-radius: 22px; overflow: hidden; border: 2.5px solid var(--tinta); box-shadow: 10px 10px 0 rgba(0,0,0,.28); transform: rotate(1.5deg); }
+.tw-chat-head { display: flex; align-items: center; gap: 11px; background: #1F2C27; padding: 13px 16px; color: #fff; }
+.tw-chat-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--rosa); color: var(--tinta); display: flex; align-items: center; justify-content: center; font-family: var(--f-titulo); font-weight: 800; font-size: 14px; }
+.tw-chat-head b { display: block; font-size: 15px; line-height: 1.2; }
+.tw-chat-head small { color: rgba(255,255,255,.55); font-size: 12px; }
+.tw-chat-cuerpo { padding: 20px 16px 24px; background: #0B1511; background-image: radial-gradient(rgba(255,255,255,.045) 1px, transparent 1px); background-size: 16px 16px; }
+.tw-chat-fecha { text-align: center; margin: 0 0 14px; }
+.tw-chat-fecha span { display: inline-block; background: #1F2C27; color: rgba(255,255,255,.6); font-size: 11.5px; padding: 4px 12px; border-radius: 8px; }
+.tw-msg { background: #005C4B; color: #E9EDEF; border-radius: 12px 12px 4px 12px; padding: 11px 13px 7px; margin-left: auto; max-width: 92%; font-size: 13.5px; line-height: 1.55; }
+.tw-msg p { margin: 0 0 8px; }
+.tw-msg-hora { text-align: right; font-size: 10.5px; color: rgba(233,237,239,.6); }
+.tw-msg-hora span { color: #53BDEB; letter-spacing: -3px; margin-left: 4px; }
+.tw-nota--chat { left: -96px; bottom: -58px; color: var(--fluo); transform: rotate(-4deg); }
+.tw-nota--chat svg { margin-left: 0; }
+.tw-nota--chat svg path { stroke: var(--fluo); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   PIZARRÓN: TODO INCLUIDO
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-marco {
+    position: relative; padding: 16px; border-radius: 10px; border: 2.5px solid var(--tinta);
+    background: repeating-linear-gradient(88deg, #8E5B2E 0 6px, #9C6735 6px 9px, #87552A 9px 17px, #A06B39 17px 21px);
+    box-shadow: 10px 12px 0 rgba(30,27,22,.16);
+}
+.tw-pizarron { position: relative; border-radius: 4px; background: var(--pizarra) var(--tiza); color: #F4F1E8; padding: clamp(32px, 5vw, 60px) clamp(22px, 5vw, 64px) clamp(36px, 5vw, 56px); box-shadow: inset 0 0 60px rgba(0,0,0,.35); }
+.tw-pizarron::after { content: ''; position: absolute; left: 30px; bottom: -6px; width: 120px; height: 12px; background: #EDE8DA; border-radius: 3px; box-shadow: 160px 2px 0 -2px #F2C94C; transform: rotate(-1deg); } /* tizas en la repisa */
+.tw-pizarron-titulo { text-align: center; margin-bottom: 40px; }
+.tw-pizarron-titulo h2 { font-family: var(--f-mano); font-weight: 700; font-size: clamp(48px, 7vw, 76px); line-height: .95; color: #FFFDF5; margin: 0; letter-spacing: 0; text-shadow: 0 0 1px rgba(255,255,255,.4); }
+.tw-pizarron-titulo p { font-family: var(--f-mano); font-size: 26px; color: var(--fluo); margin: 6px 0 0; transform: rotate(-1.5deg); }
+.tw-menu-items { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 64px; list-style: none; margin: 0; padding: 0; }
+.tw-item-linea { display: flex; align-items: baseline; gap: 10px; }
+.tw-item-linea b { font-family: var(--f-mano); font-weight: 700; font-size: 29px; line-height: 1.1; color: #FFFDF5; }
+.tw-item-linea i { flex: 1; border-bottom: 2.5px dotted rgba(244,241,232,.35); transform: translateY(-6px); min-width: 20px; }
+.tw-item-linea span { font-family: var(--f-mano); font-weight: 700; font-size: 24px; color: var(--fluo); white-space: nowrap; }
+.tw-menu-items p { margin: 4px 0 0; font-size: 15px; line-height: 1.55; color: rgba(244,241,232,.68); }
+
+/* ══════════════════════════════════════════════════════════════════════
+   FÁCIL DE USAR
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-panel { position: relative; border-radius: 16px; overflow: hidden; background: #fff; border: 2.5px solid var(--tinta); box-shadow: 10px 12px 0 rgba(30,27,22,.14); }
+.tw-panel-barra { display: flex; gap: 7px; align-items: center; padding: 11px 14px; background: var(--papel-2); border-bottom: 2px solid var(--tinta); }
+.tw-panel-barra i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--tinta); background: #fff; }
+.tw-panel-barra i:nth-child(1) { background: var(--naranja); } .tw-panel-barra i:nth-child(2) { background: var(--fluo); } .tw-panel-barra i:nth-child(3) { background: var(--verde-2); }
+.tw-panel-barra span { margin-left: 10px; flex: 1; background: #fff; border: 1.5px solid rgba(30,27,22,.2); border-radius: 8px; padding: 4px 10px; font-size: 11.5px; color: var(--gris); font-family: var(--f-ticket); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-panel-cuerpo { display: grid; grid-template-columns: 140px 1fr; min-height: 300px; }
+.tw-panel-lado { background: var(--tinta); padding: 14px 10px; display: grid; gap: 4px; align-content: start; }
+.tw-panel-lado span { color: rgba(255,255,255,.62); font-size: 12.5px; font-weight: 600; padding: 8px 10px; border-radius: 8px; }
+.tw-panel-lado span.is-on { background: var(--fluo); color: var(--tinta); font-weight: 800; }
+.tw-panel-main { padding: 16px 18px; }
+.tw-panel-main h4 { margin: 0 0 10px; font-family: var(--f-titulo); font-size: 17px; color: var(--tinta); display: flex; align-items: center; justify-content: space-between; }
+.tw-panel-main h4 small { font-family: var(--f-texto); font-weight: 700; font-size: 11px; color: var(--verde); background: var(--menta); padding: 3px 9px; border-radius: 6px; }
+.tw-fila { display: grid; grid-template-columns: 50px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1.5px dashed #E6DFCF; font-size: 12.5px; }
+.tw-fila:last-child { border-bottom: 0; }
+.tw-fila b { color: var(--tinta); }
+.tw-fila span { color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-fila strong { font-family: var(--f-titulo); color: var(--tinta); }
+.tw-estado { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 6px; border: 1.5px solid currentColor; white-space: nowrap; }
+.tw-estado--nuevo { color: #A15C00; background: #FFF1C9; }
+.tw-estado--pagado { color: var(--verde); background: var(--menta); }
+.tw-estado--entregado { color: #6B6455; background: #F1ECE0; }
+.tw-postit {
+    position: absolute; z-index: 3; right: -26px; top: -34px; width: 168px; padding: 18px 16px 20px;
+    background: var(--fluo); color: var(--tinta); font-family: var(--f-mano); font-weight: 700; font-size: 25px; line-height: 1.05;
+    box-shadow: 4px 8px 14px rgba(30,27,22,.18); transform: rotate(5deg);
+}
+.tw-postit::before { content: ''; position: absolute; top: -12px; left: 50%; width: 70px; height: 24px; margin-left: -35px; background: rgba(255,255,255,.55); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+.tw-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 34px; }
+.tw-tres div { background: #fff; border: 2px solid var(--tinta); border-radius: 14px; padding: 16px; box-shadow: 3px 3px 0 var(--tinta); }
+.tw-tres div:nth-child(1) { transform: rotate(-1deg); } .tw-tres div:nth-child(3) { transform: rotate(1deg); }
+.tw-tres b { display: block; font-family: var(--f-titulo); font-size: 16.5px; color: var(--tinta); margin-bottom: 3px; }
+.tw-tres span { font-size: 14px; color: var(--gris); line-height: 1.5; display: block; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   PREGUNTAS, COMO UNA CHARLA
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-charla { max-width: 780px; margin: 0 auto; border: 2.5px solid var(--tinta); border-radius: 22px; overflow: hidden; background: #EFE7D6; box-shadow: 10px 12px 0 rgba(30,27,22,.14); }
+.tw-charla-head { display: flex; align-items: center; gap: 12px; background: var(--verde); color: #fff; padding: 14px 18px; border-bottom: 2.5px solid var(--tinta); }
+.tw-charla-head b { display: block; font-family: var(--f-titulo); font-size: 16px; line-height: 1.2; }
+.tw-charla-head small { font-size: 12.5px; color: rgba(255,255,255,.75); }
+.tw-charla-cuerpo { padding: 26px 20px 30px; display: grid; gap: 10px; background-image: radial-gradient(rgba(30,27,22,.06) 1px, transparent 1px); background-size: 16px 16px; margin: 0; }
+.tw-burbuja { max-width: 78%; padding: 11px 15px 9px; border-radius: 14px; font-size: 15.5px; line-height: 1.55; box-shadow: 0 1px 1.5px rgba(30,27,22,.15); margin: 0; }
+.tw-burbuja--pregunta { justify-self: end; background: var(--chat); color: var(--tinta); border-radius: 14px 14px 4px 14px; font-weight: 600; margin-top: 12px; }
+.tw-burbuja--respuesta { justify-self: start; background: #fff; color: var(--tinta-2); border-radius: 14px 14px 14px 4px; }
+.tw-burbuja--respuesta::before { content: attr(data-quien); display: block; font-size: 12px; font-weight: 800; color: var(--verde); margin-bottom: 2px; }
+.tw-charla-cuerpo > .tw-burbuja:first-child { margin-top: 0; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   CIERRE: EL CARTEL DE ABIERTO
+   ══════════════════════════════════════════════════════════════════════ */
+.tw-cierre { text-align: center; padding: clamp(72px, 9vw, 120px) 0 clamp(80px, 9vw, 120px); border-top: 2px solid var(--tinta); background: var(--fluo) var(--grano); }
+.tw-colgado { display: inline-block; transform-origin: 50% 0; animation: tw-hamaca 4.5s ease-in-out infinite; margin-bottom: 36px; }
+.tw-colgado:hover { animation-duration: 1.4s; }
+@keyframes tw-hamaca { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.tw-colgado svg { display: block; margin: 0 auto -4px; overflow: visible; }
+.tw-cartel-abierto { position: relative; display: inline-block; padding: 18px 44px 20px; background: #fff; border: 3px solid var(--tinta); border-radius: 14px; box-shadow: 6px 6px 0 var(--tinta); }
+.tw-cartel-abierto b { display: block; font-family: var(--f-titulo); font-weight: 800; font-size: clamp(48px, 9vw, 88px); line-height: 1; letter-spacing: .02em; color: var(--verde); }
+.tw-cartel-abierto span { display: block; font-family: var(--f-mano); font-size: 26px; color: var(--tinta); margin-top: 2px; }
+.tw-cierre .tw-h2 { max-width: 760px; margin: 0 auto; }
+.tw-cierre .tw-lead { color: var(--tinta-2); max-width: 560px; margin-left: auto; margin-right: auto; }
+.tw-cierre .tw-btn { margin-top: 30px; background: var(--tinta); }
+.tw-cierre .tw-btn:hover { background: var(--verde); }
+.tw-cierre-mail { display: block; margin-top: 18px; font-weight: 600; color: var(--tinta-2); }
+
+/* ── Pie ──────────────────────────────────────────────────────────────── */
+.tw-pie { background: var(--tinta); color: rgba(250,244,230,.6); font-size: 14.5px; }
+.tw-pie .tw-toldo { height: 12px; }
+.tw-pie .tw-toldo::after { display: none; }
+/* Solo arriba y abajo: el margen de los costados lo pone .tw-wrap (en el celu, 18px). */
+.tw-pie-adentro { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; justify-content: space-between; padding-top: 34px; padding-bottom: 38px; }
+.tw-pie .tw-logo { color: #FAF4E6; font-size: 22px; }
+.tw-pie .tw-logo b { color: var(--fluo); }
+.tw-pie nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.tw-pie a { color: rgba(250,244,230,.8); text-decoration: none; }
+.tw-pie a:hover { color: var(--fluo); }
+.tw-pie-firma { width: 100%; font-family: var(--f-mano); font-size: 22px; color: rgba(250,244,230,.55); }
+/* La firma de Tredevs, como en sorteos.tredevs.com.ar. */
+.tw-pie-abajo { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; justify-content: space-between; padding-top: 18px; padding-bottom: 26px; border-top: 1.5px dashed rgba(250,244,230,.16); font-size: 14px; }
+.tw-pie-credito { display: inline-flex; align-items: center; gap: 8px; color: rgba(250,244,230,.7); }
+.tw-pie-credito img { border-radius: 4px; }
+.tw-pie-credito strong { color: #FAF4E6; font-weight: 700; transition: color .2s; }
+.tw-pie-credito:hover, .tw-pie-credito:hover strong { color: var(--fluo); }
+.tw-pie-credito svg { color: var(--verde-2); }
+
+/* ── Aparecer al llegar ───────────────────────────────────────────────── */
+.tw-revela { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+.tw-revela.is-visible { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    .tw-revela, .tw-entra { opacity: 1; transform: none; }
+    .tw-cinta-pista { animation: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════════════════════ */
+@media (max-width: 1080px) {
+    .tw-nav a { padding: 8px 8px; }
+    .tw-ticket-lugar { right: -10px; }
+}
+@media (max-width: 960px) {
+    .tw-nav, .tw-header .tw-btn { display: none; }
+    .tw-burger { display: block; }
+    .tw-hero-grid, .tw-dos { grid-template-columns: 1fr; gap: 56px; }
+    .tw-mesa { max-width: 560px; margin: 0 auto; width: 100%; }
+    .tw-pasos { grid-template-columns: 1fr; gap: 44px; max-width: 560px; }
+    .tw-camino { display: none; }
+    .tw-menu-items { grid-template-columns: 1fr; gap: 22px; }
+    .tw-nota--chat { left: 0; bottom: -70px; }
+    .tw-oscura .tw-dos { padding-bottom: 50px; }
+    .tw-postit { right: -8px; }
+}
+@media (max-width: 600px) {
+    body { font-size: 16px; }
+    .tw-wrap { padding: 0 18px; }
+    .tw-toldo { height: 22px; }
+    .tw-header { --header-h: 66px; height: 66px; }
+    .tw-logo { font-size: 22px; }
+    .tw-hero-acciones .tw-btn { width: 100%; }
+    .tw-hero-acciones .tw-link { margin: 0 auto; }
+    /* El celular y el ticket, uno debajo del otro: no entran lado a lado. */
+    .tw-mesa { min-height: 0; display: flex; flex-direction: column; align-items: center; padding-bottom: 70px; }
+    .tw-celu { position: relative; left: auto; top: auto; width: 270px; }
+    .tw-ticket-lugar { position: relative; right: auto; top: auto; margin: -22px 0 0 70px; width: 230px; }
+    .tw-nota--hero { right: auto; left: 0; bottom: 0; font-size: 25px; }
+    .tw-cartel { font-size: 18px !important; padding: 10px 16px; }
+    .tw-cartel--2, .tw-cartel--6 { font-size: 27px !important; }
+    .tw-paso-dibujo { width: 60px; height: 60px; }
+    .tw-marco { padding: 10px; }
+    .tw-item-linea b { font-size: 25px; }
+    .tw-panel-cuerpo { grid-template-columns: 1fr; }
+    .tw-panel-lado { display: flex; overflow: hidden; padding: 8px; }
+    .tw-panel-lado span { flex-shrink: 0; }
+    .tw-fila { grid-template-columns: 44px 1fr auto; }
+    .tw-fila strong { display: none; }
+    .tw-postit { width: 140px; font-size: 21px; top: -46px; right: -4px; }
+    .tw-tres { grid-template-columns: 1fr; }
+    .tw-tres div { transform: none !important; }
+    .tw-burbuja { max-width: 90%; font-size: 15px; }
+    .tw-cartel-abierto { padding: 14px 26px 16px; }
+}

@@ -3,17 +3,17 @@
     que cuenta lo elegido), "Ordenar por" a la vista y una fichita con ✕ por cada
     filtro puesto. El botón abre el panel desde la derecha (en el celular, pantalla
     completa) con:
-      - los filtros opcionales del menú (Año, Forma, Marca…). Los obligatorios no van
-        acá: están a la vista (components/filtros-cascada), sin ellos no se ve nada;
+      - los filtros opcionales por característica (Año, Forma, Marca…), del menú o de
+        la categoría (App\Support\FiltrosDelCatalogo). Los obligatorios de un menú no
+        van acá: están a la vista (components/filtros-cascada), sin ellos no se ve nada;
       - el rango de precio y "Solo con stock" (App\Support\RefinadoDelCatalogo).
-    Los filtros del menú cargan por AJAX (script de components/filtros-cascada, que
-    busca .filtro-select, #contador-resultados, #total-productos y #btn-limpiar);
+    Los filtros por característica cargan por AJAX (script de components/filtros-cascada,
+    que busca .filtro-select, #contador-resultados, #total-productos y #btn-limpiar);
     precio, stock y orden viajan en la dirección y recargan la página.
 --}}
 @php
     $refinado = App\Support\RefinadoDelCatalogo::desde(request());
-    $conCascada = isset($menuActual) && $menuActual && $menuActual->tieneFiltros();
-    $cascadaEnPanel = $conCascada && !$menuActual->filtros_requeridos;
+    $cascadaEnPanel = $filtrosDelCatalogo->enPanel();
     $sinParametros = function (array $nombres) {
         $resto = array_diff_key(request()->query(), array_flip(array_merge($nombres, ['page'])));
         return url()->current() . ($resto ? '?' . http_build_query($resto) : '');
@@ -87,9 +87,9 @@
     <div class="offcanvas-body d-flex flex-column gap-3">
         @if($cascadaEnPanel)
             @php
-                $etiquetasFiltro = $menuActual->getEtiquetasFiltro();
+                $etiquetasFiltro = $filtrosDelCatalogo->etiquetas();
                 $filtrosRequeridos = false;
-                $filtrosConfig = $menuActual->filtros_config ?? [];
+                $filtrosConfig = $filtrosDelCatalogo->config();
             @endphp
             @include('tienda.partials.selects-cascada', ['enPanel' => true])
         @endif

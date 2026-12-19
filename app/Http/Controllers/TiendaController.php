@@ -9,6 +9,7 @@ use App\Models\MedioDePago;
 use App\Models\Menu;
 use App\Models\Producto;
 use App\Support\BusquedaDeTexto;
+use App\Support\FiltrosDelCatalogo;
 use App\Support\OrdenDeProductos;
 use App\Support\RefinadoDelCatalogo;
 use App\Support\SelectorDeVariantes;
@@ -82,14 +83,15 @@ class TiendaController extends Controller
 
         $query->segunDisponibilidadDelMenu($menuActual);
 
-        [$filtrosAplicados, $filtrosIncompletos] = $this->aplicarFiltrosCascada($request, $query, $menuActual);
+        $filtrosDelCatalogo = FiltrosDelCatalogo::deMenu($menuActual);
+        [$filtrosAplicados, $filtrosIncompletos] = $this->aplicarFiltrosCascada($request, $query, $filtrosDelCatalogo);
 
         $productos = $this->paginar($request, $query, $filtrosIncompletos, OrdenDeProductos::porNombre());
 
         $etiquetas    = Etiqueta::where('visible_usuarios', true)->orderBy('nombre')->get();
         $mostrarPrecios = Configuracion::mostrarPrecios();
 
-        return view('tienda.index', compact('productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosAplicados', 'filtrosIncompletos'));
+        return view('tienda.index', compact('productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosDelCatalogo', 'filtrosAplicados', 'filtrosIncompletos'));
     }
 
     public function catalogo(string $slug, Request $request)
@@ -105,19 +107,23 @@ class TiendaController extends Controller
             $this->aplicarFiltroBusqueda($query, $request->buscar);
         }
 
-        [$filtrosAplicados, $filtrosIncompletos] = $this->aplicarFiltrosCascada($request, $query, $menuActual);
+        $filtrosDelCatalogo = FiltrosDelCatalogo::deMenu($menuActual);
+        [$filtrosAplicados, $filtrosIncompletos] = $this->aplicarFiltrosCascada($request, $query, $filtrosDelCatalogo);
 
         $productos = $this->paginar($request, $query, $filtrosIncompletos, OrdenDeProductos::deMenu($menuActual));
 
         $etiquetas    = Etiqueta::where('visible_usuarios', true)->orderBy('nombre')->get();
         $mostrarPrecios = Configuracion::mostrarPrecios();
 
-        return view('tienda.index', compact('productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosAplicados', 'filtrosIncompletos'));
+        return view('tienda.index', compact('productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosDelCatalogo', 'filtrosAplicados', 'filtrosIncompletos'));
     }
 
     /**
      * La página de una categoría: sus productos y los de sus subcategorías. Una
      * categoría oculta (o dentro de una oculta) no existe para el cliente: 404.
+     *
+     * Ofrece filtrar por las características que pide la categoría (Forma, Año…),
+     * sin configurar nada (ver FiltrosDelCatalogo::deCategoria).
      */
     public function categoria(string $slug, Request $request)
     {
@@ -134,6 +140,9 @@ class TiendaController extends Controller
             $this->aplicarFiltroBusqueda($query, $request->buscar);
         }
 
+        $filtrosDelCatalogo = FiltrosDelCatalogo::deCategoria($categoriaActual);
+        [$filtrosAplicados] = $this->aplicarFiltrosCascada($request, $query, $filtrosDelCatalogo);
+
         $productos = $this->paginar($request, $query, false, OrdenDeProductos::deCategoria($categoriaActual));
 
         // Los accesos a las de adentro: visibles (la madre ya lo es, alcanza con su
@@ -144,34 +153,43 @@ class TiendaController extends Controller
         })->values();
 
         $menuActual = null;
-        $filtrosAplicados = [];
         $filtrosIncompletos = false;
         $etiquetas = Etiqueta::where('visible_usuarios', true)->orderBy('nombre')->get();
         $mostrarPrecios = Configuracion::mostrarPrecios();
 
         return view('tienda.index', compact(
-            'productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosAplicados', 'filtrosIncompletos',
+            'productos', 'etiquetas', 'mostrarPrecios', 'menuActual', 'filtrosDelCatalogo', 'filtrosAplicados', 'filtrosIncompletos',
             'categoriaActual', 'subcategorias'
         ));
     }
 
     /**
-     * Obtener valores disponibles para un filtro en cascada (AJAX)
+     * Los valores que ofrece un filtro (AJAX), entre los productos de un menú o de
+     * una categoría y con los filtros anteriores ya elegidos.
      */
     public function filtrosValores(Request $request)
     {
         $request->validate([
-            'menu_id'     => 'required|integer|exists:menus,id',
-            'etiqueta_id' => 'required|integer|exists:etiquetas,id,visible_usuarios,1',
-            'filtros'     => 'nullable|array',
+            'menu_id'      => 'required_without:categoria_id|nullable|integer|exists:menus,id',
+            'categoria_id' => 'required_without:menu_id|nullable|integer',
+            'etiqueta_id'  => 'required|integer|exists:etiquetas,id,visible_usuarios,1',
+            'filtros'      => 'nullable|array',
         ]);
 
-        $menu      = Menu::findOrFail($request->menu_id);
         $etiquetaId = $request->etiqueta_id;
         $filtros   = $request->input('filtros', []);
 
-        $query = Producto::where('disponible', true);
-        $query->delMenu($menu);
+        if ($request->filled('categoria_id')) {
+            $categoria = Categoria::find((int) $request->categoria_id);
+            if (!$categoria || !$categoria->esVisibleEnTienda()) {
+                abort(404);
+            }
+            // Los mismos productos que muestra la página de la categoría.
+            $query = Producto::query()->visiblesEnTienda()->enCategoria($categoria);
+        } else {
+            $query = Producto::where('disponible', true);
+            $query->delMenu(Menu::findOrFail($request->menu_id));
+        }
 
         foreach ($filtros as $filtroEtiquetaId => $filtroValor) {
             if ($filtroValor && $filtroEtiquetaId != $etiquetaId) {
@@ -367,7 +385,7 @@ class TiendaController extends Controller
         }
     }
 
-    private function aplicarFiltrosCascada(Request $request, $query, ?Menu $menuActual): array
+    private function aplicarFiltrosCascada(Request $request, $query, FiltrosDelCatalogo $filtros): array
     {
         $filtrosAplicados = [];
         foreach ($request->all() as $key => $value) {
@@ -380,8 +398,8 @@ class TiendaController extends Controller
 
         $filtrosIncompletos = false;
         // Sólo cuentan los filtros que el cliente ve (Menu::getEtiquetasFiltro).
-        if ($menuActual && $menuActual->filtros_requeridos && $menuActual->tieneFiltros()) {
-            foreach ($menuActual->getEtiquetasFiltro()->pluck('id') as $etiquetaId) {
+        if ($filtros->requeridos()) {
+            foreach ($filtros->etiquetas()->pluck('id') as $etiquetaId) {
                 if (empty($filtrosAplicados[$etiquetaId])) {
                     $filtrosIncompletos = true;
                     break;

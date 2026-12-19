@@ -27,7 +27,7 @@
 <div class="card mb-3" id="card-caracteristicas">
     <div class="card-header">
         <i class="bi bi-ui-checks"></i> Características
-        <small class="text-muted d-block">Lo que se pide al cargar un producto de esta categoría. Sin las obligatorias no se puede guardar.</small>
+        <small class="text-muted d-block">Lo que se pide al cargar un producto de esta categoría. Sin las obligatorias no se puede guardar. En la tienda, tus clientes pueden filtrar por estas características.</small>
     </div>
     <div class="card-body">
         <ul class="list-group mb-2" id="caracteristicas-propias"></ul>

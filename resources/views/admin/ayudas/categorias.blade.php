@@ -33,6 +33,10 @@
     <div><strong>Decí qué características tienen sus productos.</strong><br>De una gaseosa hay que saber el sabor y cuánto trae (1,5 litros). Entrá a «Gaseosas» y agregalas en <em>Características</em>. Si marcás una <span class="badge text-bg-danger">Obligatoria</span>, nadie puede guardar una gaseosa sin completarla.</div>
 </div>
 <div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-funnel"></i></span>
+    <div><strong>Tus clientes pueden filtrar por esas características.</strong><br>En el estante «Gaseosas» de la tienda, el botón <em>Filtros</em> les deja elegir el sabor: «Lima limón» y ven sólo esas. Aparece solo: no hay que configurar nada. Si todas tienen el mismo sabor, ese filtro no se muestra.</div>
+</div>
+<div class="ayuda-item">
     <span class="ayuda-icono">3</span>
     <div><strong>Poné cada producto en su estante.</strong><br>Al cargar un producto, tocá <em>Elegir categorías</em>. Si son muchos, andá a Productos, marcalos y tocá <em>Agregar categorías</em>.</div>
 </div>

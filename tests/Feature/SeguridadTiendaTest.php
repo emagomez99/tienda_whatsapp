@@ -150,6 +150,41 @@ class SeguridadTiendaTest extends TestCase
         $this->get($central, ['PHP_AUTH_USER' => 'plataforma', 'PHP_AUTH_PW' => 'una-clave-larga'])->assertOk();
     }
 
+    /**
+     * La portada del dominio central es la landing, pública. Antes daba 404: la
+     * portada de las tiendas, registrada después con la misma dirección, la pisaba.
+     *
+     * @test
+     */
+    public function la_portada_del_dominio_central_es_la_landing()
+    {
+        config(['plataforma.usuario' => 'plataforma', 'plataforma.clave' => 'una-clave-larga']);
+        $central = config('tenancy.central_domains')[0];
+
+        // Sin WhatsApp ni correo, no hay botones de contacto rotos; la firma del pie sí.
+        config(['plataforma.whatsapp' => '', 'plataforma.email' => '']);
+        $this->get('http://' . $central . '/')
+            ->assertOk()
+            ->assertSee('<title>TiendaWA · Tu tienda online con los pedidos por WhatsApp</title>', false)
+            ->assertDontSee('Quiero mi tienda')
+            ->assertSee('Creado por')
+            ->assertSee('href="https://wa.me/542915387194"', false);
+
+        config(['plataforma.whatsapp' => '+54 9 11 1234-5678']);
+        $this->get('http://' . $central . '/')
+            ->assertSee('https://wa.me/5491112345678?text=', false)
+            ->assertSee('Quiero mi tienda');
+
+        // www va al dominio sin www, con el mismo camino.
+        $this->get('http://www.' . $central . '/?utm_source=ig')
+            ->assertStatus(301)
+            ->assertRedirect('http://' . $central . '/?utm_source=ig');
+
+        // El panel sigue pidiendo usuario y clave, y en una tienda "/" sigue siendo la tienda.
+        $this->get('http://' . $central . '/tenants')->assertStatus(401);
+        $this->get($this->urlTenant('/'))->assertOk()->assertDontSee('Tu tienda online con los pedidos');
+    }
+
     /** @test */
     public function rutas_internas_del_formulario_piden_permiso()
     {

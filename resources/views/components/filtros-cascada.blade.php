@@ -1,8 +1,9 @@
-@if($menuActual && $menuActual->tieneFiltros())
+{{-- Los filtros por característica de un menú o de una categoría (App\Support\FiltrosDelCatalogo). --}}
+@if($filtrosDelCatalogo->hay())
     @php
-        $etiquetasFiltro = $menuActual->getEtiquetasFiltro();
-        $filtrosRequeridos = $menuActual->filtros_requeridos;
-        $filtrosConfig = $menuActual->filtros_config ?? [];
+        $etiquetasFiltro = $filtrosDelCatalogo->etiquetas();
+        $filtrosRequeridos = $filtrosDelCatalogo->requeridos();
+        $filtrosConfig = $filtrosDelCatalogo->config();
     @endphp
 
     @php $hayFiltrosActivos = !empty($filtrosAplicados); @endphp
@@ -74,8 +75,10 @@
     @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const menuId = {{ $menuActual->id }};
-            const menuSlug = @json($menuActual->slug ?? null);
+            // Qué página es, para los pedidos por AJAX ({menu_id: 5} o {categoria_id: 3}),
+            // y lo que la dirección tiene que conservar al filtrar (?menu= en un menú sin slug).
+            const contexto = @json((object) $filtrosDelCatalogo->contexto());
+            const enLaDireccion = @json((object) $filtrosDelCatalogo->enLaDireccion());
             const filtrosAplicados = @json($filtrosAplicados ?? []);
             const selectores = document.querySelectorAll('.filtro-select');
             const ordenEtiquetas = @json($etiquetasFiltro->pluck('id')->toArray());
@@ -209,7 +212,7 @@
                 `;
 
                 try {
-                    const params = new URLSearchParams({ menu_id: menuId, page: pagina });
+                    const params = new URLSearchParams(Object.assign({}, contexto, { page: pagina }));
                     const filtros = obtenerFiltrosActuales();
 
                     Object.entries(filtros).forEach(([key, value]) => {
@@ -273,10 +276,10 @@
             function actualizarURL(filtros, pagina = 1, busqueda = '') {
                 const url = new URL(window.location);
 
-                // En URL de slug (/catalogo/xxx) no agregamos ?menu= — ya está en el path
-                if (!menuSlug) {
-                    url.searchParams.set('menu', menuId);
-                }
+                // En URL de slug (/catalogo/xxx, /categoria/xxx) no hace falta: ya está en el path
+                Object.keys(enLaDireccion).forEach(function (clave) {
+                    url.searchParams.set(clave, enLaDireccion[clave]);
+                });
 
                 // Limpiar filtros anteriores, página y búsqueda
                 ordenEtiquetas.forEach(id => {
@@ -387,7 +390,7 @@
                 }
 
                 try {
-                    const params = new URLSearchParams({ menu_id: menuId, etiqueta_id: etiquetaId });
+                    const params = new URLSearchParams(Object.assign({}, contexto, { etiqueta_id: etiquetaId }));
                     Object.entries(filtros).forEach(([key, value]) => {
                         params.append(`filtros[${key}]`, value);
                     });
