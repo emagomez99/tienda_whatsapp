@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Central;
 
 use App\Http\Controllers\Controller;
+use App\Support\DominioDeLaPlataforma;
 
 /**
  * La portada del dominio central (tiendawa.com.ar): presenta el producto. Es pública;
- * el panel de la plataforma sigue en /tenants, con usuario y clave.
+ * la consola de la plataforma está aparte (config plataforma.ruta), con su ingreso.
  */
 class LandingController extends Controller
 {
@@ -33,6 +34,8 @@ class LandingController extends Controller
             'email'    => $email,
             'contacto' => $whatsapp ?: $correo,
             'creador'  => $creador,
+            // Para los ejemplos (tunegocio.tiendawa.com.ar): el del .env, o donde se la está viendo.
+            'dominio'  => DominioDeLaPlataforma::actual() ?: request()->getHost(),
         ]);
     }
 }

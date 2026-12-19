@@ -69,6 +69,6 @@ class Kernel extends HttpKernel
         'permiso'  => \App\Http\Middleware\PermisoMiddleware::class,
         'tenant'   => \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class,
         'tenant.activo' => \App\Http\Middleware\CheckTenantActivo::class,
-        'central'  => \App\Http\Middleware\AccesoPlataforma::class,
+        'central'  => \App\Http\Middleware\SoloDominioCentral::class,
     ];
 }

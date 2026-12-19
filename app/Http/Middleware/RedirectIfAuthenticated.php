@@ -23,7 +23,8 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                return redirect(RouteServiceProvider::HOME);
+                // Ya adentro del panel de la plataforma: a la lista de tiendas.
+                return redirect($guard === 'plataforma' ? route('plataforma.panel') : RouteServiceProvider::HOME);
             }
         }
 

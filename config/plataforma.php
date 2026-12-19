@@ -3,12 +3,13 @@
 /*
  * La plataforma (routes/web.php), en los dominios centrales:
  *  - la landing que presenta el producto (la portada, pública);
- *  - el panel para crear y borrar tiendas. Sin usuario y clave, queda cerrado
- *    (ver AccesoPlataforma).
+ *  - el panel para crear y borrar tiendas, con su propio ingreso
+ *    (App\Models\Administrador, `php artisan plataforma:admin`).
  */
 return [
-    'usuario' => env('PLATAFORMA_USUARIO', ''),
-    'clave'   => env('PLATAFORMA_CLAVE', ''),
+    // Dónde está el panel (tiendawa.com.ar/3devs.tenants): una dirección que no se
+    // adivina. La vieja (/tenants) no redirige acá, para no delatarla.
+    'ruta' => trim(env('PLATAFORMA_RUTA', '3devs.tenants'), '/'),
 
     // Cómo se presenta en la landing.
     'nombre' => env('PLATAFORMA_NOMBRE', 'TiendaWA'),

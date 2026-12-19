@@ -9,7 +9,8 @@
     mantener. Todo lo que dice tiene que existir en el producto.
 
     Variables (Central\LandingController): $nombre, $contacto (WhatsApp o correo, o
-    null: sin botones de contacto), $whatsapp, $correo, $email.
+    null: sin botones de contacto), $whatsapp, $correo, $email, $dominio (el de la
+    plataforma, del .env: el de los subdominios de ejemplo).
 --}}
 @php
     $tituloPagina = $nombre . ' · Tu tienda online con los pedidos por WhatsApp';
@@ -305,7 +306,7 @@
                     ['Aparecés en Google', 'Cada producto y cada categoría con su propia página.'],
                     ['Tu equipo, con permisos', 'Cada uno entra con su usuario y ve solo lo que le toca.'],
                     ['Ayuda en cada pantalla', 'Explicaciones simples y con ejemplos, para no depender de nadie.'],
-                    ['Tu propia dirección', 'tunegocio.tiendawa.com.ar, o el dominio de tu negocio.'],
+                    ['Tu propia dirección', 'tunegocio.' . $dominio . ', o el dominio de tu negocio.'],
                 ];
             @endphp
             <div class="tw-marco tw-revela">
@@ -346,7 +347,7 @@
             <div class="tw-revela" aria-hidden="true" style="position:relative;">
                 <div class="tw-postit">acá caen todos tus pedidos ↓</div>
                 <div class="tw-panel">
-                    <div class="tw-panel-barra"><i></i><i></i><i></i><span>tunegocio.tiendawa.com.ar/admin</span></div>
+                    <div class="tw-panel-barra"><i></i><i></i><i></i><span>tunegocio.{{ $dominio }}/admin</span></div>
                     <div class="tw-panel-cuerpo">
                         <div class="tw-panel-lado"><span class="is-on">Pedidos</span><span>Productos</span><span>Categorías</span><span>Ajustes</span></div>
                         <div class="tw-panel-main">
@@ -377,7 +378,7 @@
                     ['No sé nada de computación…', 'No hace falta. Si sabés mandar un WhatsApp, podés cargar un producto. Y cada pantalla tiene su ayuda con ejemplos.'],
                     ['Tengo muchísimos productos', 'Bajás una planilla de Excel, la completás y la subís: antes de guardar te muestra qué va a cambiar. Hay tiendas con más de 30.000 productos.'],
                     ['¿Y si me quedo sin stock?', 'Vos elegís: que no se muestre, que se vea como agotado o que te lo puedan encargar igual.'],
-                    ['¿Puedo usar el dominio de mi negocio?', 'Sí. Podés usar tunegocio.tiendawa.com.ar o el dominio que ya tengas.'],
+                    ['¿Puedo usar el dominio de mi negocio?', 'Sí. Podés usar tunegocio.' . $dominio . ' o el dominio que ya tengas.'],
                 ];
             @endphp
             <div class="tw-charla tw-revela">

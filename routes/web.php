@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Central\IngresoController;
 use App\Http\Controllers\Central\LandingController;
 use App\Http\Controllers\Central\TenantController;
 use Illuminate\Support\Facades\Route;
@@ -25,8 +26,24 @@ foreach (config('tenancy.central_domains', []) as $dominio) {
     }
 }
 
-// El panel de la plataforma: solo desde dominios centrales, con usuario y clave.
-Route::middleware('central')->group(function () {
-    Route::resource('tenants', TenantController::class)
-        ->only(['index', 'create', 'store', 'destroy']);
+// El panel de la plataforma (todas las tiendas): solo en los dominios centrales, en
+// una dirección que no se adivina (config plataforma.ruta) y con su propio ingreso.
+// Sin haber entrado, todo menos /login da 404: no lleva al ingreso (ver Authenticate).
+Route::middleware('central')->prefix(config('plataforma.ruta'))->name('plataforma.')->group(function () {
+    Route::middleware('guest:plataforma')->group(function () {
+        Route::get('/login', [IngresoController::class, 'mostrar'])->name('login');
+        Route::post('/login', [IngresoController::class, 'ingresar'])->name('login.enviar');
+    });
+
+    Route::middleware('auth:plataforma')->group(function () {
+        Route::post('/salir', [IngresoController::class, 'salir'])->name('salir');
+        Route::get('/', [TenantController::class, 'index'])->name('panel');
+        Route::get('/tiendas/crear', [TenantController::class, 'create'])->name('tiendas.create');
+        Route::post('/tiendas', [TenantController::class, 'store'])->name('tiendas.store');
+        Route::post('/tiendas/{tenant}/datos-iniciales', [TenantController::class, 'datosIniciales'])->name('tiendas.datos-iniciales');
+        Route::get('/tiendas/{tenant}/editar', [TenantController::class, 'edit'])->name('tiendas.edit');
+        Route::put('/tiendas/{tenant}', [TenantController::class, 'update'])->name('tiendas.update');
+        Route::post('/tiendas/{tenant}/estado', [TenantController::class, 'cambiarEstado'])->name('tiendas.estado');
+        Route::delete('/tiendas/{tenant}', [TenantController::class, 'destroy'])->name('tiendas.destroy');
+    });
 });

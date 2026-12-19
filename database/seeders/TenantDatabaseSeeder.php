@@ -29,15 +29,16 @@ class TenantDatabaseSeeder extends Seeder
             'perfil_id' => $perfilSuperadmin ? $perfilSuperadmin->id : null,
         ]);
 
-        // Configuraciones base
-        Configuracion::establecer('mostrar_precios', 'true', 'Mostrar precios en la tienda');
-        Configuracion::establecer('mostrar_productos_sin_stock', 'true', 'Mostrar productos sin stock');
-        Configuracion::establecer('whatsapp_admin', '', 'Número de WhatsApp del administrador');
-        Configuracion::establecer('nombre_tienda', 'Mi Tienda', 'Nombre de la tienda');
-        Configuracion::establecer('mostrar_nombre_tienda', 'true', 'Mostrar nombre en el header');
-        Configuracion::establecer('color_primario', '#0d6efd', 'Color principal de la tienda');
-        Configuracion::establecer('posicion_menu', 'superior', 'Posición del menú de navegación');
-        Configuracion::establecer('modo_imagen_producto', 'solo_url', 'Modo de carga de imágenes de productos');
+        // Configuraciones base: completan lo que falte, sin pisar lo que ya se eligió
+        // (el modo de las fotos se elige al crear la tienda desde la consola).
+        $this->porDefecto('mostrar_precios', 'true', 'Mostrar precios en la tienda');
+        $this->porDefecto('mostrar_productos_sin_stock', 'true', 'Mostrar productos sin stock');
+        $this->porDefecto('whatsapp_admin', '', 'Número de WhatsApp del administrador');
+        $this->porDefecto('nombre_tienda', 'Mi Tienda', 'Nombre de la tienda');
+        $this->porDefecto('mostrar_nombre_tienda', 'true', 'Mostrar nombre en el header');
+        $this->porDefecto('color_primario', '#0d6efd', 'Color principal de la tienda');
+        $this->porDefecto('posicion_menu', 'superior', 'Posición del menú de navegación');
+        $this->porDefecto('modo_imagen_producto', 'solo_url', 'Modo de carga de imágenes de productos');
 
         // Marca: la tiene casi cualquier producto (una gaseosa, unos fideos, un
         // detergente). Arranca pedida en todos los productos, como opcional: la tienda
@@ -72,5 +73,12 @@ class TenantDatabaseSeeder extends Seeder
             'simbolo' => '€',
             'activa'  => true,
         ]);
+    }
+
+    private function porDefecto($clave, $valor, $descripcion)
+    {
+        if (!Configuracion::where('clave', $clave)->exists()) {
+            Configuracion::establecer($clave, $valor, $descripcion);
+        }
     }
 }

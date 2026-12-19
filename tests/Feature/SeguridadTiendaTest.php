@@ -43,7 +43,6 @@ class SeguridadTiendaTest extends TestCase
 
     protected function tearDown(): void
     {
-        config(['plataforma.usuario' => '', 'plataforma.clave' => '']);
         $this->destruirTenantDePrueba();
 
         parent::tearDown();
@@ -129,27 +128,6 @@ class SeguridadTiendaTest extends TestCase
             ->assertHeaderMissing('X-Powered-By');
     }
 
-    /** @test */
-    public function el_panel_de_la_plataforma_pide_usuario_y_clave()
-    {
-        $central = 'http://' . config('tenancy.central_domains')[0] . '/tenants';
-
-        // Desde el dominio de una tienda, no existe.
-        $this->get($this->urlTenant('tenants'))->assertNotFound();
-
-        // Sin usuario y clave configurados, cerrado.
-        config(['plataforma.usuario' => '', 'plataforma.clave' => '']);
-        $this->get($central)->assertForbidden();
-
-        config(['plataforma.usuario' => 'plataforma', 'plataforma.clave' => 'una-clave-larga']);
-        $this->get($central)->assertStatus(401)->assertHeader('WWW-Authenticate');
-        $this->get($central, ['PHP_AUTH_USER' => 'plataforma', 'PHP_AUTH_PW' => 'otra'])->assertStatus(401);
-        $this->delete(str_replace('/tenants', '/tenants/' . self::TENANT_ID, $central))->assertStatus(401);
-        $this->assertNotNull(\App\Models\Tenant::find(self::TENANT_ID));
-
-        $this->get($central, ['PHP_AUTH_USER' => 'plataforma', 'PHP_AUTH_PW' => 'una-clave-larga'])->assertOk();
-    }
-
     /**
      * La portada del dominio central es la landing, pública. Antes daba 404: la
      * portada de las tiendas, registrada después con la misma dirección, la pisaba.
@@ -158,7 +136,6 @@ class SeguridadTiendaTest extends TestCase
      */
     public function la_portada_del_dominio_central_es_la_landing()
     {
-        config(['plataforma.usuario' => 'plataforma', 'plataforma.clave' => 'una-clave-larga']);
         $central = config('tenancy.central_domains')[0];
 
         // Sin WhatsApp ni correo, no hay botones de contacto rotos; la firma del pie sí.
@@ -175,6 +152,13 @@ class SeguridadTiendaTest extends TestCase
             ->assertSee('https://wa.me/5491112345678?text=', false)
             ->assertSee('Quiero mi tienda');
 
+        // Los subdominios de ejemplo usan el dominio de la plataforma del .env.
+        config(['tenancy.central_domains' => array_merge(['otraplataforma.com'], config('tenancy.central_domains'))]);
+        $this->get('http://' . $central . '/')
+            ->assertSee('tunegocio.otraplataforma.com/admin')
+            ->assertDontSee('tiendawa.com.ar');
+        config(['tenancy.central_domains' => array_values(array_diff(config('tenancy.central_domains'), ['otraplataforma.com']))]);
+
         // www va al dominio sin www, con el mismo camino.
         $this->get('http://www.' . $central . '/?utm_source=ig')
             ->assertStatus(301)
@@ -185,8 +169,7 @@ class SeguridadTiendaTest extends TestCase
         $this->get('http://' . $central . '/no-existe')->assertNotFound()
             ->assertSee('Esta página no existe')->assertSee('NO HAY')->assertDontSee('Tienda MC');
 
-        // El panel sigue pidiendo usuario y clave, y en una tienda "/" sigue siendo la tienda.
-        $this->get('http://' . $central . '/tenants')->assertStatus(401);
+        // En una tienda "/" sigue siendo la tienda.
         $this->get($this->urlTenant('/'))->assertOk()->assertDontSee('Tu tienda online con los pedidos');
     }
 

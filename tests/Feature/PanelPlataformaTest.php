@@ -1,0 +1,376 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Administrador;
+use App\Models\Tenant;
+use Illuminate\Support\Facades\Hash;
+use Tests\CreaTenantDePrueba;
+use Tests\TestCase;
+
+/**
+ * El panel de la plataforma (todas las tiendas): solo en el dominio central, en una
+ * dirección que no se adivina (config plataforma.ruta), con su propio ingreso.
+ */
+class PanelPlataformaTest extends TestCase
+{
+    use CreaTenantDePrueba;
+
+    const TENANT_ID     = 'testpanelplataforma';
+    const TENANT_DOMAIN = 'testpanelplataforma.test';
+
+    const EMAIL = 'test-panel@tiendawa.test';
+    const CLAVE = 'una-clave-bien-larga';
+    const OTRO  = 'nuevo-admin@tiendawa.test';
+
+    /** @var string http://tienda_mc.test/3devs.tenants */
+    private $panel;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->crearTenantDePrueba();
+        // La tabla es de la base real (como las tiendas de prueba): se limpia antes y después.
+        Administrador::whereIn('email', [self::EMAIL, self::OTRO])->delete();
+        Administrador::create(['nombre' => 'Prueba', 'email' => self::EMAIL, 'password' => Hash::make(self::CLAVE)]);
+
+        $this->panel = 'http://' . config('tenancy.central_domains')[0] . '/' . config('plataforma.ruta');
+    }
+
+    protected function tearDown(): void
+    {
+        Administrador::whereIn('email', [self::EMAIL, self::OTRO])->delete();
+        $this->destruirTenantDePrueba();
+
+        parent::tearDown();
+    }
+
+    private function ingresar(string $email, string $clave)
+    {
+        return $this->post($this->panel . '/login', ['email' => $email, 'password' => $clave]);
+    }
+
+    /**
+     * Sin haber entrado, el panel "no existe": ni siquiera lleva al ingreso, para no
+     * delatar dónde está. Solo /login (la dirección completa) muestra el formulario.
+     *
+     * @test
+     */
+    public function sin_haber_entrado_todo_da_404_menos_el_login()
+    {
+        $this->get($this->panel)->assertNotFound()->assertSee('NO HAY')->assertDontSee('/login');
+        $this->get($this->panel . '/login')->assertOk()->assertSee('SOLO PERSONAL')->assertSee('noindex', false);
+
+        $this->delete($this->panel . '/tiendas/' . self::TENANT_ID)->assertNotFound();
+        $this->post($this->panel . '/tiendas', ['slug' => 'colada'])->assertNotFound();
+        $this->assertNotNull(Tenant::find(self::TENANT_ID));
+
+        // La dirección vieja no existe, ni lleva a la nueva (no la delata).
+        $this->get('http://' . config('tenancy.central_domains')[0] . '/tenants')
+            ->assertNotFound()->assertDontSee(config('plataforma.ruta'));
+
+        // Desde el dominio de una tienda, el panel no existe.
+        $this->get($this->urlTenant(config('plataforma.ruta') . '/login'))->assertNotFound();
+    }
+
+    /** @test */
+    public function entra_con_su_clave_ve_las_tiendas_y_sale()
+    {
+        $this->ingresar(self::EMAIL, 'otra-clave')
+            ->assertRedirect()
+            ->assertSessionHasErrors(['email' => 'El correo o la contraseña no son correctos.']);
+        $this->assertGuest('plataforma');
+
+        // El correo, sin importar mayúsculas.
+        $this->ingresar(strtoupper(self::EMAIL), self::CLAVE)->assertRedirect($this->panel);
+        $this->assertAuthenticated('plataforma');
+        $this->assertNotNull(Administrador::where('email', self::EMAIL)->value('ultimo_ingreso_at'));
+
+        // La lista, con el botón que abre el panel de cada tienda (el ingreso lo hace uno).
+        $this->get($this->panel)->assertOk()
+            ->assertSee('Entrar a la tienda')
+            ->assertSee('href="http://' . self::TENANT_DOMAIN . '/admin"', false);
+
+        // Ya adentro, el ingreso lleva a la lista.
+        $this->get($this->panel . '/login')->assertRedirect($this->panel);
+
+        $this->post($this->panel . '/salir')->assertRedirect($this->panel . '/login');
+        $this->assertGuest('plataforma');
+        $this->get($this->panel)->assertNotFound();
+    }
+
+    /**
+     * De punta a punta: el formulario del panel crea la tienda (esquema, tablas,
+     * dominio y datos iniciales), la tienda abre, y el panel la borra con su esquema.
+     *
+     * @test
+     */
+    public function crea_y_borra_una_tienda_desde_el_panel()
+    {
+        $slug = 'testcreadapanel';
+        $this->borrarTiendaSiQuedo($slug);
+
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $this->post($this->panel . '/tiendas', [
+            'slug' => $slug, 'nombre' => 'Creada desde el panel', 'email' => 'duenio@' . $slug . '.test',
+            'dominio' => $slug . '.test', 'plan' => 'free', 'seed' => '1',
+            'modo_imagen_producto' => 'ambos', 'imagenes_adicionales_activas' => 'false', 'max_imagenes_adicionales' => '5',
+        ])->assertRedirect($this->panel)->assertSessionHas('success');
+
+        try {
+            $tienda = Tenant::find($slug);
+            $this->assertNotNull($tienda);
+            $this->assertSame([$slug . '.test'], $tienda->domains->pluck('domain')->all());
+            $this->assertTrue($this->existeEsquema('tenant_' . $slug));
+            // Lo elegido, no lo de los datos iniciales.
+            $this->assertSame(['imagenes_adicionales_activas' => 'false', 'max_imagenes_adicionales' => '5', 'modo_imagen_producto' => 'ambos'], $this->ajustesDeImagenes($tienda));
+
+            // Con los datos iniciales: el usuario para entrar a su panel.
+            tenancy()->initialize($tienda);
+            $this->assertTrue(\App\Models\User::where('email', 'tredevs@gmail.com')->exists());
+            tenancy()->end();
+
+            // Aparece en la lista, y la tienda abre en su dominio. (En la prueba el pedido
+            // al panel deja "plataforma" como guard por defecto; en la vida real cada
+            // pedido arranca de cero y la sesión del panel no viaja al dominio de la tienda.)
+            $this->get($this->panel)->assertSee('Creada desde el panel')->assertSee('http://' . $slug . '.test/admin', false);
+            \Illuminate\Support\Facades\Auth::shouldUse('web');
+            $this->get('http://' . $slug . '.test/')->assertOk();
+            tenancy()->end();
+
+            $this->delete($this->panel . '/tiendas/' . $slug)->assertRedirect($this->panel)->assertSessionHas('success');
+            $this->assertNull(Tenant::find($slug));
+            $this->assertFalse($this->existeEsquema('tenant_' . $slug));
+        } finally {
+            $this->borrarTiendaSiQuedo($slug);
+        }
+    }
+
+    /**
+     * Como lo hace el panel para mostrar el avance: primero la tienda y su base, después
+     * los datos iniciales (una sola vez aunque se repita el pedido). Los errores de los
+     * datos vuelven como 422, para marcarlos en el formulario.
+     *
+     * @test
+     */
+    public function crea_una_tienda_en_dos_pasos_para_mostrar_el_avance()
+    {
+        $slug = 'testcreadajson';
+        $this->borrarTiendaSiQuedo($slug);
+        // En un subdominio de la plataforma: llega sólo el nombre, y en mayúsculas.
+        config(['tenancy.central_domains' => array_merge(['tiendawa.com.ar'], config('tenancy.central_domains'))]);
+        $datos = [
+            'slug' => $slug, 'nombre' => 'En dos pasos', 'email' => 'duenio@' . $slug . '.test',
+            'tipo_direccion' => 'subdominio', 'dominio' => 'Test-Creada-Json', 'plan' => 'free', 'seed' => '1',
+            'modo_imagen_producto' => 'solo_archivo', 'imagenes_adicionales_activas' => 'true', 'max_imagenes_adicionales' => '8',
+        ];
+        $elegido = ['imagenes_adicionales_activas' => 'true', 'max_imagenes_adicionales' => '8', 'modo_imagen_producto' => 'solo_archivo'];
+
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $paso1 = $this->postJson($this->panel . '/tiendas', $datos)
+            ->assertOk()
+            ->assertJson(['tienda' => $slug, 'listo' => $this->panel]);
+
+        try {
+            $tienda = Tenant::find($slug);
+            $this->assertSame(['test-creada-json.tiendawa.com.ar'], $tienda->domains->pluck('domain')->all());
+            $usuarios = function () use ($tienda) {
+                tenancy()->initialize($tienda);
+                $cuantos = \App\Models\User::where('email', 'tredevs@gmail.com')->count();
+                tenancy()->end();
+                return $cuantos;
+            };
+            $this->assertSame(0, $usuarios());   // la base está, los datos todavía no
+            $this->assertSame($elegido, $this->ajustesDeImagenes($tienda));
+
+            $this->postJson($paso1->json('datosIniciales'))->assertOk()->assertJson(['listo' => $this->panel]);
+            $this->assertSame(1, $usuarios());
+            $this->assertSame($elegido, $this->ajustesDeImagenes($tienda));   // los datos iniciales no los pisan
+            $this->postJson($paso1->json('datosIniciales'))->assertOk();   // un reintento no duplica
+            $this->assertSame(1, $usuarios());
+
+            // El mismo identificador otra vez: 422 con el error en su campo.
+            $this->postJson($this->panel . '/tiendas', $datos)->assertStatus(422)
+                ->assertJsonValidationErrors(['slug', 'email', 'dominio' => 'Esa dirección ya es de otra tienda.']);
+        } finally {
+            $this->borrarTiendaSiQuedo($slug);
+        }
+    }
+
+    /** Los ajustes de imágenes de esa tienda, leídos de su base (sin la caché). */
+    private function ajustesDeImagenes(Tenant $tienda): array
+    {
+        tenancy()->initialize($tienda);
+        try {
+            return \App\Models\Configuracion::whereIn('clave', ['modo_imagen_producto', 'imagenes_adicionales_activas', 'max_imagenes_adicionales'])
+                ->orderBy('clave')->pluck('valor', 'clave')->all();
+        } finally {
+            tenancy()->end();
+        }
+    }
+
+    private function existeEsquema(string $esquema): bool
+    {
+        return \Illuminate\Support\Facades\DB::connection(config('tenancy.database.central_connection'))
+            ->table('information_schema.schemata')->where('schema_name', $esquema)->exists();
+    }
+
+    /** Si una corrida anterior se cortó a la mitad, la tienda de prueba quedó: se borra. */
+    private function borrarTiendaSiQuedo(string $slug): void
+    {
+        if (tenancy()->initialized) {
+            tenancy()->end();
+        }
+        if ($tienda = Tenant::find($slug)) {
+            $tienda->delete();
+        }
+    }
+
+    /**
+     * La lista trae los números de cada tienda (productos, pedidos de 30 días, último
+     * pedido) en dos consultas para todas, sin entrar a cada una.
+     *
+     * @test
+     */
+    public function la_lista_muestra_los_numeros_de_cada_tienda()
+    {
+        $this->enTenant(function () {
+            $proveedor = \App\Models\Proveedor::create(['nombre' => 'Proveedor'])->id;
+            $moneda = \App\Models\Moneda::create(['nombre' => 'Peso', 'codigo' => 'ARS', 'simbolo' => '$', 'es_base' => true])->id;
+            foreach (['Uno', 'Dos', 'Tres'] as $nombre) {
+                \App\Models\Producto::create(['proveedor_id' => $proveedor, 'descripcion' => $nombre, 'precio' => 1, 'moneda_id' => $moneda, 'disponible' => true, 'stock' => 1]);
+            }
+        });
+
+        $tiendas = Tenant::all();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $resumen = \App\Services\ResumenDeTiendas::de($tiendas);
+        $this->assertCount(2, \Illuminate\Support\Facades\DB::getQueryLog());
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        $this->assertSame(['productos' => 3, 'pedidos' => 0, 'ultimoPedido' => null], $resumen[self::TENANT_ID]);
+
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $this->get($this->panel)->assertOk()->assertSee('Productos')->assertSee('Nunca');
+    }
+
+    /** @test */
+    public function crear_pide_un_identificador_valido()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $this->get($this->panel . '/tiendas/crear')->assertOk()->assertSee('Nueva tienda')->assertSee('Cargar los datos iniciales')
+            ->assertSee('Cómo se cargan')->assertSee('id="modo_solo_url" value="solo_url" autocomplete="off" checked', false)
+            ->assertSee('Imágenes adicionales por producto')->assertSee('Máximo por producto');
+
+        // La dirección se sugiere con el dominio de la plataforma (no con uno que no sirve
+        // de dominio, como tienda_mc.test, localhost o una IP).
+        config(['tenancy.central_domains' => array_merge(config('tenancy.central_domains'), ['tiendawa.com.ar'])]);
+        $this->get($this->panel . '/tiendas/crear')->assertSee('data-sufijo="tiendawa.com.ar"', false)
+            ->assertSee('id="tipo_subdominio" value="subdominio" autocomplete="off" checked', false)
+            ->assertSee('Dominio propio')->assertSee('<span class="input-group-text" id="dominio-sufijo">.tiendawa.com.ar</span>', false);
+
+        // Con subdominio: un solo nivel (el comodín no cubre a.b.tiendawa.com.ar), sin guion
+        // en las puntas, ni www (lleva a la landing), ni uno que ya sea de otra tienda.
+        Tenant::find(self::TENANT_ID)->domains()->create(['domain' => 'ocupada.tiendawa.com.ar']);
+        $errores = [
+            'a.b'     => 'El subdominio va sin espacios, tildes ni puntos',
+            '-x'      => 'El subdominio va sin espacios, tildes ni puntos',
+            'www'     => 'Ese subdominio está reservado.',
+            'Ocupada' => 'Esa dirección ya es de otra tienda.',
+        ];
+        foreach ($errores as $subdominio => $error) {
+            $this->postJson($this->panel . '/tiendas', ['tipo_direccion' => 'subdominio', 'dominio' => $subdominio, 'slug' => 'Mal'])
+                ->assertStatus(422)->assertJsonValidationErrors(['dominio' => $error]);
+        }
+        $this->postJson($this->panel . '/tiendas', ['tipo_direccion' => 'subdominio', 'dominio' => 'Farmacia-Sol', 'slug' => 'Mal'])
+            ->assertStatus(422)->assertJsonMissingValidationErrors('dominio');
+
+        $this->postJson($this->panel . '/tiendas', [
+            'slug' => 'Con Espacios', 'nombre' => 'X', 'email' => 'x@x.test', 'dominio' => 'http://mal', 'plan' => 'free',
+            'modo_imagen_producto' => 'otro', 'max_imagenes_adicionales' => '25',
+        ])->assertStatus(422)->assertJsonValidationErrors(['slug', 'dominio', 'modo_imagen_producto', 'max_imagenes_adicionales']);
+        $this->assertNull(Tenant::find('Con Espacios'));
+    }
+
+    /** @test */
+    public function edita_los_datos_y_las_direcciones_de_una_tienda()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $editar = $this->panel . '/tiendas/' . self::TENANT_ID;
+        $this->get($editar . '/editar')->assertOk()->assertSee(self::TENANT_DOMAIN)->assertSee('Eliminar la tienda');
+
+        $otra = 'otra-' . self::TENANT_DOMAIN;
+        $this->put($editar, [
+            'nombre' => 'Nombre nuevo', 'email' => 'nuevo@' . self::TENANT_DOMAIN, 'plan' => 'pro',
+            'dominios' => [self::TENANT_DOMAIN, ' ' . strtoupper($otra) . ' ', ''],
+        ])->assertRedirect($editar . '/editar')->assertSessionHas('success');
+
+        $tienda = Tenant::find(self::TENANT_ID);
+        $this->assertSame(['Nombre nuevo', 'pro'], [$tienda->nombre, $tienda->plan]);
+        $this->assertEqualsCanonicalizing([self::TENANT_DOMAIN, $otra], $tienda->domains()->pluck('domain')->all());
+
+        // Quitar una dirección; y sin ninguna, no se guarda.
+        $this->put($editar, ['nombre' => 'Nombre nuevo', 'email' => $tienda->email, 'plan' => 'pro', 'dominios' => [self::TENANT_DOMAIN]]);
+        $this->assertSame([self::TENANT_DOMAIN], $tienda->domains()->pluck('domain')->all());
+        $this->put($editar, ['nombre' => 'Nombre nuevo', 'email' => $tienda->email, 'plan' => 'pro', 'dominios' => ['']])
+            ->assertSessionHasErrors('dominios');
+        $this->assertSame([self::TENANT_DOMAIN], $tienda->domains()->pluck('domain')->all());
+
+        // La dirección de otra tienda, no.
+        $ajeno = \Stancl\Tenancy\Database\Models\Domain::where('tenant_id', '!=', self::TENANT_ID)->value('domain');
+        if ($ajeno) {
+            $this->put($editar, ['nombre' => 'Nombre nuevo', 'email' => $tienda->email, 'plan' => 'pro', 'dominios' => [$ajeno]])
+                ->assertSessionHasErrors('dominios.0');
+        }
+    }
+
+    /** @test */
+    public function desactiva_y_vuelve_a_activar_una_tienda()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $estado = $this->panel . '/tiendas/' . self::TENANT_ID . '/estado';
+
+        $this->post($estado)->assertRedirect()->assertSessionHas('success');
+        $this->assertFalse(Tenant::find(self::TENANT_ID)->activo);
+        $this->get($this->panel)->assertSee('Inactiva');
+
+        $this->post($estado);
+        $this->assertTrue(Tenant::find(self::TENANT_ID)->activo);
+    }
+
+    /** @test */
+    public function limita_los_intentos()
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->ingresar(self::EMAIL, 'probando-' . $i);
+        }
+
+        // Al sexto, ni con la clave buena.
+        $this->ingresar(self::EMAIL, self::CLAVE)->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Demasiados intentos', session('errors')->first('email'));
+        $this->assertGuest('plataforma');
+    }
+
+    /** @test */
+    public function el_comando_crea_administradores_y_cambia_contrasenas()
+    {
+        $this->artisan('plataforma:admin', ['email' => 'Nuevo-Admin@TiendaWA.test', '--generar' => true])
+            ->assertExitCode(0);
+        $this->assertSame('nuevo-admin', Administrador::where('email', self::OTRO)->value('nombre'));
+
+        $this->artisan('plataforma:admin', ['email' => self::EMAIL])
+            ->expectsConfirmation(self::EMAIL . ' ya es administrador. ¿Le cambiás la contraseña?', 'yes')
+            ->expectsQuestion('Contraseña (al menos 10 letras)', 'clave-nueva-larga')
+            ->expectsQuestion('Repetila', 'clave-nueva-larga')
+            ->assertExitCode(0);
+        $this->assertTrue(Hash::check('clave-nueva-larga', Administrador::where('email', self::EMAIL)->value('password')));
+
+        // Corta: no se cambia nada.
+        $this->artisan('plataforma:admin', ['email' => self::EMAIL])
+            ->expectsConfirmation(self::EMAIL . ' ya es administrador. ¿Le cambiás la contraseña?', 'yes')
+            ->expectsQuestion('Contraseña (al menos 10 letras)', 'corta')
+            ->assertExitCode(1);
+        $this->assertTrue(Hash::check('clave-nueva-larga', Administrador::where('email', self::EMAIL)->value('password')));
+    }
+}

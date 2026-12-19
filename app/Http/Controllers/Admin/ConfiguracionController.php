@@ -83,7 +83,7 @@ class ConfiguracionController extends Controller
             'posicion_menu'              => 'required|in:superior,lateral',
             'pedir_direccion_envio'      => 'required|in:true,false',
             'template_whatsapp'          => 'nullable|string|max:2000',
-            'modo_imagen_producto'        => 'nullable|in:ambos,solo_url,solo_archivo',
+            'modo_imagen_producto'        => 'nullable|in:' . implode(',', Configuracion::MODOS_IMAGEN_PRODUCTO),
             'imagenes_adicionales_activas'=> 'nullable|in:true,false',
             'max_imagenes_adicionales'    => 'nullable|integer|min:1|max:20',
             'mostrar_proveedor'          => 'required|in:true,false',

@@ -16,6 +16,9 @@ class Configuracion extends Model
 
     protected $table = 'configuraciones';
 
+    /** Cómo se cargan las fotos de los productos (modo_imagen_producto). */
+    const MODOS_IMAGEN_PRODUCTO = ['ambos', 'solo_url', 'solo_archivo'];
+
     protected $fillable = [
         'clave',
         'valor',
