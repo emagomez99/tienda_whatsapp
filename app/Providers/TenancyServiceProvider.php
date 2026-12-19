@@ -41,11 +41,11 @@ class TenancyServiceProvider extends ServiceProvider
             Events\UpdatingTenant::class => [],
             Events\TenantUpdated::class => [],
             Events\DeletingTenant::class => [
-                \App\Listeners\EliminarStorageTenant::class,
+                \App\Listeners\LimpiarRestosDeLaTienda::class,
             ],
             Events\TenantDeleted::class => [
                 JobPipeline::make([
-                    Jobs\DeleteDatabase::class,
+                    \App\Jobs\BorrarBaseDeLaTienda::class,   // DeleteDatabase, sin fallar si no tiene base
                 ])->send(function (Events\TenantDeleted $event) {
                     return $event->tenant;
                 })->shouldBeQueued(false), // `false` by default, but you probably want to make this `true` for production.

@@ -137,11 +137,26 @@ class PanelPlataformaTest extends TestCase
             $this->get($this->panel)->assertSee('Creada desde el panel')->assertSee('http://' . $slug . '.test/admin', false);
             \Illuminate\Support\Facades\Auth::shouldUse('web');
             $this->get('http://' . $slug . '.test/')->assertOk();
+            $this->get('http://' . $slug . '.test/sitemap-productos-1.xml')->assertOk();
             tenancy()->end();
+
+            // Lo que no vive en su base: archivos subidos, una planilla importada, y sus
+            // ajustes y sitemaps en caché (los dejaron las visitas de arriba).
+            $cache = ['tenant_' . $slug . '_config_nombre_tienda', 'sitemap_total_paginas_' . $slug, 'sitemap_productos_1_' . $slug];
+            foreach ($cache as $clave) {
+                $this->assertTrue(\Illuminate\Support\Facades\Cache::has($clave), $clave);
+            }
+            \Illuminate\Support\Facades\Storage::disk('public')->put($slug . '/productos/foto.jpg', 'x');
+            \Illuminate\Support\Facades\Storage::disk('local')->put('importaciones/' . $slug . '/planilla.xlsx', 'x');
 
             $this->delete($this->panel . '/tiendas/' . $slug)->assertRedirect($this->panel)->assertSessionHas('success');
             $this->assertNull(Tenant::find($slug));
             $this->assertFalse($this->existeEsquema('tenant_' . $slug));
+            $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->exists($slug));
+            $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('local')->exists('importaciones/' . $slug));
+            foreach ($cache as $clave) {
+                $this->assertFalse(\Illuminate\Support\Facades\Cache::has($clave), $clave);
+            }
         } finally {
             $this->borrarTiendaSiQuedo($slug);
         }
@@ -195,6 +210,34 @@ class PanelPlataformaTest extends TestCase
                 ->assertJsonValidationErrors(['slug', 'email', 'dominio' => 'Esa dirección ya es de otra tienda.']);
         } finally {
             $this->borrarTiendaSiQuedo($slug);
+        }
+    }
+
+    /**
+     * Una tienda que no llegó a armar su base ("Su base no está armada") se elimina
+     * igual, sin que la consola termine en un error.
+     *
+     * @test
+     */
+    public function elimina_una_tienda_que_no_tiene_base()
+    {
+        $slug = 'testsinbase';
+        $this->borrarTiendaSiQuedo($slug);
+        $tienda = Tenant::withoutEvents(function () use ($slug) {   // sin eventos: no se arma su base
+            return Tenant::create(['id' => $slug, 'nombre' => 'Sin base', 'email' => 'duenio@' . $slug . '.test', 'plan' => 'free', 'activo' => true]);
+        });
+        $tienda->domains()->create(['domain' => $slug . '.test']);
+        $this->assertFalse($this->existeEsquema('tenant_' . $slug));
+
+        try {
+            $this->ingresar(self::EMAIL, self::CLAVE);
+            $this->delete($this->panel . '/tiendas/' . $slug)->assertRedirect($this->panel)->assertSessionHas('success');
+            $this->assertNull(Tenant::find($slug));
+            $this->assertFalse(\Illuminate\Support\Facades\DB::table('domains')->where('domain', $slug . '.test')->exists());
+        } finally {
+            Tenant::withoutEvents(function () use ($slug) {
+                Tenant::whereKey($slug)->delete();
+            });
         }
     }
 

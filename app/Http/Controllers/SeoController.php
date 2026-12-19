@@ -20,7 +20,7 @@ class SeoController extends Controller
      */
     public function sitemapIndex()
     {
-        $xml = Cache::remember($this->cacheKey('sitemap_index'), 3600, function () {
+        $xml = Cache::remember(self::cacheKey('sitemap_index'), 3600, function () {
             return $this->generarIndice();
         });
 
@@ -29,7 +29,7 @@ class SeoController extends Controller
 
     public function sitemapPaginas()
     {
-        $xml = Cache::remember($this->cacheKey('sitemap_paginas'), 3600, function () {
+        $xml = Cache::remember(self::cacheKey('sitemap_paginas'), 3600, function () {
             return $this->generarSitemapPaginas();
         });
 
@@ -47,7 +47,7 @@ class SeoController extends Controller
             abort(404);
         }
 
-        $xml = Cache::remember($this->cacheKey('sitemap_productos_' . $pagina), 3600, function () use ($pagina) {
+        $xml = Cache::remember(self::cacheKey('sitemap_productos_' . $pagina), 3600, function () use ($pagina) {
             return $this->generarSitemapProductos($pagina);
         });
 
@@ -79,7 +79,7 @@ class SeoController extends Controller
      */
     private function totalPaginasProductos()
     {
-        return Cache::remember($this->cacheKey('sitemap_total_paginas'), 3600, function () {
+        return Cache::remember(self::cacheKey('sitemap_total_paginas'), 3600, function () {
             $totalProductos = Producto::visiblesEnTienda()->count();
             return max(1, (int) ceil($totalProductos / self::PRODUCTOS_POR_PAGINA_SITEMAP));
         });
@@ -166,7 +166,22 @@ class SeoController extends Controller
         return view('sitemap.xml', compact('urls'))->render();
     }
 
-    private function cacheKey($nombre)
+    /**
+     * Borra los sitemaps guardados de la tienda actual. Se usa al eliminarla: si
+     * después se crea otra con el mismo identificador, no hereda los productos viejos.
+     */
+    public static function olvidarCache(): void
+    {
+        $paginas = (int) Cache::get(self::cacheKey('sitemap_total_paginas'), 0);
+        for ($pagina = 1; $pagina <= $paginas; $pagina++) {
+            Cache::forget(self::cacheKey('sitemap_productos_' . $pagina));
+        }
+        foreach (['sitemap_index', 'sitemap_paginas', 'sitemap_total_paginas'] as $nombre) {
+            Cache::forget(self::cacheKey($nombre));
+        }
+    }
+
+    private static function cacheKey($nombre)
     {
         $tenantId = (function_exists('tenancy') && tenancy()->initialized) ? tenant('id') : 'central';
         return $nombre . '_' . $tenantId;

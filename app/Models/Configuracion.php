@@ -56,6 +56,18 @@ class Configuracion extends Model
         return $guardado['existe'] ? $guardado['valor'] : $default;
     }
 
+    /**
+     * Saca de la caché todos los ajustes de la tienda actual. Se usa al eliminarla:
+     * una tienda nueva con el mismo identificador no hereda nada. (Los que nunca se
+     * guardaron quedan en caché como "no está", que para una tienda nueva es cierto.)
+     */
+    public static function olvidarTodo(): void
+    {
+        foreach (self::pluck('clave') as $clave) {
+            Cache::forget(static::cacheKey($clave));
+        }
+    }
+
     public static function establecer($clave, $valor, $descripcion = null)
     {
         $config = self::updateOrCreate(
