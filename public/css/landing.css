@@ -462,6 +462,11 @@ body.tw-menu-abierto .tw-menu-link:nth-child(4) { animation-delay: .18s; }
 .tw-cartel-alquila { transform: rotate(-1deg); }
 .tw-cartel-alquila b { color: var(--naranja); font-size: clamp(40px, 8vw, 74px); letter-spacing: .03em; }
 .tw-cartel-alquila::before { content: ''; position: absolute; inset: 7px; border: 2px solid var(--naranja); border-radius: 8px; pointer-events: none; opacity: .55; }
+/* CERRADO: letras rojas. NO HAY: cartón amarillo escrito con fibra, como el del kiosco. */
+.tw-cartel-cerrado { transform: rotate(1.5deg); }
+.tw-cartel-cerrado b { color: #D7263D; }
+.tw-cartel-nohay { background: var(--fluo); transform: rotate(-2deg); }
+.tw-cartel-nohay b { font-family: var(--f-mano); font-weight: 700; color: var(--tinta); font-size: clamp(66px, 12vw, 112px); letter-spacing: 0; line-height: .9; }
 .tw-perdido-senal { margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .tw-perdido-senal .tw-mano { font-size: 28px; margin: 0; transform: rotate(-2deg); display: inline-flex; align-items: flex-end; gap: 4px; }
 .tw-perdido-senal svg path { fill: none; stroke: var(--verde); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

@@ -50,7 +50,9 @@ class Handler extends ExceptionHandler
             }
             $host = $request->getHost();
             if (in_array($host, config('tenancy.central_domains', []), true)) {
-                return null;   // la plataforma: errors/404 de siempre
+                // La plataforma (tiendawa.com.ar/algo): su propia página, no la de una
+                // tienda (errors/404 usa el diseño de la tienda, con su nombre y menú).
+                return response()->view('errors.plataforma-404', [], 404);
             }
             $tenant = \App\Models\Tenant::whereHas('domains', function ($q) use ($host) {
                 $q->where('domain', $host);
