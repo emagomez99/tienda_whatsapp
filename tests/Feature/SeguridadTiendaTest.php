@@ -183,6 +183,26 @@ class SeguridadTiendaTest extends TestCase
         // El panel sigue pidiendo usuario y clave, y en una tienda "/" sigue siendo la tienda.
         $this->get('http://' . $central . '/tenants')->assertStatus(401);
         $this->get($this->urlTenant('/'))->assertOk()->assertDontSee('Tu tienda online con los pedidos');
+
+        // Una página que no existe en la plataforma: la suya, no la de una tienda.
+        $this->get('http://' . $central . '/no-existe')->assertNotFound()
+            ->assertSee('Esta página no existe')->assertSee('NO HAY')->assertDontSee('Tienda MC');
+    }
+
+    /**
+     * Una tienda dada de baja: el cartel de CERRADO, y al dueño el contacto de la plataforma.
+     *
+     * @test
+     */
+    public function una_tienda_inactiva_muestra_el_cartel_de_cerrado()
+    {
+        \App\Models\Tenant::find(self::TENANT_ID)->update(['activo' => false]);
+        config(['plataforma.whatsapp' => '542915387194']);
+
+        $this->get($this->urlTenant('/'))->assertStatus(503)
+            ->assertSee('Esta tienda está cerrada por ahora')
+            ->assertSee('CERRADO')
+            ->assertSee('https://wa.me/542915387194?text=', false);
     }
 
     /** @test */
