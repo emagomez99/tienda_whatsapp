@@ -101,7 +101,7 @@
     </div>
     {{-- Lo que te deben: todos los confirmados sin marcar como pagados, de cualquier mes. --}}
     <div class="col-6 col-md-4 col-xl">
-        <a href="{{ route('admin.pedidos.index', ['estado' => 'confirmado', 'pago' => 'no', 'desde' => '', 'hasta' => '']) }}"
+        <a href="{{ route('admin.pedidos.index', ['vista' => 'por-cobrar', 'desde' => '', 'hasta' => '']) }}"
            class="panel-dato{{ $pedidosStats['por_cobrar_pedidos'] > 0 ? ' panel-dato-alerta' : '' }}">
             <div class="card"><div class="card-body">
                 <div class="panel-rotulo">Por cobrar</div>

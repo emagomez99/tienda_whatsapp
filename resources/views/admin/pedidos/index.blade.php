@@ -27,7 +27,7 @@
     $fechasElegidas = (request()->query->has('desde') || request()->query->has('hasta')) ? $rango->parametros() : [];
     // Parámetros que se conservan al cambiar de pestaña de estado.
     $conBusqueda = array_filter(['buscar' => request('buscar'), 'pago' => request('pago')]);
-    $hayEstadoElegido = $estadoElegido || $etapa;
+    $hayEstadoElegido = $estadoElegido || $etapa || $verPorCobrar;
 
     $porDefecto = !request()->query->has('desde') && !request()->query->has('hasta');
     $fichasFechas = [];
@@ -55,7 +55,7 @@
 @endphp
 <x-filtros :url="route('admin.pedidos.index')" buscar="Buscar por nombre, email, celular o #123" titulo="Filtrar pedidos"
            :campos="[['nombre' => 'pago', 'titulo' => 'Pago', 'opciones' => ['no' => 'Por cobrar', 'si' => 'Pagados']]]"
-           :conservar="['estado']" :fichas-extra="array_merge($fichasPuestas, $fichasDeEtapa)" :cantidad-extra="count($fichasPuestas)">
+           :conservar="['estado', 'vista']" :fichas-extra="array_merge($fichasPuestas, $fichasDeEtapa)" :cantidad-extra="count($fichasPuestas)">
     <div>
         <div class="form-label small fw-semibold mb-1">Fechas</div>
         <div class="btn-group btn-group-sm mb-2" role="group" aria-label="Atajos de fechas">
@@ -98,6 +98,15 @@
             </a>
         </li>
     @endforeach
+    {{-- Lo que hay que cobrar: confirmados sin marcar como pagados (Pedido::porCobrar),
+         lo mismo que la tarjeta "Por cobrar" de Inicio. --}}
+    <li class="nav-item">
+        <a class="nav-link {{ $verPorCobrar ? 'active' : '' }}"
+           href="{{ route('admin.pedidos.index', array_merge($conBusqueda, $fechasElegidas, ['vista' => 'por-cobrar'])) }}">
+            <i class="bi bi-currency-dollar text-warning-emphasis"></i> Por cobrar
+            <span class="badge rounded-pill bg-secondary bg-opacity-25 text-body ms-1">{{ $porCobrar }}</span>
+        </a>
+    </li>
     @if(auth()->user()->puede('pedidos.estados'))
         <li class="nav-item">
             <a class="nav-link text-muted" href="{{ route('admin.estados-pedido.index') }}" title="Cambiar los estados" aria-label="Cambiar los estados">

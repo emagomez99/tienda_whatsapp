@@ -76,7 +76,7 @@ class DashboardController extends Controller
                                 ->groupBy('pt.moneda_id', 'm.simbolo')
                                 ->havingRaw('SUM(pt.total) <> 0')
                                 ->get(),
-            'por_cobrar_pedidos' => Pedido::where('estado', 'confirmado')->whereNull('pagado_at')->count(),
+            'por_cobrar_pedidos' => Pedido::porCobrar()->count(),
         ];
 
         // En el mes actual, los últimos pedidos sin importar el mes (a principio de mes

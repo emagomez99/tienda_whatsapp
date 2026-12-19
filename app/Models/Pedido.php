@@ -89,6 +89,16 @@ class Pedido extends Model
         return $this->pagado_at !== null;
     }
 
+    /**
+     * Los que hay que cobrar: confirmados y sin marcar como pagados. Un pendiente
+     * todavía no es una venta, y un cancelado ya no se cobra. Es la única definición:
+     * la usan la pestaña "Por cobrar" de Pedidos y la tarjeta de Inicio.
+     */
+    public function scopePorCobrar($query)
+    {
+        return $query->where('pedidos.estado', PedidoEstado::CONFIRMADO)->whereNull('pedidos.pagado_at');
+    }
+
     /** Marca si ya pagó. Si ya estaba pagado, conserva cuándo. */
     public function marcarPagado(bool $pagado): void
     {

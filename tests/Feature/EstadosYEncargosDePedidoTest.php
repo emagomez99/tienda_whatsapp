@@ -331,6 +331,31 @@ class EstadosYEncargosDePedidoTest extends TestCase
     }
 
     /** @test */
+    public function la_pestana_por_cobrar_muestra_los_confirmados_sin_pagar()
+    {
+        [$pendienteId] = $this->pedidoDe('Gorra', 10, 1);
+        [$debeId] = $this->pedidoDe('Remera', 10, 1);
+        [$pagoId] = $this->pedidoDe('Buzo', 10, 1);
+        [$canceladoId] = $this->pedidoDe('Media', 10, 1);
+        $this->admin()->post($this->url($debeId, '/confirmar'));
+        $this->post($this->url($pagoId, '/confirmar'));
+        $this->patch($this->url($pagoId, '/pagado'), ['pagado' => 1]);
+        $this->post($this->url($canceladoId, '/cancelar'));
+
+        $respuesta = $this->get($this->urlTenant('admin/pedidos?vista=por-cobrar&desde=&hasta='))->assertOk()
+            ->assertSee('Por cobrar');
+        // Ni el pendiente (todavía no es una venta), ni el pagado, ni el cancelado.
+        $this->assertSame([$debeId], $respuesta->viewData('pedidos')->pluck('id')->all());
+        $this->assertSame(1, $respuesta->viewData('porCobrar'));
+        $this->assertTrue($respuesta->viewData('verPorCobrar'));
+
+        // La tarjeta de Inicio cuenta lo mismo y lleva a esta pestaña.
+        $this->get($this->urlTenant('admin'))->assertOk()
+            ->assertViewHas('pedidosStats', function ($stats) { return $stats['por_cobrar_pedidos'] === 1; })
+            ->assertSee('vista=por-cobrar', false);
+    }
+
+    /** @test */
     public function las_pestanas_filtran_por_estado_y_el_tablero_por_etapa()
     {
         [$pendienteId] = $this->pedidoDe('Gorra', 10, 1);

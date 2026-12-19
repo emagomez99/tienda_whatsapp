@@ -106,7 +106,7 @@ class DashboardMesTest extends TestCase
                 return $stats['por_cobrar_pedidos'] === 2 && (float) $stats['por_cobrar']->first()->total === 1700.0;
             })
             ->assertSee('Por cobrar')->assertSee('$1.700')
-            ->assertSee('estado=confirmado&amp;pago=no', false);
+            ->assertSee('vista=por-cobrar', false);
     }
 
     public function test_se_ofrecen_al_menos_los_ultimos_12_meses()

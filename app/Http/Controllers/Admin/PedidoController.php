@@ -73,12 +73,15 @@ class PedidoController extends Controller
             ->select('pedido_estado_id', DB::raw('COUNT(*) as cantidad'))
             ->groupBy('pedido_estado_id')
             ->pluck('cantidad', 'pedido_estado_id');
+        // La pestaña "Por cobrar" (?vista=por-cobrar), con su contador dentro de la búsqueda y las fechas.
+        $porCobrar = (clone $query)->porCobrar()->count();
+        $verPorCobrar = $request->query('vista') === 'por-cobrar';
 
         // Una pestaña por estado (?estado=5). El tablero manda la etapa
         // (?estado=confirmado: todos los confirmados, estén en preparación o entregados).
         // Si la etapa tiene un solo estado, es su pestaña.
         $estados = PedidoEstado::enOrden();
-        $filtro = $request->query('estado');
+        $filtro = $verPorCobrar ? null : $request->query('estado');
         $etapa = in_array($filtro, [PedidoEstado::PENDIENTE, PedidoEstado::CONFIRMADO, PedidoEstado::CANCELADO], true) ? $filtro : null;
         $estadoElegido = is_string($filtro) && ctype_digit($filtro) ? $estados->firstWhere('id', (int) $filtro) : null;
         if ($etapa && $estados->where('etapa', $etapa)->count() === 1) {
@@ -87,6 +90,9 @@ class PedidoController extends Controller
         }
 
         $pedidos = Paginas::enRango($query
+            ->when($verPorCobrar, function ($q) {
+                $q->porCobrar();
+            })
             ->when($etapa, function ($q) use ($etapa) {
                 $q->where('estado', $etapa);
             })
@@ -110,7 +116,7 @@ class PedidoController extends Controller
         // el estado o marcar pagado recargan el pedido y la perderían.
         $request->session()->put(self::LISTA_EN_SESION, $request->fullUrl());
 
-        return view('admin.pedidos.index', compact('pedidos', 'rango', 'porEstado', 'estados', 'estadoElegido', 'etapa'));
+        return view('admin.pedidos.index', compact('pedidos', 'rango', 'porEstado', 'estados', 'estadoElegido', 'etapa', 'porCobrar', 'verPorCobrar'));
     }
 
     private const LISTA_EN_SESION = 'pedidos.lista';
