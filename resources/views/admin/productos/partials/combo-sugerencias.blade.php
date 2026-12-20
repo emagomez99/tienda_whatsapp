@@ -19,6 +19,10 @@
     Funciona con teclado (flechas, Enter, Escape) y muestra "Usar ..." cuando lo
     escrito no está en la lista, para que crear un valor nuevo sea una acción
     visible y no el efecto de que no aparezcan sugerencias.
+
+    Elegir cierra la lista y no se vuelve a abrir sola (ni por una búsqueda que
+    llegue tarde ni por los "input" que mandan otros scripts): se abre al enfocar,
+    al tocar el campo, al escribir o con ↓.
 --}}
 <style>
     .combo-lista {
@@ -88,6 +92,10 @@
         }
 
         function elegir(valor) {
+            // Lo que estaba por buscarse (o en camino) ya no sirve: si llegara después,
+            // volvería a abrir la lista recién cerrada.
+            clearTimeout(temporizador);
+            secuencia++;
             input.value = valor;
             cerrar();
             input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -170,10 +178,25 @@
         // Al enfocar se abre mostrando lo que hay, sin exigir que se escriba nada:
         // ese era el problema del componente anterior.
         input.addEventListener('focus', buscar);
-        input.addEventListener('input', buscarConEspera);
+        // Sólo lo que escribe la persona busca: los "input" que mandan los scripts (al
+        // vaciar el campo después de agregar una fichita, para la vista previa y el "sin
+        // guardar") no tienen que volver a abrir la lista que se acaba de elegir.
+        input.addEventListener('input', function (e) {
+            if (e.isTrusted) buscarConEspera();
+        });
+        // Con el campo ya enfocado (recién se eligió un valor), tocarlo vuelve a mostrar la
+        // lista. Si recién se enfoca, ya la abre el "focus".
+        var yaEnfocado = false;
+        input.addEventListener('mousedown', function () { yaEnfocado = document.activeElement === input; });
+        input.addEventListener('click', function () {
+            if (yaEnfocado && lista.classList.contains('d-none')) buscar();
+        });
 
         input.addEventListener('keydown', function (e) {
-            if (lista.classList.contains('d-none')) return;
+            if (lista.classList.contains('d-none')) {
+                if (e.key === 'ArrowDown') { e.preventDefault(); buscar(); }
+                return;
+            }
 
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();

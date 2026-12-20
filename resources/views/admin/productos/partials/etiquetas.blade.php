@@ -436,7 +436,10 @@
             })
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (datos) {
-                    if (mia !== secuencia || !datos) return;
+                    // Sólo si el campo sigue diciendo lo mismo: en una con varios valores,
+                    // lo elegido ya pasó a ser una fichita y el campo quedó vacío; mostrarlo
+                    // un instante (hasta el próximo chequeo) era el aviso que aparecía y se iba.
+                    if (mia !== secuencia || !datos || input.value.trim() !== escrito) return;
                     mostrar(datos);
                 })
                 .catch(function () {});
