@@ -194,6 +194,42 @@
 
         </div>
     </nav>
+    <script>
+        // El número del carrito de la barra. Este navegador recuerda el último: con
+        // "atrás" la página vuelve como estaba guardada, con el número de ese momento
+        // (agregabas uno y seguía diciendo 1). Va acá, pegado a la barra, para ponerlo
+        // antes de que se vea y que no salte de 1 a 2. Abajo (pageshow) se confirma
+        // con la tienda.
+        var cantidadEnCarrito = {{ (int) $cantidadCarrito }};
+        var enElCarrito = {{ request()->routeIs('carrito.*') ? 'true' : 'false' }};
+
+        function recordarNumeroDelCarrito(cantidad) {
+            try { localStorage.setItem('carrito-cantidad', String(cantidad)); } catch (e) {}
+        }
+        function numeroRecordadoDelCarrito() {
+            try {
+                var guardado = parseInt(localStorage.getItem('carrito-cantidad'), 10);
+                return isNaN(guardado) ? null : guardado;
+            } catch (e) { return null; }
+        }
+        function ponerNumeroEnLaBarra(cantidad) {
+            cantidadEnCarrito = cantidad;
+            document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function (badge) {
+                badge.textContent = cantidad > 0 ? cantidad : '';
+                badge.classList.toggle('d-none', cantidad <= 0);
+            });
+        }
+        function volvioConAtras() {
+            var navegacion = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+            return !!navegacion && navegacion.type === 'back_forward';
+        }
+
+        if (!volvioConAtras()) {
+            recordarNumeroDelCarrito(cantidadEnCarrito);   // recién traída de la tienda: es el de ahora
+        } else if (!enElCarrito && numeroRecordadoDelCarrito() !== null) {
+            ponerNumeroEnLaBarra(numeroRecordadoDelCarrito());   // en el carrito no: se recarga (ver abajo)
+        }
+    </script>
 
     {{-- Drawer mobile --}}
     <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="menuDrawer" aria-labelledby="menuDrawerLabel">
@@ -420,7 +456,7 @@
         // llegar, el carrito se sacude y el número salta (ver .vuelo-al-carrito y
         // .carrito-salta en tienda.css). Con "reducir movimiento" no vuela nada y el
         // carrito parpadea en vez de saltar.
-        var cantidadEnCarrito = {{ (int) $cantidadCarrito }};
+        // cantidadEnCarrito y enElCarrito están arriba, pegados a la barra.
         var volandoAlCarrito = false;
         var sinMovimiento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -447,7 +483,6 @@
         // Con productos en el carrito, cada tanto un bamboleo suave: "acordate que tenés
         // cosas acá". No en el carrito ni en el checkout (ya lo está viendo), ni con la
         // pestaña escondida, ni mientras vuela una foto.
-        var enElCarrito = {{ request()->routeIs('carrito.*') ? 'true' : 'false' }};
         var recordatorioDelCarrito = null;
         function recordarCarrito() {
             clearInterval(recordatorioDelCarrito);
@@ -498,15 +533,8 @@
         };
 
         function pintarNumeroDelCarrito(cantidad) {
-            document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function(badge) {
-                if (cantidad > 0) {
-                    badge.textContent = cantidad;
-                    badge.classList.remove('d-none');
-                } else {
-                    badge.classList.add('d-none');
-                }
-            });
-            cantidadEnCarrito = cantidad;
+            ponerNumeroEnLaBarra(cantidad);
+            recordarNumeroDelCarrito(cantidad);
             recordarCarrito();   // empieza con el primer producto, se corta si queda vacío
         }
 
@@ -517,23 +545,23 @@
             pintarNumeroDelCarrito(cantidad);
         }
 
-        // Con "atrás" (o "adelante") el navegador muestra la página como estaba: si
-        // en otra se agregó algo, el número era el de antes y el carrito parecía vacío.
-        // Al volver se pregunta el de ahora. En el carrito y el checkout, si cambió,
-        // se recarga: la lista también era la de antes.
+        // Al volver con "atrás" (o "adelante"), el número de ahora. En el carrito y el
+        // checkout, si cambió, se recarga: la lista también era la de antes.
+        function corregirNumeroDelCarrito(cantidad) {
+            if (cantidad === null || cantidad === cantidadEnCarrito) return;
+            if (enElCarrito) { location.reload(); return; }
+            pintarNumeroDelCarrito(cantidad);
+        }
         window.addEventListener('pageshow', function (evento) {
-            var navegacion = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-            if (!evento.persisted && !(navegacion && navegacion.type === 'back_forward')) return;
+            if (!evento.persisted && !volvioConAtras()) return;
 
-            var mostrada = cantidadEnCarrito;
+            // Guardada entera en el navegador: el recordado, ya, antes de que se vea.
+            corregirNumeroDelCarrito(numeroRecordadoDelCarrito());
+            // Y lo confirma la tienda: pudo cambiar en otro navegador o vencer la sesión.
             fetch(@json(route('carrito.cantidad')), { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (r) { return r.ok ? r.json() : null; })
-                .then(function (datos) {
-                    if (!datos || datos.cantidad_carrito === mostrada) return;
-                    if (enElCarrito) { location.reload(); return; }
-                    pintarNumeroDelCarrito(datos.cantidad_carrito);
-                })
-                .catch(function () {});   // sin conexión: queda el que estaba
+                .then(function (datos) { if (datos) corregirNumeroDelCarrito(datos.cantidad_carrito); })
+                .catch(function () {});   // sin conexión: queda el recordado
         });
     </script>
     <script>
