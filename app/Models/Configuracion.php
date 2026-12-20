@@ -142,6 +142,15 @@ class Configuracion extends Model
         return self::obtener('favicon', null);
     }
 
+    /**
+     * La imagen que se ve al compartir el link de la tienda (WhatsApp, Facebook…), de
+     * 1200 × 630. Sin cargar, se usa el logo (ver SeoService::imagenPorDefecto).
+     */
+    public static function imagenCompartir()
+    {
+        return self::obtener('imagen_compartir', null);
+    }
+
     public static function mostrarNombreTienda()
     {
         return self::obtener('mostrar_nombre_tienda', 'true') === 'true';

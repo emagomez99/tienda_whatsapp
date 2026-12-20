@@ -54,10 +54,14 @@ class SeoService
         return new SeoMeta($title, $description, $keywords, $image, $type, $noindex, $canonical);
     }
 
+    /**
+     * La imagen de la tienda al compartirla: la que se cargó para eso (1200 × 630) o,
+     * si no hay, el logo. Un logo apaisado o chico lo recortan WhatsApp y Facebook.
+     */
     public static function imagenPorDefecto()
     {
-        $logo = Configuracion::logo();
-        return $logo ? url('storage/' . $logo) : url('/img/no-image.svg');
+        $imagen = Configuracion::imagenCompartir() ?: Configuracion::logo();
+        return $imagen ? url('storage/' . $imagen) : url('/img/no-image.svg');
     }
 
     /**

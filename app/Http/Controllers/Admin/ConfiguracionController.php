@@ -74,6 +74,7 @@ class ConfiguracionController extends Controller
             'nombre_tienda'              => 'required|string|max:255',
             'logo'                       => 'nullable|file|mimes:jpg,jpeg,png,gif,webp|max:2048',   // sin SVG: puede traer scripts
             'favicon'                    => 'nullable|file|mimes:ico,png,jpg,jpeg|max:512',
+            'imagen_compartir'           => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
             'logo_alto'                  => 'nullable|integer|between:' . Configuracion::LOGO_ALTO_MIN . ',' . Configuracion::LOGO_ALTO_MAX,
             'color_primario'             => ['required', 'regex:' . ColorHex::PATRON],
             // Vacíos: la barra va con el principal y el fondo, blanco.
@@ -190,30 +191,34 @@ class ConfiguracionController extends Controller
             Configuracion::establecer('logo', '', 'Logo de la tienda');
         }
 
-        // Manejar favicon
-        if ($request->hasFile('favicon')) {
-            $faviconAnterior = Configuracion::favicon();
-            if ($faviconAnterior) {
-                Storage::disk('public')->delete($faviconAnterior);
-            }
-            $faviconPath = $request->file('favicon')->store($tenantDir . '/config', 'public');
-            Configuracion::establecer('favicon', $faviconPath, 'Favicon de la tienda');
-        }
-
-        // Eliminar favicon si se solicita
-        if ($request->has('eliminar_favicon') && $request->eliminar_favicon) {
-            $faviconAnterior = Configuracion::favicon();
-            if ($faviconAnterior) {
-                Storage::disk('public')->delete($faviconAnterior);
-            }
-            Configuracion::establecer('favicon', '', 'Favicon de la tienda');
-        }
+        $this->reemplazarArchivo($request, 'favicon', 'Favicon de la tienda', $tenantDir);
+        $this->reemplazarArchivo($request, 'imagen_compartir', 'Imagen al compartir el link de la tienda (1200 × 630)', $tenantDir);
 
         $aviso = $this->aplicarMonedaDeLaTienda($request->input('moneda_tienda'));
         $this->aplicarMonedaFavorita($request->input('moneda_favorita'));
 
         return redirect()->route('admin.configuraciones.index')
             ->with('success', 'Configuraciones actualizadas correctamente' . $aviso);
+    }
+
+    /**
+     * Un archivo de Ajustes (el favicon, la imagen para compartir): si se subió uno
+     * reemplaza al anterior; con "Quitar" (eliminar_{campo}) se borra. Un archivo nuevo
+     * gana sobre "Quitar", igual que en la pantalla.
+     */
+    private function reemplazarArchivo(Request $request, string $campo, string $descripcion, string $carpeta): void
+    {
+        $nuevo = $request->hasFile($campo);
+        if (!$nuevo && !$request->boolean('eliminar_' . $campo)) {
+            return;
+        }
+
+        $anterior = Configuracion::obtener($campo);
+        if ($anterior) {
+            Storage::disk('public')->delete($anterior);
+        }
+        $ruta = $nuevo ? $request->file($campo)->store($carpeta . '/config', 'public') : '';
+        Configuracion::establecer($campo, $ruta, $descripcion);
     }
 
     /**

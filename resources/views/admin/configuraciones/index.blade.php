@@ -569,6 +569,50 @@
                         </div>
                     </div>
 
+                    {{-- La imagen de la tienda en WhatsApp, Facebook, etc. (og:image, SeoService::imagenPorDefecto).
+                         Sin cargar se usa el logo, que suele quedar recortado: por eso la miniatura
+                         muestra lo que se ve hoy, en la forma en que lo muestran ellos. --}}
+                    @php
+                        $imagenCompartir = App\Models\Configuracion::imagenCompartir();
+                        $imagenQueSeVe = $imagenCompartir ?: App\Models\Configuracion::logo();
+                    @endphp
+                    <div class="ajuste-seccion">Al compartir el link</div>
+                    <div class="ajuste-tarjeta mb-4">
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div class="imagen-miniatura flex-shrink-0" style="width: 191px; height: 100px; overflow: hidden;">
+                                <img id="imagen_compartir_miniatura" src="{{ $imagenQueSeVe ? url('storage/' . $imagenQueSeVe) : '' }}" alt="Imagen al compartir"
+                                     class="{{ $imagenQueSeVe ? '' : 'd-none' }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                <i class="bi bi-share text-muted fs-3 {{ $imagenQueSeVe ? 'd-none' : '' }}" data-miniatura-vacia="imagen_compartir"></i>
+                            </div>
+                            <div style="flex: 1 1 260px; min-width: 0;">
+                                <div class="fw-semibold">Imagen al compartir</div>
+                                <div class="small text-muted">
+                                    La que aparece cuando alguien comparte el link de tu tienda por WhatsApp, Facebook o Instagram.
+                                    Usá una de <strong>1200 × 630</strong> con tu logo centrado y aire alrededor: más angosta o más alta, la recortan.
+                                    @unless($imagenCompartir) Hoy se usa tu logo (así se ve a la izquierda). @endunless
+                                </div>
+                                <div class="small text-muted text-truncate mt-1" id="imagen_compartir_estado"
+                                     data-texto-inicial="JPG, PNG o WebP, hasta 2 MB.">JPG, PNG o WebP, hasta 2 MB.</div>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    <label for="imagen_compartir" class="btn btn-sm btn-outline-primary mb-0">
+                                        <i class="bi bi-upload"></i> {{ $imagenCompartir ? 'Cambiar' : 'Subir' }}
+                                    </label>
+                                    @if($imagenCompartir)
+                                        <input type="checkbox" class="btn-check" id="eliminar_imagen_compartir" name="eliminar_imagen_compartir" value="1" autocomplete="off">
+                                        <label class="btn btn-sm btn-outline-danger mb-0" for="eliminar_imagen_compartir">
+                                            <i class="bi bi-trash"></i> Quitar (vuelve al logo)
+                                        </label>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                        <input type="file" class="d-none" id="imagen_compartir" name="imagen_compartir" accept=".jpg,.jpeg,.png,.webp"
+                               data-miniatura="imagen_compartir_miniatura" data-estado="imagen_compartir_estado" data-quitar="eliminar_imagen_compartir">
+                        @error('imagen_compartir')
+                            <div class="small text-danger mt-2">{{ $message }}</div>
+                        @enderror
+                    </div>
+
                     <div class="ajuste-seccion">Ubicación (SEO local)</div>
                     @php $ubicacionActiva = old('ubicacion_activa', App\Models\Configuracion::ubicacionActiva() ? 'true' : 'false') === 'true'; @endphp
                     <div class="ajuste-tarjeta mb-4">
