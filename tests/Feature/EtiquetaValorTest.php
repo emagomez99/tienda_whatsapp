@@ -200,6 +200,30 @@ class EtiquetaValorTest extends TestCase
         });
     }
 
+    /**
+     * Valores con aclaración ("Lágrima (Polivalente)"): escribir sólo el comienzo, sin
+     * tildes, propone el valor (lo encontró Duck Store), si hay uno solo que empiece así.
+     *
+     * @test
+     */
+    public function propone_el_valor_que_empieza_con_lo_escrito_si_es_uno_solo()
+    {
+        $this->enTenant(function () {
+            $forma = Etiqueta::create(['nombre' => 'Forma', 'visible_usuarios' => true]);
+            foreach (['Lágrima (Polivalente)', 'Diamante (Potencia)', 'Diamante Pro', 'AT10 18K'] as $i => $valor) {
+                $this->crearProducto('Producto ' . $i)->etiquetas()->attach($forma->id, ['valor' => $valor]);
+            }
+
+            $this->assertSame('Lágrima (Polivalente)', $forma->valorParecido('lagrima')->valor);
+            $this->assertSame('Lágrima (Polivalente)', $forma->estadoDeValor('Lagrima')->parecido()->valor);
+            // Dos empiezan con «Diamante»: no se sabe cuál.
+            $this->assertNull($forma->valorParecido('diamante'));
+            // A la mitad de una palabra no cuenta («Lágr» no es una palabra), ni con números distintos.
+            $this->assertNull($forma->valorParecido('lagr'));
+            $this->assertNull($forma->valorParecido('AT10'));
+        });
+    }
+
     /** @test */
     public function las_sugerencias_dicen_cuantos_productos_usan_cada_valor()
     {

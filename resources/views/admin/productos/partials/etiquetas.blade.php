@@ -420,13 +420,25 @@
     function vigilar(input, estado, etiquetaId) {
         var espera = null, secuencia = 0;
 
-        function consultar() {
+        function limpiar() {
+            estado.className = 'etiqueta-estado small mt-1';
+            estado.innerHTML = '';
+        }
+
+        /**
+         * Avisa si lo escrito es un valor nuevo, se parece a otro o se guarda distinto.
+         * Con deLaLista (se eligió una sugerencia) ya se sabe que existe: no se dice
+         * "Valor existente", igual que en las de varios valores, donde lo elegido pasa a
+         * ser una fichita y el campo queda vacío.
+         */
+        function consultar(deLaLista) {
             var escrito = input.value.trim();
             var mia = ++secuencia;
 
+            if (escrito === '' || escrito === alAbrir[etiquetaId] || deLaLista) {
+                limpiar();
+            }
             if (escrito === '' || escrito === alAbrir[etiquetaId]) {
-                estado.className = 'etiqueta-estado small mt-1';
-                estado.innerHTML = '';
                 return;
             }
 
@@ -440,6 +452,7 @@
                     // lo elegido ya pasó a ser una fichita y el campo quedó vacío; mostrarlo
                     // un instante (hasta el próximo chequeo) era el aviso que aparecía y se iba.
                     if (mia !== secuencia || !datos || input.value.trim() !== escrito) return;
+                    if (deLaLista && datos.estado === 'existente' && datos.valor === escrito) return;
                     mostrar(datos);
                 })
                 .catch(function () {});
@@ -450,8 +463,7 @@
         }
 
         function mostrar(datos) {
-            estado.className = 'etiqueta-estado small mt-1';
-            estado.innerHTML = '';
+            limpiar();
 
             if (datos.estado === 'existente') {
                 estado.classList.add('text-success');
@@ -468,10 +480,13 @@
                 estado.appendChild(document.createTextNode('Valor nuevo. ¿Quisiste decir '));
                 var usar = el('a', 'fw-semibold', '«' + datos.parecido.valor + '»');
                 usar.setAttribute('role', 'button');
+                // Como elegirlo de la lista: en una de varios valores pasa a ser una
+                // fichita, y no hace falta decir que existe (el "change" lo maneja todo).
                 usar.addEventListener('click', function () {
                     input.value = datos.parecido.valor;
                     input.dispatchEvent(new Event('input', { bubbles: true }));
-                    consultar();
+                    clearTimeout(espera);
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
                 });
                 estado.appendChild(usar);
                 estado.appendChild(document.createTextNode(' (' + productos(datos.parecido.productos) + ')?'));
@@ -484,11 +499,16 @@
 
         input.addEventListener('input', function () {
             clearTimeout(espera);
-            espera = setTimeout(consultar, 400);
+            espera = setTimeout(function () { consultar(false); }, 400);
         });
-        input.addEventListener('change', function () {   // al elegir una sugerencia
+        // El "change" de elegir una sugerencia lo manda el desplegable (combo-sugerencias):
+        // no es de la persona. El del navegador, al salir del campo, sí; pero si el campo
+        // sigue diciendo lo que se eligió de la lista, cuenta como elegido.
+        var elegido = null;
+        input.addEventListener('change', function (e) {
             clearTimeout(espera);
-            consultar();
+            if (!e.isTrusted) elegido = input.value.trim();
+            consultar(!e.isTrusted || input.value.trim() === elegido);
         });
 
         if (input.value.trim() !== '') consultar();

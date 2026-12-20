@@ -231,16 +231,6 @@ class Etiqueta extends Model
         return EstadoValorEtiqueta::nuevo($this->valorParecido($limpio));
     }
 
-    /**
-     * El valor en uso más parecido a lo escrito, si la diferencia es la de un error de
-     * tipeo: una letra de más, de menos o cambiada ("Notebok", "Asuz").
-     *
-     * La tolerancia crece con el largo: en un texto de 4 letras cambiar 2 ya es otra
-     * palabra. Con menos de 3 letras no se propone nada: todo se parece a todo.
-     *
-     * Recorre los valores en PHP: Modelo, el más grande (oleomc), tiene 2.400 y se
-     * resuelve en pocos milisegundos; no hace falta pg_trgm.
-     */
     /** Los números de un texto, en orden ("400 ml x 2" → ["400", "2"]). */
     private static function numerosDe(string $texto): array
     {
@@ -249,6 +239,28 @@ class Etiqueta extends Model
         return str_replace(',', '.', $coincidencias[0]);
     }
 
+    /** Sin tildes ni diéresis, para comparar lo que se escribió a las apuradas ("lagrima"). */
+    private static function sinTildes(string $texto): string
+    {
+        return strtr($texto, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u']);
+    }
+
+    /**
+     * El valor en uso más parecido a lo escrito, cuando parece que se quiso escribir ése:
+     *
+     *  - un error de tipeo: una letra de más, de menos o cambiada ("Notebok", "Asuz"). La
+     *    tolerancia crece con el largo: en un texto de 4 letras cambiar 2 ya es otra
+     *    palabra. Con menos de 3 letras no se propone nada: todo se parece a todo;
+     *  - si no, el comienzo de un valor que lleva una aclaración, sin importar las
+     *    tildes ("lagrima" → «Lágrima (Polivalente)»). Sólo si hay uno solo que empiece
+     *    así (si no, no se sabe cuál) y con 4 letras o más.
+     *
+     * En los dos casos, si cambian los números es otro valor: «16 comprimidos» no es
+     * «20 comprimidos», ni FPS 30 es FPS 50.
+     *
+     * Recorre los valores en PHP: Modelo, el más grande (oleomc), tiene 2.400 y se
+     * resuelve en pocos milisegundos; no hace falta pg_trgm.
+     */
     public function valorParecido(string $escrito): ?EtiquetaValor
     {
         $buscado = EtiquetaValor::normalizar($escrito);
@@ -262,16 +274,15 @@ class Etiqueta extends Model
 
         $mejorId   = null;
         $mejorDist = $tolerancia + 1;
+        $porComienzo = [];
 
         $numeros = static::numerosDe($buscado);
+        $comienzo = static::sinTildes($buscado);
 
         foreach ($this->valores()->has('asignaciones')->get(['id', 'normalizado']) as $candidato) {
             if (strlen($candidato->normalizado) > 255) {
                 continue;
             }
-
-            // Si cambian los números es otro valor, no un error de tipeo: «16 comprimidos»
-            // no es «20 comprimidos», ni FPS 30 es FPS 50.
             if (static::numerosDe($candidato->normalizado) !== $numeros) {
                 continue;
             }
@@ -282,6 +293,17 @@ class Etiqueta extends Model
                 $mejorDist = $distancia;
                 $mejorId   = $candidato->id;
             }
+
+            // Empieza con lo escrito y sigue con otra palabra o una aclaración.
+            $completo = static::sinTildes($candidato->normalizado);
+            if ($largo >= 4 && strpos($completo, $comienzo) === 0
+                && preg_match('/^[\s(\[\-\/,.]/u', substr($completo, strlen($comienzo)))) {
+                $porComienzo[] = $candidato->id;
+            }
+        }
+
+        if (!$mejorId && count($porComienzo) === 1) {
+            $mejorId = $porComienzo[0];
         }
 
         return $mejorId ? $this->valores()->withCount('asignaciones')->find($mejorId) : null;
