@@ -241,6 +241,7 @@
     {{-- showToast(): lo usan pantallas del panel (Variantes del producto) y antes sólo existía en la tienda. --}}
     @include('partials.toast-js')
     @include('partials.numeros-js')
+    @include('partials.gesto-menu-js', ['menu' => 'adminDrawer'])
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             document.querySelectorAll('#toast-container .toast').forEach(function (el) {

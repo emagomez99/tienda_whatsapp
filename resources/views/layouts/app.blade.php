@@ -404,6 +404,7 @@
     @include('partials.toast-js')
     @include('partials.numeros-js')
     @include('partials.encargue-js')
+    @include('partials.gesto-menu-js', ['menu' => 'menuDrawer'])
     <script>
         // Inicializar toasts de flash al cargar
         document.addEventListener('DOMContentLoaded', function () {
