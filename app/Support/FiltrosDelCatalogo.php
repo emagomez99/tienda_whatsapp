@@ -22,6 +22,10 @@ use Illuminate\Support\Facades\DB;
  *
  * Las vistas (barra-refinar, components/filtros-cascada) y su script trabajan con
  * esto y no con el menú: los pedidos por AJAX llevan contexto() (menu_id o categoria_id).
+ *
+ * Las opciones de cada filtro (opciones()) salen de la misma consulta que
+ * /filtros/valores (valoresEntre()): la página llega con los selects completos y el
+ * script sólo las vuelve a pedir cuando el cliente cambia un filtro.
  */
 class FiltrosDelCatalogo
 {
@@ -40,19 +44,98 @@ class FiltrosDelCatalogo
     /** @var array<string, int> lo que la dirección tiene que conservar al filtrar */
     private $enLaDireccion;
 
-    private function __construct(Collection $etiquetas, bool $requeridos, array $config, array $contexto, array $enLaDireccion)
+    /** @var Menu|Categoria|null de dónde salen los productos de la página */
+    private $origen;
+
+    private function __construct(Collection $etiquetas, bool $requeridos, array $config, array $contexto, array $enLaDireccion, $origen = null)
     {
         $this->etiquetas     = $etiquetas;
         $this->requeridos    = $requeridos;
         $this->config        = $config;
         $this->contexto      = $contexto;
         $this->enLaDireccion = $enLaDireccion;
+        $this->origen        = $origen;
     }
 
     /** La portada o una búsqueda: sin filtros por característica. */
     public static function ninguno(): self
     {
         return new self(collect(), false, [], [], []);
+    }
+
+    /**
+     * Los productos entre los que se filtra: los visibles de la categoría, o los
+     * disponibles del menú.
+     *
+     * @param Menu|Categoria $origen
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function productosDe($origen)
+    {
+        return $origen instanceof Categoria
+            ? Producto::query()->visiblesEnTienda()->enCategoria($origen)
+            : Producto::where('disponible', true)->delMenu($origen);
+    }
+
+    /**
+     * Los valores que se ofrecen para una característica entre esos productos, con
+     * los otros filtros ya aplicados: los visibles que tiene alguno, por orden alfabético.
+     *
+     * Los productos van como subconsulta y no como lista de ids: en "Kits por Modelo"
+     * de oleomc son 30.900, que traídos a PHP y devueltos como parámetros tardaban un segundo.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder $productos
+     * @param array<int|string, string> $filtros etiqueta_id => valor
+     * @return string[]
+     */
+    public static function valoresEntre($productos, int $etiquetaId, array $filtros): array
+    {
+        $productos = clone $productos;
+        foreach ($filtros as $filtroEtiquetaId => $filtroValor) {
+            if ($filtroValor && (int) $filtroEtiquetaId !== $etiquetaId) {
+                $productos->conEtiqueta($filtroEtiquetaId, $filtroValor);
+            }
+        }
+        $ids = $productos->select('productos.id');
+
+        return DB::table('etiqueta_valores')
+            ->where('etiqueta_id', $etiquetaId)
+            ->where('visible', true)
+            ->whereIn('id', function ($q) use ($ids, $etiquetaId) {
+                $q->select('etiqueta_valor_id')
+                  ->from('producto_etiqueta')
+                  ->where('etiqueta_id', $etiquetaId)
+                  ->whereIn('producto_id', $ids);
+            })
+            ->orderBy('valor')
+            ->pluck('valor')
+            ->all();
+    }
+
+    /**
+     * Las opciones de cada filtro de la página, como las pide el script: cada uno con
+     * los que están antes ya aplicados (en cascada, por eso en su orden).
+     *
+     * @param array<int|string, string> $aplicados etiqueta_id => valor elegido (de la dirección)
+     * @return array<int, string[]> etiqueta_id => valores
+     */
+    public function opciones(array $aplicados): array
+    {
+        if (!$this->hay() || !$this->origen) {
+            return [];
+        }
+
+        $productos = static::productosDe($this->origen);
+        $opciones = [];
+        $anteriores = [];
+        foreach ($this->etiquetas as $etiqueta) {
+            $opciones[$etiqueta->id] = static::valoresEntre($productos, $etiqueta->id, $anteriores);
+            if (!empty($aplicados[$etiqueta->id])) {
+                $anteriores[$etiqueta->id] = $aplicados[$etiqueta->id];
+            }
+        }
+
+        return $opciones;
     }
 
     public static function deMenu(?Menu $menu): self
@@ -67,7 +150,8 @@ class FiltrosDelCatalogo
             $menu->filtros_config ?? [],
             ['menu_id' => $menu->id],
             // Con slug el menú ya está en la dirección (/catalogo/{slug}); si no, va como ?menu=.
-            $menu->slug ? [] : ['menu' => $menu->id]
+            $menu->slug ? [] : ['menu' => $menu->id],
+            $menu
         );
     }
 
@@ -82,7 +166,7 @@ class FiltrosDelCatalogo
         }
 
         $ids = array_map(function (Caracteristica $c) { return $c->etiquetaId(); }, $candidatas);
-        $ofrecidas = static::queSirvenEntre(Producto::query()->visiblesEnTienda()->enCategoria($categoria), $ids);
+        $ofrecidas = static::queSirvenEntre(static::productosDe($categoria), $ids);
         if (!$ofrecidas) {
             return static::ninguno();
         }
@@ -91,7 +175,7 @@ class FiltrosDelCatalogo
             return array_search($e->id, $ids);
         })->values();
 
-        return new self($etiquetas, false, [], ['categoria_id' => $categoria->id], []);
+        return new self($etiquetas, false, [], ['categoria_id' => $categoria->id], [], $categoria);
     }
 
     /**

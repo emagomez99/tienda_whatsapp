@@ -138,6 +138,40 @@ class FiltrosDeCategoriaTest extends TestCase
         $this->assertSame(['Mujer'], $valores($this->ids['paletas'], $this->ids['genero'], [$this->ids['forma'] => 'Redonda (Control)']));
     }
 
+    /**
+     * Con un filtro en la dirección, los selects llegan completos y con el elegido
+     * marcado: el script no los vuelve a pedir al abrirlos (antes mostraban sólo el
+     * elegido y se redibujaban con el resto).
+     *
+     * @test
+     */
+    public function la_pagina_trae_los_selects_completos_con_el_elegido()
+    {
+        $url = 'categoria/paletas?' . http_build_query(['f' . $this->ids['forma'] => 'Redonda (Control)', 'f' . $this->ids['genero'] => 'mujer']);
+        $pagina = $this->get($this->urlTenant($url))->assertOk();
+        $opciones = $pagina->viewData('filtrosDelCatalogo')->opciones($pagina->viewData('filtrosAplicados'));
+
+        // Cada uno con los que están antes ya aplicados: Marca (antes de Forma) ofrece
+        // todas; Forma, las suyas; Género, las de las redondas; Año, ninguna.
+        $this->assertSame([
+            $this->ids['marca']  => ['Bullpadel', 'Nox'],
+            $this->ids['forma']  => ['Diamante (Potencia)', 'Redonda (Control)'],
+            $this->ids['genero'] => ['Mujer'],
+            $this->ids['anio']   => [],
+        ], $opciones);
+
+        // Lo mismo que daría /filtros/valores con esos filtros anteriores.
+        $consulta = http_build_query(['categoria_id' => $this->ids['paletas'], 'etiqueta_id' => $this->ids['genero'], 'filtros' => [$this->ids['forma'] => 'Redonda (Control)']]);
+        $this->assertSame(['Mujer'], $this->getJson($this->urlTenant('filtros/valores?' . $consulta))->json());
+
+        // En el HTML: todas las opciones, el elegido marcado (aunque llegó en minúsculas)
+        // y marcadas como cargadas para que el script no las pida de nuevo.
+        $pagina->assertSee('<option value="Redonda (Control)" selected>', false)
+            ->assertSee('>Diamante (Potencia)</option>', false)
+            ->assertSee('<option value="Mujer" selected>', false)
+            ->assertSee('data-cargado="completo"', false);
+    }
+
     /** @test */
     public function una_categoria_oculta_no_ofrece_valores()
     {

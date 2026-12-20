@@ -84,7 +84,7 @@ class RefinadoDelCatalogoTest extends TestCase
         $this->assertStringNotContainsString('Coca-Cola', strip_tags($html));
     }
 
-    /** Sólo el HTML del panel "Filtrar", hasta su botón "Ver productos". */
+    /** Sólo el HTML del panel "Filtrar", hasta su botón de abajo ("Ver 12 productos"). */
     private function panel(string $html): string
     {
         $inicio = strpos($html, 'id="panel-refinar"');

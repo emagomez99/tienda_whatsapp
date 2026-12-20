@@ -10,6 +10,9 @@
     Los filtros por característica cargan por AJAX (script de components/filtros-cascada,
     que busca .filtro-select, #contador-resultados, #total-productos y #btn-limpiar);
     precio, stock y orden viajan en la dirección y recargan la página.
+    El botón de abajo dice cuántos productos se van a ver ("Ver 12 productos"), al día
+    con cada característica elegida; con precio o stock cambiados aplica eso y recarga,
+    y si no, sólo cierra el panel (lo elegido ya se ve aplicado).
 --}}
 @php
     $refinado = App\Support\RefinadoDelCatalogo::desde(request());
@@ -114,9 +117,21 @@
                  porque "Limpiar" de al lado ya vuelve todo a cero. --}}
             <span id="btn-limpiar" class="d-none"></span>
         @endif
-        @php $filtrosDelMenu = array_values(array_filter(array_keys(request()->query()), function ($k) { return (bool) preg_match('/^f\d+$/', $k); })); @endphp
+        @php
+            $filtrosDelMenu = array_values(array_filter(array_keys(request()->query()), function ($k) { return (bool) preg_match('/^f\d+$/', $k); }));
+            // Cuántos se ven ahora (sin los filtros obligatorios de un menú elegidos, todavía no se sabe).
+            $totalVisible = (isset($productos) && method_exists($productos, 'total') && empty($filtrosIncompletos)) ? $productos->total() : null;
+        @endphp
         <a href="{{ $sinParametros(array_merge(['precio_desde', 'precio_hasta', 'con_stock'], $filtrosDelMenu)) }}" class="btn btn-outline-secondary" id="refinar-limpiar">Limpiar</a>
-        <button type="button" class="btn btn-primary flex-grow-1" id="refinar-aplicar"><i class="bi bi-check2"></i> Ver productos</button>
+        <button type="button" class="btn btn-primary flex-grow-1" id="refinar-aplicar" @if($totalVisible !== null) data-total="{{ $totalVisible }}" @endif>
+            <i class="bi bi-check2"></i>
+            <span id="refinar-aplicar-texto">
+                @if($totalVisible === null) Ver productos
+                @elseif($totalVisible === 0) No hay productos con estos filtros
+                @else Ver {{ $totalVisible }} {{ $totalVisible === 1 ? 'producto' : 'productos' }}
+                @endif
+            </span>
+        </button>
     </div>
 </div>
 
@@ -138,12 +153,43 @@
         irCon({ orden: this.value });
     });
 
-    document.getElementById('refinar-aplicar').addEventListener('click', function () {
-        irCon({
-            precio_desde: document.getElementById('refinar-precio-desde').value,
-            precio_hasta: document.getElementById('refinar-precio-hasta').value,
-            con_stock: document.getElementById('refinar-con-stock').checked ? '1' : ''
-        });
+    // El botón dice cuántos productos se van a ver. Las características se aplican al
+    // elegirlas (components/filtros-cascada avisa el total con "catalogo:productos"); el
+    // precio y el stock, al tocarlo: si cambiaron, todavía no se sabe cuántos quedan.
+    var boton = document.getElementById('refinar-aplicar');
+    var textoBoton = document.getElementById('refinar-aplicar-texto');
+    var desde = document.getElementById('refinar-precio-desde');
+    var hasta = document.getElementById('refinar-precio-hasta');
+    var conStock = document.getElementById('refinar-con-stock');
+    var inicial = { desde: desde.value, hasta: hasta.value, conStock: conStock.checked };
+    var total = boton.dataset.total !== undefined ? parseInt(boton.dataset.total, 10) : null;
+    var buscando = false;
+
+    function precioOStockCambiaron() {
+        return desde.value !== inicial.desde || hasta.value !== inicial.hasta || conStock.checked !== inicial.conStock;
+    }
+    function rotular() {
+        if (buscando) textoBoton.textContent = 'Buscando…';
+        else if (total === null || precioOStockCambiaron()) textoBoton.textContent = 'Ver productos';
+        else if (total === 0) textoBoton.textContent = 'No hay productos con estos filtros';
+        else textoBoton.textContent = 'Ver ' + total + (total === 1 ? ' producto' : ' productos');
+    }
+    document.addEventListener('catalogo:productos', function (e) {
+        buscando = !!e.detail.cargando;
+        if (!buscando) total = e.detail.total;
+        rotular();
+    });
+    [desde, hasta].forEach(function (campo) { campo.addEventListener('input', rotular); });
+    conStock.addEventListener('change', rotular);
+
+    boton.addEventListener('click', function () {
+        if (precioOStockCambiaron()) {
+            irCon({ precio_desde: desde.value, precio_hasta: hasta.value, con_stock: conStock.checked ? '1' : '' });
+            return;
+        }
+        // Lo demás ya se ve aplicado: sólo se cierra el panel.
+        var panel = document.getElementById('panel-refinar');
+        if (window.bootstrap && bootstrap.Offcanvas) bootstrap.Offcanvas.getOrCreateInstance(panel).hide();
     });
 
     // Los filtros del menú que van en el panel: una fichita por cada uno elegido, y el

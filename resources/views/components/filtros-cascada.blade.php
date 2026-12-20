@@ -195,6 +195,8 @@
                 }
 
                 cargandoProductos = true;
+                // El botón del panel "Filtrar" muestra cuántos va a ver (tienda/partials/barra-refinar).
+                document.dispatchEvent(new CustomEvent('catalogo:productos', { detail: { cargando: true } }));
 
                 // Mostrar loading
                 // Lo que escribió el visitante va escapado: se arma como HTML.
@@ -235,6 +237,7 @@
 
                     productosContainer.innerHTML = data.html;
                     totalProductos.textContent = data.total;
+                    document.dispatchEvent(new CustomEvent('catalogo:productos', { detail: { total: data.total } }));
                     contadorResultados.style.display = 'inline-block';
                     btnLimpiar.style.display = 'inline-block';
 
@@ -251,6 +254,7 @@
 
                 } catch (error) {
                     console.error('Error cargando productos:', error);
+                    document.dispatchEvent(new CustomEvent('catalogo:productos', { detail: { total: null } }));
                     productosContainer.innerHTML = `
                         <div class="alert alert-danger">
                             <i class="bi bi-exclamation-triangle"></i> Error al cargar productos. Intenta nuevamente.
@@ -562,9 +566,22 @@
                 }
             }
 
+            // La página trae las opciones de cada filtro ya cargadas (FiltrosDelCatalogo::opciones):
+            // quedan como caché, con la misma clave que usaría el pedido por AJAX, y no se
+            // vuelven a pedir ni se redibuja el select al abrirlo.
+            function usarOpcionesDeLaPagina(select) {
+                if (select.dataset.cargado !== 'completo') return false;
+                const etiquetaId = select.dataset.etiquetaId;
+                const clave = generarClaveCache(etiquetaId, obtenerFiltrosAnterioresInicial(etiquetaId));
+                cacheValores[clave] = Array.from(select.options).filter(o => o.value !== '').map(o => o.value);
+                select.dataset.claveCache = clave;
+                return true;
+            }
+
             // Inicialización
             async function inicializar() {
                 const hayFiltrosURL = Object.keys(filtrosAplicados).length > 0;
+                const yaCargados = new Set(Array.from(selectores).filter(usarOpcionesDeLaPagina));
 
                 if (filtrosRequeridos) {
                     // Modo compuesto: deshabilitar todos excepto el primero
@@ -576,7 +593,7 @@
                         // Si hay filtros en URL, cargar solo los valores aplicados (sin AJAX extra)
                         for (const select of selectores) {
                             const etiquetaId = select.dataset.etiquetaId;
-                            if (filtrosAplicados[etiquetaId]) {
+                            if (filtrosAplicados[etiquetaId] && !yaCargados.has(select)) {
                                 poblarSelect(select, [filtrosAplicados[etiquetaId]], filtrosAplicados[etiquetaId]);
                                 select.dataset.cargado = 'parcial';
                             }
@@ -592,8 +609,9 @@
 
                     actualizarEstadoFiltros();
                 } else {
-                    // Modo individual: cargar todos los filtros
+                    // Modo individual: cargar los filtros que no vinieron con la página
                     for (const select of selectores) {
+                        if (yaCargados.has(select)) continue;
                         await cargarValoresFiltro(select.dataset.etiquetaId, select, hayFiltrosURL);
                     }
 

@@ -15,7 +15,6 @@ use App\Support\RefinadoDelCatalogo;
 use App\Support\SelectorDeVariantes;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 
 class TiendaController extends Controller
 {
@@ -176,46 +175,19 @@ class TiendaController extends Controller
             'filtros'      => 'nullable|array',
         ]);
 
-        $etiquetaId = $request->etiqueta_id;
-        $filtros   = $request->input('filtros', []);
-
         if ($request->filled('categoria_id')) {
-            $categoria = Categoria::find((int) $request->categoria_id);
-            if (!$categoria || !$categoria->esVisibleEnTienda()) {
+            $origen = Categoria::find((int) $request->categoria_id);
+            if (!$origen || !$origen->esVisibleEnTienda()) {
                 abort(404);
             }
-            // Los mismos productos que muestra la página de la categoría.
-            $query = Producto::query()->visiblesEnTienda()->enCategoria($categoria);
         } else {
-            $query = Producto::where('disponible', true);
-            $query->delMenu(Menu::findOrFail($request->menu_id));
+            $origen = Menu::findOrFail($request->menu_id);
         }
 
-        foreach ($filtros as $filtroEtiquetaId => $filtroValor) {
-            if ($filtroValor && $filtroEtiquetaId != $etiquetaId) {
-                $query->conEtiqueta($filtroEtiquetaId, $filtroValor);
-            }
-        }
-
-        // Los productos van como subconsulta y no como lista de ids: en "Kits por
-        // Modelo" de oleomc son 30.900, que traídos a PHP y devueltos como parámetros
-        // hacían tardar este pedido un segundo.
-        $productos = $query->select('productos.id');
-
-        // Los valores ocultos desde el panel no se ofrecen como opción.
-        $valores = DB::table('etiqueta_valores')
-            ->where('etiqueta_id', $etiquetaId)
-            ->where('visible', true)
-            ->whereIn('id', function ($q) use ($productos, $etiquetaId) {
-                $q->select('etiqueta_valor_id')
-                  ->from('producto_etiqueta')
-                  ->where('etiqueta_id', $etiquetaId)
-                  ->whereIn('producto_id', $productos);
-            })
-            ->orderBy('valor')
-            ->pluck('valor');
-
-        return response()->json($valores);
+        // La misma consulta con la que la página trae las opciones ya cargadas.
+        return response()->json(FiltrosDelCatalogo::valoresEntre(
+            FiltrosDelCatalogo::productosDe($origen), (int) $request->etiqueta_id, $request->input('filtros', [])
+        ));
     }
 
     /**
