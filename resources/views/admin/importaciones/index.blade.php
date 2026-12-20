@@ -34,7 +34,7 @@
                 </div>
                 <p class="text-muted small mb-2">Elegí la categoría de los productos que vas a cargar: la planilla trae una columna por cada característica que pide (las obligatorias con *) y una hoja que explica cómo completarla.</p>
                 <p class="small text-muted mb-3">
-                    ¿Querés cambiar productos que ya tenés? <a href="{{ route('admin.importaciones.exportar') }}">Exportá tus productos</a>, cambiá lo que quieras en Excel y subila acá.
+                    ¿Querés cambiar productos que ya tenés? <a href="{{ route('admin.importaciones.exportar') }}" data-exportar>Exportá tus productos</a>, cambiá lo que quieras en Excel y subila acá.
                 </p>
                 <form action="{{ route('admin.importaciones.plantilla') }}" method="GET" class="d-flex flex-wrap flex-sm-nowrap gap-2 mt-auto">
                     <select name="categoria" class="form-select flex-grow-1" aria-label="Categoría de la plantilla">
@@ -124,5 +124,6 @@
         document.getElementById('subiendo-planilla').classList.remove('d-none');
     });
 </script>
+@include('admin.partials.exportar-con-avance')
 @endpush
 @endsection

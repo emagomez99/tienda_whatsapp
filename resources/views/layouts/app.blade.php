@@ -497,7 +497,7 @@
             }, 700);
         };
 
-        function updateCartBadge(cantidad) {
+        function pintarNumeroDelCarrito(cantidad) {
             document.querySelectorAll('.cart-badge-mobile, .cart-badge-desktop').forEach(function(badge) {
                 if (cantidad > 0) {
                     badge.textContent = cantidad;
@@ -506,12 +506,35 @@
                     badge.classList.add('d-none');
                 }
             });
-            // Sumó algo: el carrito se sacude (si hay una foto volando, lo hace al llegar).
-            // Con "reducir movimiento" también: tienda.css lo cambia por un parpadeo quieto.
-            if (cantidad > cantidadEnCarrito && !volandoAlCarrito) sacudirCarrito();
             cantidadEnCarrito = cantidad;
             recordarCarrito();   // empieza con el primer producto, se corta si queda vacío
         }
+
+        function updateCartBadge(cantidad) {
+            // Sumó algo: el carrito se sacude (si hay una foto volando, lo hace al llegar).
+            // Con "reducir movimiento" también: tienda.css lo cambia por un parpadeo quieto.
+            if (cantidad > cantidadEnCarrito && !volandoAlCarrito) sacudirCarrito();
+            pintarNumeroDelCarrito(cantidad);
+        }
+
+        // Con "atrás" (o "adelante") el navegador muestra la página como estaba: si
+        // en otra se agregó algo, el número era el de antes y el carrito parecía vacío.
+        // Al volver se pregunta el de ahora. En el carrito y el checkout, si cambió,
+        // se recarga: la lista también era la de antes.
+        window.addEventListener('pageshow', function (evento) {
+            var navegacion = window.performance && performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+            if (!evento.persisted && !(navegacion && navegacion.type === 'back_forward')) return;
+
+            var mostrada = cantidadEnCarrito;
+            fetch(@json(route('carrito.cantidad')), { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (datos) {
+                    if (!datos || datos.cantidad_carrito === mostrada) return;
+                    if (enElCarrito) { location.reload(); return; }
+                    pintarNumeroDelCarrito(datos.cantidad_carrito);
+                })
+                .catch(function () {});   // sin conexión: queda el que estaba
+        });
     </script>
     <script>
         // Manejo de submenús anidados

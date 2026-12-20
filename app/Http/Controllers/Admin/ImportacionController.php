@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Importacion;
 use App\Services\ImportacionDeProductos;
+use App\Support\AvanceDeExportacion;
 use App\Support\FiltroDeProductos;
 use Illuminate\Http\Request;
 
@@ -43,16 +44,35 @@ class ImportacionController extends Controller
         return response()->download($ruta, $nombre)->deleteFileAfterSend();
     }
 
-    /** Los productos del listado, con sus filtros, para editarlos en Excel y volver a subirlos. */
+    /**
+     * Los productos del listado, con sus filtros, para editarlos en Excel y volver a
+     * subirlos. La pantalla manda un código en "avance" para ir preguntando por dónde
+     * va (ver avanceDeExportacion); sin él, se baja igual.
+     */
     public function exportar(Request $request)
     {
         @set_time_limit(300);
-        $filtro = new FiltroDeProductos($request->query());
+        $exportacion = new ProductosExport((new FiltroDeProductos($request->query()))->consulta());
+
+        $avance = AvanceDeExportacion::delCodigo($request->query('avance'));
+        if ($avance) {
+            $avance->empezar($exportacion->cuantos());
+        }
 
         $ruta = $this->archivoTemporal();
-        (new ProductosExport($filtro->consulta()))->escribir($ruta);
+        $exportacion->escribir($ruta, $avance ? function ($hechos) use ($avance) { $avance->avanzar($hechos); } : null);
+        optional($avance)->terminar();
 
         return response()->download($ruta, 'productos-' . now()->format('Y-m-d') . '.xlsx')->deleteFileAfterSend();
+    }
+
+    /** Cuántos productos lleva la exportación de ese código (la pantalla pregunta cada segundo). */
+    public function avanceDeExportacion(Request $request)
+    {
+        $avance = AvanceDeExportacion::delCodigo($request->query('codigo'));
+        abort_unless($avance, 404);
+
+        return response()->json($avance->paraLaPantalla());
     }
 
     /** Un archivo .xlsx temporal, que se borra después de mandarlo. */

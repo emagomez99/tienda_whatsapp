@@ -88,6 +88,18 @@ class CarritoController extends Controller
         return redirect()->back()->with($ok && !$aviso ? 'success' : 'warning', $mensaje);
     }
 
+    /**
+     * Cuántas unidades hay en el carrito. La pide la página cuando se vuelve con
+     * "atrás" (ver layouts/app): el navegador la muestra como estaba, con el número
+     * de antes. Sin guardar en ningún lado: tiene que ser el de ahora.
+     */
+    public function cantidad()
+    {
+        return response()
+            ->json(['cantidad_carrito' => array_sum(session()->get('carrito', []))])
+            ->header('Cache-Control', 'no-store');
+    }
+
     public function actualizar(Request $request, Producto $producto)
     {
         $cantidad = (int) $request->input('cantidad', 1);

@@ -271,12 +271,18 @@ class VariantesTest extends TestCase
         $this->postJson($agregar, ['cantidad' => 5, 'variante_id' => $m->id], $ajax)->assertJson(['success' => true, 'warning' => true]);
         $this->assertSame([$producto->id . '-' . $m->id => 3], session('carrito'));
 
+        // Lo que pregunta la página al volver atrás: el de ahora, sin guardarse en el navegador.
+        $cantidad = $this->getJson($this->urlTenant('carrito/cantidad'))->assertOk()->assertExactJson(['cantidad_carrito' => 3]);
+        $this->assertStringContainsString('no-store', $cantidad->headers->get('Cache-Control'));
+
         $this->get($this->urlTenant('carrito'))->assertOk()->assertSee('REM-M')->assertSee('3.600,00');
 
         $this->post($this->urlTenant('carrito/enviar'), [
             'nombre' => 'Ana', 'apellido' => 'Pérez', 'email' => 'ana@ejemplo.com', 'celular' => '1155555555',
             'direccion' => 'Calle 1', 'localidad' => 'CABA', 'provincia' => 'BA', 'cp' => '1000',
         ])->assertRedirect();
+
+        $this->getJson($this->urlTenant('carrito/cantidad'))->assertExactJson(['cantidad_carrito' => 0]);
 
         $item = $this->enTenant(function () { return PedidoProducto::latest('id')->first(); });
         $this->assertSame($m->id, (int) $item->variante_id);

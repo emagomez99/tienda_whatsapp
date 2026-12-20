@@ -17,7 +17,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><a class="dropdown-item" href="{{ route('admin.importaciones.index') }}"><i class="bi bi-upload me-2"></i>Importar desde Excel</a></li>
-                    <li><a class="dropdown-item" href="{{ route('admin.importaciones.exportar', $filtro->valores()) }}"><i class="bi bi-download me-2"></i>{{ $filtro->hayActivos() ? 'Exportar los de este filtro' : 'Exportar todos los productos' }}</a></li>
+                    <li><a class="dropdown-item" href="{{ route('admin.importaciones.exportar', $filtro->valores()) }}" data-exportar><i class="bi bi-download me-2"></i>{{ $filtro->hayActivos() ? 'Exportar los de este filtro' : 'Exportar todos los productos' }}</a></li>
                 </ul>
             </div>
         @endif
@@ -182,5 +182,10 @@
 
 @if($puedeEditar && $productos->isNotEmpty())
     @include('admin.productos.partials.categorias-en-masa')
+@endif
+@if(auth()->user()->puede('productos.importar'))
+    @push('scripts')
+        @include('admin.partials.exportar-con-avance')
+    @endpush
 @endif
 @endsection

@@ -45,8 +45,17 @@ class ProductosExport
         $this->imagenes = FormatoDePlanilla::cantidadDeImagenes();
     }
 
-    /** Escribe la planilla en $ruta (.xlsx). */
-    public function escribir(string $ruta): void
+    /** Cuántos productos van a ir en la planilla (para la barra de avance). */
+    public function cuantos(): int
+    {
+        return (clone $this->consulta)->count();
+    }
+
+    /**
+     * Escribe la planilla en $ruta (.xlsx). Si viene $alAvanzar, después de cada tanda
+     * recibe cuántos productos van escritos.
+     */
+    public function escribir(string $ruta, callable $alAvanzar = null): void
     {
         $escritor = WriterEntityFactory::createXLSXWriter();
         AnchosDeColumna::antesDeAbrir($escritor);
@@ -58,12 +67,18 @@ class ProductosExport
         $titulos = (new StyleBuilder())->setFontBold()->build();
         $escritor->addRow(WriterEntityFactory::createRowFromArray($this->titulos(), $titulos));
 
-        $this->consulta
+        // Sobre una copia: la consulta queda como vino (cuantos() no puede llevar el orden).
+        $hechos = 0;
+        (clone $this->consulta)
             ->with(['proveedor:id,nombre', 'moneda:id,codigo', 'monedaCompra:id,codigo', 'categorias:categorias.id', 'etiquetas', 'imagenes'])
             ->orderBy('productos.id')
-            ->chunk(1000, function ($productos) use ($escritor) {
+            ->chunk(1000, function ($productos) use ($escritor, $alAvanzar, &$hechos) {
                 foreach ($productos as $producto) {
                     $escritor->addRow(WriterEntityFactory::createRowFromArray($this->fila($producto)));
+                }
+                $hechos += $productos->count();
+                if ($alAvanzar) {
+                    $alAvanzar($hechos);
                 }
             });
 

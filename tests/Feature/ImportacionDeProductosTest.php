@@ -12,6 +12,7 @@ use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\StockMovimiento;
 use App\Services\ImportacionDeProductos;
+use App\Support\AvanceDeExportacion;
 use Illuminate\Http\UploadedFile;
 use OpenSpout\Reader\Common\Creator\ReaderEntityFactory;
 use OpenSpout\Writer\Common\Creator\WriterEntityFactory;
@@ -455,6 +456,45 @@ class ImportacionDeProductosTest extends TestCase
             ->assertOk()->assertHeader('content-disposition', 'attachment; filename=plantilla-productos-gaseosas.xlsx');
         $this->como()->get($this->urlTenant('admin/productos/exportar?buscar=cola'))
             ->assertOk()->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    /** @test */
+    public function al_exportar_avisa_cuantos_productos_lleva()
+    {
+        $this->enTenant(function () {
+            $exportacion = new ProductosExport(Producto::query());
+            $avisos = [];
+            $ruta = sys_get_temp_dir() . '/exportado-' . uniqid() . '.xlsx';
+            $exportacion->escribir($ruta, function ($hechos) use (&$avisos) { $avisos[] = $hechos; });
+            unlink($ruta);
+
+            $this->assertSame([1], $avisos);
+            // Escribir no le deja el orden a la consulta: contar después no falla en PostgreSQL.
+            $this->assertSame(1, $exportacion->cuantos());
+        });
+    }
+
+    /** @test */
+    public function la_pantalla_va_viendo_por_donde_va_la_exportacion()
+    {
+        $codigo = 'a1b2c3d4e5f6a7b8c9d0';
+        $this->enTenant(function () use ($codigo) {
+            $avance = AvanceDeExportacion::delCodigo($codigo);
+            $avance->empezar(30);
+            $avance->avanzar(12);
+        });
+        $this->como()->getJson($this->urlTenant('admin/productos/exportar/avance?codigo=' . $codigo))
+            ->assertOk()->assertExactJson(['hechos' => 12, 'total' => 30]);
+
+        // El código va en una clave de la caché: uno armado a mano no se usa.
+        $this->como()->getJson($this->urlTenant('admin/productos/exportar/avance?codigo=../../config'))->assertNotFound();
+
+        // Exportar con ese código lo usa mientras arma la planilla y lo borra al terminar.
+        $this->como()->get($this->urlTenant('admin/productos/exportar?avance=' . $codigo))
+            ->assertOk()->assertHeader('content-disposition', 'attachment; filename=productos-' . now()->format('Y-m-d') . '.xlsx');
+        $this->enTenant(function () use ($codigo) {
+            $this->assertNull(AvanceDeExportacion::delCodigo($codigo)->total());
+        });
     }
 
     /** @test */

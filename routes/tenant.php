@@ -69,6 +69,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
     // Rutas del carrito
     Route::prefix('carrito')->name('carrito.')->group(function () {
         Route::get('/', [CarritoController::class, 'index'])->name('index');
+        Route::get('/cantidad', [CarritoController::class, 'cantidad'])->name('cantidad');
         Route::post('/agregar/{producto}', [CarritoController::class, 'agregar'])->name('agregar');
         Route::put('/actualizar/{producto}', [CarritoController::class, 'actualizar'])->name('actualizar');
         Route::delete('/eliminar/{producto}', [CarritoController::class, 'eliminar'])->name('eliminar');
@@ -105,6 +106,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         Route::post('/productos/importar', [ImportacionController::class, 'store'])->name('importaciones.store');
         Route::get('/productos/plantilla', [ImportacionController::class, 'plantilla'])->name('importaciones.plantilla');
         Route::get('/productos/exportar', [ImportacionController::class, 'exportar'])->name('importaciones.exportar');
+        Route::get('/productos/exportar/avance', [ImportacionController::class, 'avanceDeExportacion'])->name('importaciones.exportar.avance');
         Route::get('/importaciones/{importacion}', [ImportacionController::class, 'show'])->name('importaciones.show');
         Route::get('/importaciones/{importacion}/errores', [ImportacionController::class, 'errores'])->name('importaciones.errores');
         Route::post('/importaciones/{importacion}/aplicar', [ImportacionController::class, 'aplicar'])->name('importaciones.aplicar');
