@@ -117,11 +117,10 @@
         <div class="card border-danger-subtle">
             <div class="card-header bg-light text-danger">Eliminar</div>
             <div class="card-body">
-                <p class="mb-3 small">Se borra la tienda con toda su base: productos, pedidos, usuarios. <strong>No se puede deshacer.</strong> Si sólo querés que no se vea, desactivala.</p>
-                <form method="POST" action="{{ route('plataforma.tiendas.destroy', $tienda) }}"
-                      data-confirmar="¿Eliminar la tienda «{{ $tienda->nombre }}» ({{ $tienda->id }})?" data-confirmar-detalle="Se borra su base de datos completa. Esta acción no se puede deshacer." data-confirmar-boton="Sí, eliminar">
+                <p class="mb-2 small">Se borra la tienda con toda su base: productos, pedidos, usuarios. <strong>No se puede deshacer.</strong> Si sólo querés que no se vea, desactivala.</p>
+                <p class="mb-3 small text-muted">Para confirmarlo te mandamos un código a tu correo. Se puede pedir uno por hora.</p>
+                <form method="POST" action="{{ route('plataforma.tiendas.eliminar.codigo', $tienda) }}">
                     @csrf
-                    @method('DELETE')
                     <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash"></i> Eliminar la tienda</button>
                 </form>
             </div>

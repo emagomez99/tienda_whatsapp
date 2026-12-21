@@ -44,6 +44,9 @@ Route::middleware('central')->prefix(config('plataforma.ruta'))->name('plataform
         Route::get('/tiendas/{tenant}/editar', [TenantController::class, 'edit'])->name('tiendas.edit');
         Route::put('/tiendas/{tenant}', [TenantController::class, 'update'])->name('tiendas.update');
         Route::post('/tiendas/{tenant}/estado', [TenantController::class, 'cambiarEstado'])->name('tiendas.estado');
+        // Eliminar, en dos pasos: el código llega al correo y se escribe en la consola.
+        Route::post('/tiendas/{tenant}/eliminar', [TenantController::class, 'pedirCodigoParaEliminar'])->name('tiendas.eliminar.codigo');
+        Route::get('/tiendas/{tenant}/eliminar', [TenantController::class, 'eliminar'])->name('tiendas.eliminar');
         Route::delete('/tiendas/{tenant}', [TenantController::class, 'destroy'])->name('tiendas.destroy');
     });
 });

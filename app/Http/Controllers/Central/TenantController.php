@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Configuracion;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\CodigoParaEliminarTienda;
 use App\Services\ResumenDeTiendas;
 use App\Support\DominioDeLaPlataforma;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 /**
  * Las tiendas, desde la consola de la plataforma.
@@ -189,12 +191,81 @@ class TenantController extends Controller
             ->with('success', $tenant->activo ? 'Tienda activada: ya se ve de nuevo.' : 'Tienda desactivada: sus clientes ven «cerrado».');
     }
 
-    public function destroy(Tenant $tenant)
+    /**
+     * Eliminar pide un código que llega al correo de quien está en la consola: con la
+     * contraseña sola no alcanza para borrar tiendas (ver CodigoParaEliminarTienda).
+     */
+    public function pedirCodigoParaEliminar(Tenant $tenant, CodigoParaEliminarTienda $codigos)
     {
+        $admin = auth('plataforma')->user();
+        try {
+            $enviado = $codigos->enviar($admin, $tenant);
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect()->route('plataforma.tiendas.edit', $tenant)
+                ->with('error', 'No se pudo mandar el código por correo, así que la tienda no se puede eliminar. Revisá la configuración de correo del servidor.');
+        }
+
+        if ($enviado) {
+            return redirect()->route('plataforma.tiendas.eliminar', $tenant);
+        }
+
+        // Todavía no pasó la hora: si el último código sigue valiendo, a escribirlo.
+        $cuando = $this->cuandoPedirOtro($codigos->minutosParaPedirOtro($admin, $tenant));
+        if ($codigos->pendiente($admin, $tenant)) {
+            return redirect()->route('plataforma.tiendas.eliminar', $tenant)->with('aviso', 'Ya te mandamos un código: usá ese. ' . $cuando);
+        }
+
+        return redirect()->route('plataforma.tiendas.edit', $tenant)->with('error', 'Ya pediste un código hace poco. ' . $cuando);
+    }
+
+    /** Donde se escribe el código que llegó por correo. */
+    public function eliminar(Tenant $tenant, CodigoParaEliminarTienda $codigos)
+    {
+        $admin = auth('plataforma')->user();
+        if (!$codigos->pendiente($admin, $tenant)) {
+            return redirect()->route('plataforma.tiendas.edit', $tenant);
+        }
+
+        return view('central.tiendas.eliminar', [
+            'tienda'  => $tenant,
+            'correo'  => $admin->email,
+            'minutos' => CodigoParaEliminarTienda::MINUTOS,
+        ]);
+    }
+
+    public function destroy(Request $request, Tenant $tenant, CodigoParaEliminarTienda $codigos)
+    {
+        $admin = auth('plataforma')->user();
+        $resultado = $codigos->verificar($admin, $tenant, (string) $request->input('codigo'));
+
+        if ($resultado === CodigoParaEliminarTienda::INCORRECTO) {
+            $quedan = $codigos->intentosQueQuedan($admin, $tenant);
+
+            return redirect()->route('plataforma.tiendas.eliminar', $tenant)->withErrors([
+                'codigo' => 'Ese no es el código. ' . ($quedan === 1 ? 'Te queda 1 intento.' : "Te quedan {$quedan} intentos."),
+            ]);
+        }
+        if ($resultado === CodigoParaEliminarTienda::VENCIDO) {
+            return redirect()->route('plataforma.tiendas.edit', $tenant)
+                ->with('error', 'El código venció o se probó demasiadas veces, así que la tienda no se eliminó. '
+                    . $this->cuandoPedirOtro($codigos->minutosParaPedirOtro($admin, $tenant)));
+        }
+
         $nombre = $tenant->nombre;
         $tenant->delete(); // Elimina el tenant y su schema PostgreSQL
 
         return redirect()->route('plataforma.panel')->with('success', "Tienda \"{$nombre}\" eliminada.");
+    }
+
+    private function cuandoPedirOtro(int $minutos): string
+    {
+        if ($minutos <= 0) {
+            return 'Podés pedir otro código.';
+        }
+
+        return 'Podés pedir otro en ' . ($minutos === 1 ? '1 minuto.' : $minutos . ' minutos.');
     }
 
     /**

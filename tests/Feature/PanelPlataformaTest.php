@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\CorreoConCodigoParaEliminar;
 use App\Models\Administrador;
 use App\Models\Tenant;
+use App\Services\CodigoParaEliminarTienda;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\CreaTenantDePrueba;
 use Tests\TestCase;
 
@@ -49,6 +52,29 @@ class PanelPlataformaTest extends TestCase
     private function ingresar(string $email, string $clave)
     {
         return $this->post($this->panel . '/login', ['email' => $email, 'password' => $clave]);
+    }
+
+    /** Elimina la tienda como en la consola: pide el código, lo lee del correo y lo escribe. */
+    private function eliminarConCodigo(string $slug)
+    {
+        Mail::fake();
+        $tienda = $this->panel . '/tiendas/' . $slug;
+        $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/eliminar');
+
+        return $this->delete($tienda, ['codigo' => $this->codigoEnviado()]);
+    }
+
+    /** El código del último correo que se mandó para eliminar una tienda. */
+    private function codigoEnviado(): string
+    {
+        $codigo = '';
+        Mail::assertSent(CorreoConCodigoParaEliminar::class, function ($correo) use (&$codigo) {
+            $codigo = $correo->codigo;
+
+            return $correo->hasTo(self::EMAIL);
+        });
+
+        return $codigo;
     }
 
     /**
@@ -149,7 +175,7 @@ class PanelPlataformaTest extends TestCase
             \Illuminate\Support\Facades\Storage::disk('public')->put($slug . '/productos/foto.jpg', 'x');
             \Illuminate\Support\Facades\Storage::disk('local')->put('importaciones/' . $slug . '/planilla.xlsx', 'x');
 
-            $this->delete($this->panel . '/tiendas/' . $slug)->assertRedirect($this->panel)->assertSessionHas('success');
+            $this->eliminarConCodigo($slug)->assertRedirect($this->panel)->assertSessionHas('success');
             $this->assertNull(Tenant::find($slug));
             $this->assertFalse($this->existeEsquema('tenant_' . $slug));
             $this->assertFalse(\Illuminate\Support\Facades\Storage::disk('public')->exists($slug));
@@ -231,7 +257,7 @@ class PanelPlataformaTest extends TestCase
 
         try {
             $this->ingresar(self::EMAIL, self::CLAVE);
-            $this->delete($this->panel . '/tiendas/' . $slug)->assertRedirect($this->panel)->assertSessionHas('success');
+            $this->eliminarConCodigo($slug)->assertRedirect($this->panel)->assertSessionHas('success');
             $this->assertNull(Tenant::find($slug));
             $this->assertFalse(\Illuminate\Support\Facades\DB::table('domains')->where('domain', $slug . '.test')->exists());
         } finally {
@@ -239,6 +265,110 @@ class PanelPlataformaTest extends TestCase
                 Tenant::whereKey($slug)->delete();
             });
         }
+    }
+
+    /**
+     * Con la contraseña sola no se borra una tienda: hace falta el código que llega al
+     * correo del administrador. Vale una sola vez y solo para esa tienda.
+     *
+     * @test
+     */
+    public function eliminar_pide_el_codigo_que_llega_al_correo()
+    {
+        Mail::fake();
+        $slug = 'testconcodigo';
+        $this->borrarTiendaSiQuedo($slug);
+        Tenant::withoutEvents(function () use ($slug) {   // sin base: alcanza para borrarla
+            return Tenant::create(['id' => $slug, 'nombre' => 'Con código', 'email' => 'duenio@' . $slug . '.test', 'plan' => 'free', 'activo' => true]);
+        });
+        $tienda = $this->panel . '/tiendas/' . $slug;
+
+        try {
+            $this->ingresar(self::EMAIL, self::CLAVE);
+            $this->get($tienda . '/editar')->assertSee('te mandamos un código a tu correo');
+
+            // Sin haber pedido el código, no se borra ni se muestra dónde escribirlo.
+            $this->delete($tienda, ['codigo' => '123456'])->assertRedirect($tienda . '/editar')->assertSessionHas('error');
+            $this->get($tienda . '/eliminar')->assertRedirect($tienda . '/editar');
+            $this->assertNotNull(Tenant::find($slug));
+
+            $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/eliminar');
+            Mail::assertSent(CorreoConCodigoParaEliminar::class, 1);
+            $codigo = $this->codigoEnviado();
+            $this->assertMatchesRegularExpression('/^\d{6}$/', $codigo);
+            $this->get($tienda . '/eliminar')->assertOk()->assertSee('Te mandamos un código de 6 números a <strong>' . self::EMAIL . '</strong>', false);
+
+            // Uno equivocado no borra y dice cuántos intentos quedan.
+            $mal = $codigo === '000000' ? '111111' : '000000';
+            $this->delete($tienda, ['codigo' => $mal])->assertRedirect($tienda . '/eliminar')
+                ->assertSessionHasErrors(['codigo' => 'Ese no es el código. Te quedan 4 intentos.']);
+            $this->assertNotNull(Tenant::find($slug));
+
+            // El de esta tienda no sirve para otra.
+            $this->delete($this->panel . '/tiendas/' . self::TENANT_ID, ['codigo' => $codigo])->assertSessionHas('error');
+            $this->assertNotNull(Tenant::find(self::TENANT_ID));
+
+            $this->delete($tienda, ['codigo' => $codigo])->assertRedirect($this->panel)->assertSessionHas('success');
+            $this->assertNull(Tenant::find($slug));
+        } finally {
+            Tenant::withoutEvents(function () use ($slug) {
+                Tenant::whereKey($slug)->delete();
+            });
+        }
+    }
+
+    /** @test */
+    public function el_codigo_vence_aguanta_cinco_intentos_y_se_pide_uno_por_hora()
+    {
+        Mail::fake();
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $tienda = $this->panel . '/tiendas/' . self::TENANT_ID;
+
+        // Pedirlo otra vez enseguida no manda otro: sigue valiendo el primero.
+        $this->post($tienda . '/eliminar');
+        $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/eliminar')
+            ->assertSessionHas('aviso', 'Ya te mandamos un código: usá ese. Podés pedir otro en 60 minutos.');
+        Mail::assertSent(CorreoConCodigoParaEliminar::class, 1);
+        $codigo = $this->codigoEnviado();
+        $mal = $codigo === '000000' ? '111111' : '000000';
+
+        // Cinco equivocados y deja de valer, aunque después llegue el bueno.
+        for ($i = 1; $i < CodigoParaEliminarTienda::INTENTOS; $i++) {
+            $this->delete($tienda, ['codigo' => $mal])->assertSessionHasErrors('codigo');
+        }
+        $this->delete($tienda, ['codigo' => $mal])->assertRedirect($tienda . '/editar')
+            ->assertSessionHas('error', 'El código venció o se probó demasiadas veces, así que la tienda no se eliminó. Podés pedir otro en 60 minutos.');
+        $this->delete($tienda, ['codigo' => $codigo])->assertRedirect($tienda . '/editar')->assertSessionHas('error');
+        $this->assertNotNull(Tenant::find(self::TENANT_ID));
+
+        // Otro código recién a la hora del anterior, aunque ese ya no valga.
+        $this->travel(CodigoParaEliminarTienda::MINUTOS + 1)->minutes();
+        $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/editar')
+            ->assertSessionHas('error', 'Ya pediste un código hace poco. Podés pedir otro en 49 minutos.');
+        Mail::assertSent(CorreoConCodigoParaEliminar::class, 1);
+
+        $this->travel(CodigoParaEliminarTienda::ESPERA_MINUTOS)->minutes();
+        $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/eliminar');
+        Mail::assertSent(CorreoConCodigoParaEliminar::class, 2);
+
+        // Y vence a los diez minutos.
+        $codigo = $this->codigoEnviado();
+        $this->travel(CodigoParaEliminarTienda::MINUTOS + 1)->minutes();
+        $this->delete($tienda, ['codigo' => $codigo])->assertRedirect($tienda . '/editar')->assertSessionHas('error');
+        $this->assertNotNull(Tenant::find(self::TENANT_ID));
+    }
+
+    /** Si el correo no sale, no queda código: la tienda no se puede eliminar. @test */
+    public function si_no_sale_el_correo_no_se_puede_eliminar()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('El servidor de correo no responde'));
+        $tienda = $this->panel . '/tiendas/' . self::TENANT_ID;
+
+        $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/editar')
+            ->assertSessionHas('error', 'No se pudo mandar el código por correo, así que la tienda no se puede eliminar. Revisá la configuración de correo del servidor.');
+        $this->get($tienda . '/eliminar')->assertRedirect($tienda . '/editar');
+        $this->assertNotNull(Tenant::find(self::TENANT_ID));
     }
 
     /** Los ajustes de imágenes de esa tienda, leídos de su base (sin la caché). */
