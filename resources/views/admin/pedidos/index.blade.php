@@ -250,7 +250,7 @@
 @endsection
 
 @push('styles')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<link rel="stylesheet" href="{{ asset('vendor/flatpickr/flatpickr.min.css') }}">
 <style>
     /* Todo alineado arriba, como en Tiendanube: con "Pago" en dos líneas (cartelito y
        cómo paga), centrar dejaba su cartelito más arriba que el del estado. */
@@ -284,8 +284,8 @@
 @endpush
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/es.js"></script>
+<script src="{{ asset('vendor/flatpickr/flatpickr.min.js') }}"></script>
+<script src="{{ asset('vendor/flatpickr/es.js') }}"></script>
 <script>
 // Rango de fechas en el panel de filtros. Se aplica con "Ver resultados".
 // "Últimos 30 días" = sin desde/hasta (lo de siempre); "Todas" = desde/hasta vacíos.

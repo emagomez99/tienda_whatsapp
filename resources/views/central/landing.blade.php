@@ -41,9 +41,7 @@
     <meta name="theme-color" content="#FAF4E6">
     @include('central.partials.favicon')
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="{{ asset('vendor/fuentes/tiendawa.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ $version('css/landing.css') }}">
 
     <script type="application/ld+json">{!! json_encode([

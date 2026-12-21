@@ -11,11 +11,9 @@
         <link rel="icon" href="{{ url('storage/' . $favicon) }}" type="image/x-icon">
     @endif
     @include('admin.partials.preferencias-inicio')
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('vendor/fuentes/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
     {{-- El aspecto del panel: tokens y componentes (ver public/css/admin.css). El
          ?v= cambia con el archivo, así el navegador no se queda con uno viejo. --}}
     <link href="{{ asset('css/admin.css') }}?v={{ @filemtime(public_path('css/admin.css')) }}" rel="stylesheet">
@@ -237,7 +235,7 @@
         @endif
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     {{-- showToast(): lo usan pantallas del panel (Variantes del producto) y antes sólo existía en la tienda. --}}
     @include('partials.toast-js')
     @include('partials.numeros-js')

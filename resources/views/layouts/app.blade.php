@@ -70,11 +70,9 @@
     @if($favicon)
         <link rel="icon" href="{{ url('storage/' . $favicon) }}" type="image/x-icon">
     @endif
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ asset('vendor/fuentes/inter.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
     {{-- El aspecto de la tienda: tokens y componentes (ver public/css/tienda.css). El
          ?v= cambia con el archivo, así el navegador no se queda con uno viejo. --}}
     <link href="{{ asset('css/tienda.css') }}?v={{ @filemtime(public_path('css/tienda.css')) }}" rel="stylesheet">
@@ -436,7 +434,7 @@
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     @include('partials.toast-js')
     @include('partials.numeros-js')
     @include('partials.encargue-js')
