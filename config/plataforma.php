@@ -11,6 +11,16 @@ return [
     // adivina. La vieja (/tenants) no redirige acá, para no delatarla.
     'ruta' => trim(env('PLATAFORMA_RUTA', '3devs.tenants'), '/'),
 
+    // Si la portada muestra la landing. En una instancia de pruebas va en false: la
+    // portada da "NO HAY", como cualquier página que no existe, y no compite en Google
+    // con la de verdad. La consola sigue andando igual.
+    'landing' => (bool) env('PLATAFORMA_LANDING', true),
+
+    // Las consolas de cada instancia, para saltar de una a otra (ver
+    // App\Support\ConsolasDeLaPlataforma). Igual en el .env de todas; la primera es
+    // producción. Vacío: sin selector.
+    'consolas' => env('PLATAFORMA_CONSOLAS', ''),
+
     // Cómo se presenta en la landing.
     'nombre' => env('PLATAFORMA_NOMBRE', 'TiendaWA'),
 

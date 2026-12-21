@@ -5,9 +5,15 @@
     verde como marca de la opción activa. Estructura de consola, como la de sorteos-app.
 
     Secciones: title, content. Para la ruta de arriba: migas (opcional).
+
+    Con varias instancias (PLATAFORMA_CONSOLAS), la barra lleva el selector para saltar
+    a la consola de la otra (Producción | Pruebas); fuera de producción, en ámbar.
 --}}
 @php
     $admin = auth('plataforma')->user();
+    $consolas = App\Support\ConsolasDeLaPlataforma::paraElegir(request()->getHost());
+    $consolaActual = collect($consolas)->firstWhere('actual', true);
+    $enPruebas = $consolaActual && !$consolaActual['produccion'];
     $nombrePlataforma = (string) config('plataforma.nombre');
     $marca = $nombrePlataforma === 'TiendaWA' ? 'Tienda<b>WA</b>' : e($nombrePlataforma);
     $logo = trim(view('central.partials.logo')->render());
@@ -23,7 +29,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title', 'Tiendas') · Consola de {{ $nombrePlataforma }}</title>
+    <title>{{ $enPruebas ? $consolaActual['nombre'] . ' · ' : '' }}@yield('title', 'Tiendas') · Consola de {{ $nombrePlataforma }}</title>
     @include('central.partials.favicon')
     @include('admin.partials.preferencias-inicio')
     <link href="{{ asset('vendor/fuentes/inter.css') }}" rel="stylesheet">
@@ -54,6 +60,12 @@
         .plataforma-migas [aria-current] { color: var(--panel-texto); font-weight: 600; }
         .plataforma-insignia { display: inline-flex; align-items: center; gap: .35rem; font-size: .75rem; font-weight: 600; color: #0E7A4B; background: #e3f6ec; border-radius: 999px; padding: .25rem .65rem; white-space: nowrap; }
         [data-bs-theme="dark"] .plataforma-insignia { color: #75d7a6; background: rgba(25, 135, 84, .2); }
+        .plataforma-consolas { display: inline-flex; flex-shrink: 0; border: 1px solid var(--panel-borde); border-radius: 999px; padding: 2px; background: var(--panel-superficie); }
+        .plataforma-consola { font-size: .75rem; font-weight: 600; line-height: 1; padding: .35rem .7rem; border-radius: 999px; color: var(--panel-texto-suave); text-decoration: none; white-space: nowrap; }
+        a.plataforma-consola:hover { color: var(--panel-texto); background: var(--panel-superficie-suave); }
+        .plataforma-consola.actual { color: #fff; background: #0E7A4B; }
+        .plataforma-consola.actual.pruebas { color: #fff; background: #B45309; }
+        [data-bs-theme="dark"] .plataforma-consola.actual.pruebas { background: #D97706; }
     </style>
     @stack('styles')
 </head>
@@ -80,10 +92,12 @@
                     <i class="bi {{ $opcion['icono'] }}"></i> {{ $opcion['texto'] }}
                 </a>
             @endforeach
-            <div class="panel-menu-grupo">Sitio</div>
-            <a href="{{ url('/') }}" target="_blank" rel="noopener" title="Ver la página de inicio" class="panel-menu-item">
-                <i class="bi bi-house"></i> Página de inicio
-            </a>
+            @if(config('plataforma.landing'))
+                <div class="panel-menu-grupo">Sitio</div>
+                <a href="{{ url('/') }}" target="_blank" rel="noopener" title="Ver la página de inicio" class="panel-menu-item">
+                    <i class="bi bi-house"></i> Página de inicio
+                </a>
+            @endif
         </nav>
 
         <div class="panel-menu-pie">
@@ -112,7 +126,19 @@
                     @yield('migas')
                 </ol>
             </nav>
-            <span class="plataforma-insignia d-none d-sm-inline-flex"><i class="bi bi-shield-lock"></i> Plataforma</span>
+            @if($consolas)
+                <nav class="plataforma-consolas" aria-label="Consolas de la plataforma">
+                    @foreach($consolas as $consola)
+                        @if($consola['actual'])
+                            <span class="plataforma-consola actual {{ $consola['produccion'] ? '' : 'pruebas' }}" aria-current="page">{{ $consola['nombre'] }}</span>
+                        @else
+                            <a class="plataforma-consola" href="{{ $consola['url'] }}" title="Ir a la consola de {{ $consola['nombre'] }}">{{ $consola['nombre'] }}</a>
+                        @endif
+                    @endforeach
+                </nav>
+            @else
+                <span class="plataforma-insignia d-none d-sm-inline-flex"><i class="bi bi-shield-lock"></i> Plataforma</span>
+            @endif
             <button class="btn btn-link panel-barra-boton" type="button" id="cambiar-tema" title="Modo oscuro" aria-label="Modo oscuro" aria-pressed="false">
                 <i class="bi bi-moon"></i>
             </button>

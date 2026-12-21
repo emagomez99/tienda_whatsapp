@@ -13,6 +13,8 @@ class LandingController extends Controller
 {
     public function __invoke()
     {
+        abort_unless(config('plataforma.landing'), 404);   // instancia de pruebas: NO HAY
+
         $nombre = (string) config('plataforma.nombre');
         $telefono = preg_replace('/\D/', '', (string) config('plataforma.whatsapp'));
         $email = trim((string) config('plataforma.email'));

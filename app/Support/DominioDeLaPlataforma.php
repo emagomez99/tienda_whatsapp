@@ -25,4 +25,23 @@ final class DominioDeLaPlataforma
 
         return null;
     }
+
+    /**
+     * Las direcciones de la plataforma, que no pueden ser de una tienda: sus dominios
+     * (con y sin www) y los de las otras consolas (pruebas.tiendawa.com.ar), que van a
+     * otra instancia y nunca mostrarían la tienda.
+     *
+     * @return string[]
+     */
+    public static function reservados(): array
+    {
+        $reservados = [];
+        foreach (config('tenancy.central_domains', []) as $dominio) {
+            $dominio = mb_strtolower($dominio);
+            $reservados[] = $dominio;
+            $reservados[] = 'www.' . $dominio;
+        }
+
+        return array_values(array_unique(array_merge($reservados, ConsolasDeLaPlataforma::dominios())));
+    }
 }

@@ -32,9 +32,6 @@ class TenantController extends Controller
      */
     const SUBDOMINIO = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/';
 
-    /** Subdominios que no pueden ser de una tienda: www lleva a la landing. */
-    const SUBDOMINIOS_RESERVADOS = ['www'];
-
     public function index()
     {
         $tiendas = Tenant::with('domains')->orderBy('created_at', 'desc')->get();
@@ -55,6 +52,8 @@ class TenantController extends Controller
         $sufijo = DominioDeLaPlataforma::actual();
         $enSubdominio = $sufijo && $request->input('tipo_direccion') === 'subdominio';
         $request->merge(['dominio' => mb_strtolower(trim((string) $request->input('dominio')))]);
+        // Las de la plataforma: www lleva a la landing, pruebas.… a la otra consola.
+        $reservados = DominioDeLaPlataforma::reservados();
 
         $request->validate([
             // Sólo minúsculas, números y guion bajo: es el nombre de su esquema (tenant_{id}).
@@ -63,13 +62,15 @@ class TenantController extends Controller
             'email'   => 'required|email|max:255|unique:tenants,email',
             'tipo_direccion' => 'nullable|in:subdominio,propio',
             'dominio' => $enSubdominio
-                ? ['bail', 'required', 'max:63', 'regex:' . self::SUBDOMINIO, Rule::notIn(self::SUBDOMINIOS_RESERVADOS),
-                    function ($atributo, $valor, $fallar) use ($sufijo) {
-                        if (DB::table('domains')->where('domain', $valor . '.' . $sufijo)->exists()) {
+                ? ['bail', 'required', 'max:63', 'regex:' . self::SUBDOMINIO,
+                    function ($atributo, $valor, $fallar) use ($sufijo, $reservados) {
+                        if (in_array($valor . '.' . $sufijo, $reservados, true)) {
+                            $fallar('Ese subdominio está reservado.');
+                        } elseif (DB::table('domains')->where('domain', $valor . '.' . $sufijo)->exists()) {
                             $fallar('Esa dirección ya es de otra tienda.');
                         }
                     }]
-                : ['required', 'string', 'max:255', 'regex:' . self::DOMINIO, 'unique:domains,domain'],
+                : ['required', 'string', 'max:255', 'regex:' . self::DOMINIO, Rule::notIn($reservados), 'unique:domains,domain'],
             'plan'    => 'in:free,basic,pro',
             'modo_imagen_producto'         => ['nullable', Rule::in(Configuracion::MODOS_IMAGEN_PRODUCTO)],
             'imagenes_adicionales_activas' => 'nullable|in:true,false',
@@ -79,7 +80,7 @@ class TenantController extends Controller
             'dominio.regex'  => $enSubdominio
                 ? 'El subdominio va sin espacios, tildes ni puntos: letras, números y guiones (ej. farmaciasol).'
                 : 'La dirección no es válida: va sin http:// ni barras (ej. mitienda.com).',
-            'dominio.not_in' => 'Ese subdominio está reservado.',
+            'dominio.not_in' => 'Esa dirección es de la plataforma: no puede ser de una tienda.',
             'dominio.unique' => 'Esa dirección ya es de otra tienda.',
         ], [
             'slug' => 'el identificador', 'dominio' => $enSubdominio ? 'el subdominio' : 'la dirección', 'email' => 'el email',
@@ -155,12 +156,14 @@ class TenantController extends Controller
             'email'      => ['required', 'email', 'max:255', Rule::unique('tenants', 'email')->ignore($tenant->id)],
             'plan'       => 'in:free,basic,pro',
             'dominios'   => 'required|array|min:1',
-            'dominios.*' => ['string', 'max:255', 'regex:' . self::DOMINIO, Rule::unique('domains', 'domain')->where(function ($q) use ($tenant) {
-                $q->where('tenant_id', '!=', $tenant->id);
-            })],
+            'dominios.*' => ['string', 'max:255', 'regex:' . self::DOMINIO, Rule::notIn(DominioDeLaPlataforma::reservados()),
+                Rule::unique('domains', 'domain')->where(function ($q) use ($tenant) {
+                    $q->where('tenant_id', '!=', $tenant->id);
+                })],
         ], [
             'dominios.required'  => 'La tienda necesita al menos una dirección.',
             'dominios.*.regex'   => 'La dirección «:input» no es válida: va sin http:// ni barras (ej. mitienda.com).',
+            'dominios.*.not_in'  => 'La dirección «:input» es de la plataforma: no puede ser de una tienda.',
             'dominios.*.unique'  => 'La dirección «:input» ya es de otra tienda.',
         ], ['email' => 'el email']);
 

@@ -179,6 +179,22 @@ class SeguridadTiendaTest extends TestCase
     }
 
     /**
+     * En una instancia de pruebas (PLATAFORMA_LANDING=false) la portada no repite la
+     * landing: da NO HAY, como una página que no existe. La consola sigue en su lugar.
+     *
+     * @test
+     */
+    public function sin_landing_la_portada_del_dominio_central_da_no_hay()
+    {
+        $central = config('tenancy.central_domains')[0];
+        config(['plataforma.landing' => false]);
+
+        $this->get('http://' . $central . '/')->assertNotFound()
+            ->assertSee('NO HAY')->assertDontSee('Tu tienda online con los pedidos');
+        $this->get('http://' . $central . '/' . config('plataforma.ruta') . '/login')->assertOk();
+    }
+
+    /**
      * Una tienda dada de baja: el cartel de CERRADO, y al dueño el contacto de la plataforma.
      *
      * @test

@@ -336,6 +336,65 @@ class PanelPlataformaTest extends TestCase
         $this->assertNull(Tenant::find('Con Espacios'));
     }
 
+    /**
+     * Con varias instancias, la barra lleva a la consola de la otra; fuera de
+     * producción se marca en ámbar y la pestaña lo dice. Sin la lista, la insignia.
+     *
+     * @test
+     */
+    public function el_selector_lleva_a_la_consola_de_la_otra_instancia()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        $this->get($this->panel)->assertOk()->assertSee('<span class="plataforma-insignia', false)->assertDontSee('<nav class="plataforma-consolas"', false);
+
+        $central = config('tenancy.central_domains')[0];
+        config(['plataforma.consolas' => 'Producción=https://tiendawa.com.ar/, Pruebas=http://' . $central]);
+        $this->get($this->panel)->assertOk()
+            ->assertSee('<span class="plataforma-consola actual pruebas" aria-current="page">Pruebas</span>', false)
+            ->assertSee('href="https://tiendawa.com.ar/' . config('plataforma.ruta') . '/login"', false)
+            ->assertSee('<title>Pruebas · Tiendas', false);
+
+        config(['plataforma.consolas' => 'Producción=http://' . $central . ',Pruebas=https://pruebas.tiendawa.com.ar']);
+        $this->get($this->panel)->assertOk()
+            ->assertSee('<span class="plataforma-consola actual " aria-current="page">Producción</span>', false)
+            ->assertSee('href="https://pruebas.tiendawa.com.ar/' . config('plataforma.ruta') . '/login"', false)
+            ->assertDontSee('<title>Producción', false);
+
+        // Sin landing (instancia de pruebas), el menú no ofrece la página de inicio.
+        $this->get($this->panel)->assertSee('Página de inicio');
+        config(['plataforma.landing' => false]);
+        $this->get($this->panel)->assertDontSee('Página de inicio');
+    }
+
+    /**
+     * Las direcciones de la plataforma no pueden ser de una tienda: la de otra consola
+     * va a otra instancia y la tienda nunca se vería.
+     *
+     * @test
+     */
+    public function una_tienda_no_puede_usar_una_direccion_de_la_plataforma()
+    {
+        $this->ingresar(self::EMAIL, self::CLAVE);
+        config([
+            'tenancy.central_domains' => array_merge(['tiendawa.com.ar'], config('tenancy.central_domains')),
+            'plataforma.consolas'     => 'Producción=https://tiendawa.com.ar,Pruebas=https://pruebas.tiendawa.com.ar',
+        ]);
+
+        $this->postJson($this->panel . '/tiendas', ['tipo_direccion' => 'subdominio', 'dominio' => 'pruebas', 'slug' => 'Mal'])
+            ->assertStatus(422)->assertJsonValidationErrors(['dominio' => 'Ese subdominio está reservado.']);
+        foreach (['pruebas.tiendawa.com.ar', 'tiendawa.com.ar', 'www.tiendawa.com.ar'] as $direccion) {
+            $this->postJson($this->panel . '/tiendas', ['tipo_direccion' => 'propio', 'dominio' => $direccion, 'slug' => 'Mal'])
+                ->assertStatus(422)->assertJsonValidationErrors(['dominio' => 'Esa dirección es de la plataforma']);
+        }
+
+        $tienda = Tenant::find(self::TENANT_ID);
+        $this->put($this->panel . '/tiendas/' . self::TENANT_ID, [
+            'nombre' => $tienda->nombre, 'email' => $tienda->email, 'plan' => 'free',
+            'dominios' => [self::TENANT_DOMAIN, 'Pruebas.TiendaWA.com.ar'],
+        ])->assertSessionHasErrors('dominios.1');
+        $this->assertSame([self::TENANT_DOMAIN], $tienda->domains()->pluck('domain')->all());
+    }
+
     /** @test */
     public function edita_los_datos_y_las_direcciones_de_una_tienda()
     {
