@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Configuracion;
 use App\Models\Producto;
 use App\Models\ProductoImagen;
+use App\Support\OptimizadorImagen;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,22 @@ class GaleriaProducto
 {
     const PATRON_FICHA = '/^(principal|id:\d+|url:https?:\/\/\S+|archivo:\d+)$/i';
 
+    /** Lo que puede pesar una foto al subirla: después se guarda achicada en WebP. */
+    const MAX_KB_POR_FOTO = 8192;
+
+    /** Ancho máximo con que se guarda una foto subida. */
+    const ANCHO_FOTO = 1600;
+
+    /**
+     * El tope por foto en KB: el de arriba, o menos si el PHP del servidor no deja
+     * subir tanto (upload_max_filesize / post_max_size). Sin esto, una foto que
+     * pasa el límite de PHP llega vacía y el aviso no dice por qué.
+     */
+    public static function maxKbPorFoto(): int
+    {
+        return (int) min(static::MAX_KB_POR_FOTO, floor(UploadedFile::getMaxFilesize() / 1024));
+    }
+
     /** Cuántas imágenes admite un producto en total, principal incluida. */
     public static function maximo(): int
     {
@@ -42,17 +59,20 @@ class GaleriaProducto
             'galeria'            => 'nullable|array|max:' . static::maximo(),
             'galeria.*'          => ['string', 'max:2100', 'regex:' . static::PATRON_FICHA],
             'galeria_archivos'   => 'nullable|array',
-            'galeria_archivos.*' => 'file|mimes:jpg,jpeg,png,gif,webp|max:2048',   // sin SVG: puede traer scripts
+            'galeria_archivos.*' => 'file|mimes:jpg,jpeg,png,gif,webp|max:' . static::maxKbPorFoto(),   // sin SVG: puede traer scripts
         ];
     }
 
     public static function mensajes(): array
     {
+        $maxMb = round(static::maxKbPorFoto() / 1024, 1);
+
         return [
-            'galeria.max'                => 'Se pueden cargar hasta :max imágenes por producto.',
-            'galeria.*.regex'            => 'Una de las imágenes no es válida: si es una URL, tiene que empezar con http:// o https://.',
-            'galeria_archivos.*.mimes'   => 'Uno de los archivos no es una foto (JPG, PNG, GIF o WEBP).',
-            'galeria_archivos.*.max'     => 'Cada imagen puede pesar hasta 2 MB.',
+            'galeria.max'                 => 'Se pueden cargar hasta :max imágenes por producto.',
+            'galeria.*.regex'             => 'Una de las imágenes no es válida: si es una URL, tiene que empezar con http:// o https://.',
+            'galeria_archivos.*.mimes'    => 'Uno de los archivos no es una foto (JPG, PNG, GIF o WEBP).',
+            'galeria_archivos.*.max'      => 'Cada imagen puede pesar hasta ' . str_replace('.', ',', (string) $maxMb) . ' MB.',
+            'galeria_archivos.*.uploaded' => 'No se pudo subir una de las fotos. Probá con una más liviana.',
         ];
     }
 
@@ -117,7 +137,12 @@ class GaleriaProducto
             case 'archivo':
                 $archivo = $archivos[(int) $dato] ?? null;
                 return $archivo instanceof UploadedFile
-                    ? $archivo->store(tenant('id') . '/productos', 'public')
+                    ? OptimizadorImagen::guardarSubida(
+                        $archivo,
+                        tenant('id') . '/productos',
+                        pathinfo($archivo->hashName(), PATHINFO_FILENAME),
+                        static::ANCHO_FOTO
+                    )
                     : null;
         }
 

@@ -84,9 +84,13 @@
                     <div class="{{ $permiteUrl ? 'col-md-5' : 'col-12' }}">
                         <label class="btn btn-outline-primary w-100 mb-0">
                             <i class="bi bi-upload"></i> Subir desde el equipo
-                            <input type="file" id="galeria-elegir" accept="image/*" {{ $maximo > 1 ? 'multiple' : '' }} hidden>
+                            <input type="file" id="galeria-elegir" accept="image/*,.heic,.heif" {{ $maximo > 1 ? 'multiple' : '' }} hidden>
                         </label>
-                        <small class="text-muted d-block text-center">JPG, PNG o WEBP · hasta 2 MB cada una</small>
+                        <small class="text-muted d-block text-center">JPG, PNG, WEBP o HEIC</small>
+                        <div class="small text-muted text-center d-none" id="galeria-preparando">
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Preparando las fotos…
+                        </div>
+                        <div class="small text-danger text-center d-none" id="galeria-archivo-error"></div>
                     </div>
                 @endif
             </div>
@@ -129,6 +133,7 @@
 <script>
 (function () {
     var MAXIMO   = {{ $maximo }};
+    var MAX_BYTES = {{ App\Services\GaleriaProducto::maxKbPorFoto() }} * 1024;
     var INICIALES = @json($iniciales);
     var SIN_IMAGEN = '/img/no-image.svg';
 
@@ -282,14 +287,145 @@
         });
     }
 
-    if (elegir) {
-        elegir.addEventListener('change', function () {
-            var lugar = MAXIMO - imagenes.length;
-            Array.prototype.slice.call(this.files, 0, lugar).forEach(function (archivo) {
-                imagenes.push({ ficha: '', src: URL.createObjectURL(archivo), externa: false, archivo: archivo });
+    // ── Preparar las fotos elegidas ─────────────────────────────────────────
+    // La foto sube tal cual: el servidor la guarda en WebP calidad 80 de hasta
+    // 1600 px (App\Support\OptimizadorImagen). Acá solo se arregla lo que el
+    // servidor no aceptaría: una HEIC del iPhone, o una foto que pasa el tope.
+
+    var TIPOS       = /^image\/(jpeg|png|gif|webp)$/i;
+    var EXTENSIONES = /\.(jpe?g|png|gif|webp)$/i;
+    // heic-to trae un libheif al día; heic2any no abre las HEIC de los iPhone nuevos.
+    var HEIC_TO     = @json(asset('vendor/heic-to/heic-to.js'));
+
+    function comoJpg(blob, original) {
+        var nombre = (original.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg';
+        try { return new File([blob], nombre, { type: 'image/jpeg' }); }
+        catch (e) { blob.name = nombre; return blob; }
+    }
+
+    /** La foto redibujada en JPEG, de hasta `lado` px de lado mayor. null si el navegador no la puede abrir. */
+    function redibujarEnJpg(file, lado) {
+        return new Promise(function (resolve) {
+            if (!window.HTMLCanvasElement || !window.URL) { resolve(null); return; }
+            var url = URL.createObjectURL(file), img = new Image();
+            img.onload = function () {
+                try {
+                    var w = img.naturalWidth, h = img.naturalHeight, escala = Math.min(1, lado / Math.max(w, h));
+                    var canvas = document.createElement('canvas');
+                    canvas.width = Math.round(w * escala);
+                    canvas.height = Math.round(h * escala);
+                    var ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.fillStyle = '#fff'; // los PNG con transparencia quedan con fondo blanco
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob(function (blob) {
+                        URL.revokeObjectURL(url);
+                        resolve(blob ? comoJpg(blob, file) : null);
+                    }, 'image/jpeg', 0.92);
+                } catch (e) { URL.revokeObjectURL(url); resolve(null); }
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+        });
+    }
+
+    /**
+     * Solo si pasa el tope, que el servidor rechaza, se achica a 2560 px de lado
+     * mayor, que igual sobra para los 1600 px finales. Si algo falla, queda la
+     * original y el aviso de que pesa demasiado.
+     */
+    function achicarFoto(file) {
+        if (file.size <= MAX_BYTES) return Promise.resolve(file);
+
+        return redibujarEnJpg(file, 2560).then(function (chica) {
+            return chica && chica.size < file.size ? chica : file;
+        });
+    }
+
+    function esHeic(file) {
+        return /^image\/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || '');
+    }
+
+    var heicToCargando = null;
+    function cargarHeicTo() {
+        if (!heicToCargando) {
+            heicToCargando = new Promise(function (resolve, reject) {
+                var script = document.createElement('script');
+                script.src = HEIC_TO;
+                script.onload = function () { window.HeicTo ? resolve(window.HeicTo) : reject(); };
+                script.onerror = function () { heicToCargando = null; reject(); };   // otro intento la próxima
+                document.head.appendChild(script);
             });
+        }
+        return heicToCargando;
+    }
+
+    /**
+     * Las fotos HEIC del iPhone pasan a JPG, porque ni el servidor ni Chrome o
+     * Android las pueden abrir. Safari las abre solo; en los demás se usa heic-to,
+     * que se descarga recién la primera vez que hace falta. null si no se pudo.
+     */
+    function heicAJpg(file) {
+        return redibujarEnJpg(file, 2560).then(function (jpg) {
+            if (jpg) return jpg;
+
+            return cargarHeicTo()
+                .then(function (heicTo) { return heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 }); })
+                .then(function (blob) { return comoJpg(blob, file); })
+                .then(achicarFoto)
+                .catch(function () { return null; });
+        });
+    }
+
+    /** La foto lista para subir, o null si no es una foto que se pueda usar. */
+    function prepararFoto(file) {
+        if (esHeic(file)) return heicAJpg(file);
+        if (!TIPOS.test(file.type) && !EXTENSIONES.test(file.name || '')) return Promise.resolve(null);
+
+        return achicarFoto(file);
+    }
+
+    if (elegir) {
+        var errorArchivo = document.getElementById('galeria-archivo-error');
+        var preparando   = document.getElementById('galeria-preparando');
+        var guardar      = elegir.form ? elegir.form.querySelectorAll('[type="submit"]') : [];
+        var pendientes   = 0;
+
+        // Mientras se preparan no se puede guardar: las fotos todavía no están en el formulario.
+        function ocupado(cambio) {
+            pendientes += cambio;
+            preparando.classList.toggle('d-none', pendientes === 0);
+            Array.prototype.forEach.call(guardar, function (boton) { boton.disabled = pendientes > 0; });
+        }
+
+        elegir.addEventListener('change', function () {
+            var elegidos = Array.prototype.slice.call(this.files, 0, MAXIMO - imagenes.length);
             this.value = '';   // permite volver a elegir el mismo archivo
-            actualizar();
+            if (!elegidos.length) return;
+
+            errorArchivo.classList.add('d-none');
+            ocupado(1);
+
+            Promise.all(elegidos.map(prepararFoto)).then(function (archivos) {
+                var noAbren = 0, pesadas = 0;
+                archivos.forEach(function (archivo) {
+                    if (!archivo) { noAbren++; return; }
+                    if (archivo.size > MAX_BYTES) { pesadas++; return; }
+                    if (imagenes.length >= MAXIMO) return;
+                    imagenes.push({ ficha: '', src: URL.createObjectURL(archivo), externa: false, archivo: archivo });
+                });
+
+                var avisos = [];
+                if (noAbren) avisos.push(noAbren === 1 ? 'Una foto no se pudo abrir.' : noAbren + ' fotos no se pudieron abrir.');
+                if (pesadas) avisos.push(pesadas === 1 ? 'Una foto pesa demasiado.' : pesadas + ' fotos pesan demasiado.');
+                errorArchivo.textContent = avisos.length ? avisos.join(' ') + ' Probá con otra o sacale una captura.' : '';
+                errorArchivo.classList.toggle('d-none', !avisos.length);
+
+                ocupado(-1);
+                actualizar();
+            });
         });
     }
 

@@ -8,6 +8,7 @@ use App\Models\Producto;
 use App\Models\ProductoImagen;
 use App\Models\Proveedor;
 use App\Models\User;
+use App\Services\GaleriaProducto;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\CreaTenantDePrueba;
@@ -136,6 +137,32 @@ class GaleriaProductoTest extends TestCase
         $this->assertStringStartsWith(self::TENANT_ID . '/productos/', $urls[0]);
         Storage::disk('public')->assertExists($urls[0]);
         $this->assertSame(['https://cdn.test/a.jpg', 'https://cdn.test/nueva.jpg'], array_slice($urls, 1));
+    }
+
+    /** @test */
+    public function la_foto_subida_se_guarda_achicada_en_webp()
+    {
+        if (!function_exists('imagewebp')) {
+            $this->markTestSkipped('El GD de este PHP no tiene WebP.');
+        }
+
+        $this->guardar(['archivo:0'], [UploadedFile::fake()->image('foto.jpg', 3000, 2000)])
+            ->assertSessionHasNoErrors();
+
+        $ruta = $this->urls()[0];
+
+        $this->assertStringEndsWith('.webp', $ruta);
+        $this->assertSame([GaleriaProducto::ANCHO_FOTO, 1067], array_slice(getimagesize(Storage::disk('public')->path($ruta)), 0, 2));
+    }
+
+    /** @test */
+    public function rechaza_una_foto_que_pasa_el_tope()
+    {
+        $pesada = UploadedFile::fake()->image('foto.jpg')->size(GaleriaProducto::maxKbPorFoto() + 1);
+
+        $this->guardar(['principal', 'archivo:0'], [$pesada])->assertSessionHasErrors('galeria_archivos.0');
+
+        $this->assertCount(3, $this->urls());
     }
 
     /** @test */
