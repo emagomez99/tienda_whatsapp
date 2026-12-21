@@ -30,7 +30,7 @@ class FilasParaCorregir
     /** Si todavía está la planilla que se subió (sin ella no hay qué copiar). */
     public function sePuede(): bool
     {
-        return Storage::disk('local')->exists($this->importacion->ruta);
+        return $this->importacion->planillaGuardada();
     }
 
     /** Escribe la planilla en $ruta (.xlsx). Devuelve cuántas filas quedaron. */

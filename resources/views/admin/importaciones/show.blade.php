@@ -144,11 +144,17 @@
     <div class="card mb-3">
         <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span><i class="bi bi-exclamation-triangle text-warning-emphasis"></i> Filas para corregir</span>
-            <a href="{{ route('admin.importaciones.errores', $importacion) }}" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-download"></i> Bajar estas filas en Excel
-            </a>
+            @if($importacion->planillaGuardada())
+                <a href="{{ route('admin.importaciones.errores', $importacion) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-download"></i> Bajar estas filas en Excel
+                </a>
+            @endif
         </div>
-        <div class="card-body small text-muted pb-0">Estas filas no se cargan. Bajalas en Excel (la primera columna dice qué corregir en cada una), arreglalas ahí y subí esa planilla: el resto no hace falta subirlo de nuevo.</div>
+        @if($importacion->planillaGuardada())
+            <div class="card-body small text-muted pb-0">Estas filas no se cargan. Bajalas en Excel (la primera columna dice qué corregir en cada una), arreglalas ahí y subí esa planilla: el resto no hace falta subirlo de nuevo.</div>
+        @else
+            <div class="card-body small text-muted pb-0">Estas filas no se cargaron. Esta planilla ya no está guardada: corregilas en la tuya y volvé a subirla.</div>
+        @endif
         <div class="table-responsive" style="max-height: 420px;">
             <table class="table table-sm align-middle">
                 <thead class="table-light"><tr><th style="width: 70px;">Fila</th><th>Qué pasa</th></tr></thead>

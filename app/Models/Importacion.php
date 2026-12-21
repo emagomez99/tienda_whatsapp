@@ -20,6 +20,12 @@ class Importacion extends Model
     const TERMINADA = 'terminada';
     const CANCELADA = 'cancelada';
 
+    /** Días que se guardan los archivos de una terminada o cancelada (ver ImportacionDeProductos::limpiarViejas). */
+    const DIAS_GUARDADA = 30;
+
+    /** Días que puede quedar sin aplicar antes de cancelarse. */
+    const DIAS_SIN_APLICAR = 7;
+
     protected $fillable = [
         'user_id', 'nombre_archivo', 'ruta', 'estado', 'total', 'procesadas',
         'creados', 'actualizados', 'con_error', 'resumen',
@@ -48,6 +54,18 @@ class Importacion extends Model
     public function guardarFilas(array $filas): void
     {
         Storage::disk('local')->put($this->rutaFilas(), json_encode($filas, JSON_UNESCAPED_UNICODE));
+    }
+
+    /** Si todavía está la planilla subida: sin ella no se pueden bajar las filas para corregir. */
+    public function planillaGuardada(): bool
+    {
+        return Storage::disk('local')->exists($this->ruta);
+    }
+
+    /** @return string[] la planilla subida y sus filas analizadas */
+    public function archivos(): array
+    {
+        return [$this->ruta, $this->rutaFilas()];
     }
 
     /** @return array las filas analizadas (ver AnalisisDeImportacion) */

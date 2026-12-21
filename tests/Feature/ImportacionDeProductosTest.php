@@ -550,4 +550,99 @@ class ImportacionDeProductosTest extends TestCase
             $this->assertSame('1234.50', Producto::conCodigo('csv-1')->value('precio'));
         });
     }
+
+    /**
+     * Cada planilla nueva borra los archivos de las importaciones viejas para que no
+     * se junten en el disco. Los registros quedan en la lista.
+     *
+     * @test
+     */
+    public function al_subir_una_planilla_se_borran_los_archivos_de_las_viejas()
+    {
+        $this->enTenant(function () {
+            $disco = \Storage::disk('local');
+            $filas = [['Código', 'Nombre', 'Proveedor', 'Precio'], ['X-1', 'Algo', 'Distribuidora del Sur', '100']];
+
+            $casos = [
+                'vieja'       => [Importacion::TERMINADA, 31],
+                'reciente'    => [Importacion::TERMINADA, 29],
+                'cancelada'   => [Importacion::CANCELADA, 31],
+                'olvidada'    => [Importacion::REVISANDO, 8],
+                'en revisión' => [Importacion::REVISANDO, 6],
+                'aplicándose' => [Importacion::APLICANDO, 60],
+            ];
+            $importaciones = [];
+            foreach ($casos as $caso => $_) {
+                $importaciones[$caso] = $this->servicio()->preparar($this->planilla($filas), null);
+            }
+            foreach ($casos as $caso => [$estado, $dias]) {
+                \DB::table('importaciones')->where('id', $importaciones[$caso]->id)
+                    ->update(['estado' => $estado, 'updated_at' => now()->subDays($dias)]);
+            }
+
+            // Restos de planillas que no llegaron a ser importación: uno viejo y uno de recién.
+            $restoViejo = 'importaciones/' . self::TENANT_ID . '/resto-viejo.xlsx';
+            $restoNuevo = 'importaciones/' . self::TENANT_ID . '/resto-nuevo.xlsx';
+            $disco->put($restoViejo, 'x');
+            $disco->put($restoNuevo, 'x');
+            touch($disco->path($restoViejo), now()->subDays(2)->getTimestamp());
+
+            $this->servicio()->preparar($this->planilla($filas), null);
+
+            foreach (['vieja', 'cancelada', 'olvidada'] as $caso) {
+                foreach ($importaciones[$caso]->archivos() as $archivo) {
+                    $disco->assertMissing($archivo);
+                }
+            }
+            foreach (['reciente', 'en revisión', 'aplicándose'] as $caso) {
+                foreach ($importaciones[$caso]->archivos() as $archivo) {
+                    $disco->assertExists($archivo);
+                }
+            }
+            $this->assertSame(Importacion::CANCELADA, $importaciones['olvidada']->fresh()->estado);
+            $this->assertSame(Importacion::REVISANDO, $importaciones['en revisión']->fresh()->estado);
+            $this->assertSame(Importacion::APLICANDO, $importaciones['aplicándose']->fresh()->estado);
+            $this->assertSame(count($casos) + 1, Importacion::count());
+            $disco->assertMissing($restoViejo);
+            $disco->assertExists($restoNuevo);
+        });
+    }
+
+    /** @test */
+    public function sin_la_planilla_guardada_no_ofrece_bajar_las_filas_para_corregir()
+    {
+        $this->como()->post($this->urlTenant('admin/productos/importar'), ['planilla' => $this->planilla([
+            ['Código', 'Nombre', 'Proveedor', 'Precio'],
+            ['MAL-1', 'Precio mal', 'Distribuidora del Sur', 'mil'],
+        ])]);
+        $importacion = $this->enTenant(function () { return Importacion::latest('id')->first(); });
+
+        \Storage::disk('local')->delete($importacion->archivos());
+
+        $this->como()->get($this->urlTenant('admin/importaciones/' . $importacion->id))
+            ->assertOk()
+            ->assertSee('«mil» no es un precio')
+            ->assertDontSee('Bajar estas filas en Excel')
+            ->assertSee('ya no está guardada');
+    }
+
+    /** @test */
+    public function una_planilla_que_no_se_puede_leer_no_queda_guardada()
+    {
+        $this->enTenant(function () {
+            $ruta = sys_get_temp_dir() . '/rota-' . uniqid() . '.xlsx';
+            file_put_contents($ruta, 'esto no es un Excel');
+
+            try {
+                $this->servicio()->preparar(new UploadedFile($ruta, 'rota.xlsx', null, null, true), null);
+                $this->fail('Una planilla rota no se puede leer.');
+            } catch (\PHPUnit\Framework\AssertionFailedError $e) {
+                throw $e;
+            } catch (\Throwable $e) {
+                // Esperado: no se pudo leer.
+            }
+
+            $this->assertSame([], \Storage::disk('local')->files('importaciones/' . self::TENANT_ID));
+        });
+    }
 }

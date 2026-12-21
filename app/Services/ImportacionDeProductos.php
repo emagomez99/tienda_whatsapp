@@ -61,14 +61,21 @@ class ImportacionDeProductos
         @set_time_limit(300);
         @ini_set('memory_limit', '512M');
 
+        $this->limpiarViejas();
+
         // Con su extensión original: el lector elige el formato por ahí (y un .csv
         // guardado con store() quedaría como .txt).
         $extension = strtolower($archivo->getClientOriginalExtension() ?: 'xlsx');
         $extension = $extension === 'txt' ? 'csv' : $extension;   // un CSV que llegó como texto
-        $ruta = $archivo->storeAs('importaciones/' . tenant('id'), Str::random(24) . '.' . $extension, 'local');
+        $ruta = $archivo->storeAs($this->carpeta(), Str::random(24) . '.' . $extension, 'local');
 
         $lectura = new LecturaDePlanilla($this->caracteristicasPorNombre(), Etiqueta::where('varios_valores', true)->pluck('id')->all());
-        $lectura->leer(Storage::disk('local')->path($ruta));
+        try {
+            $lectura->leer(Storage::disk('local')->path($ruta));
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete($ruta);   // una planilla que no se pudo leer no queda guardada
+            throw $e;
+        }
 
         $columnas = [];
         foreach ($lectura->columnas() as $columna) {
@@ -95,6 +102,67 @@ class ImportacionDeProductos
         $importacion->guardarFilas($analisis['filas']);
 
         return $importacion;
+    }
+
+    /**
+     * Borra los archivos de las importaciones viejas, para que no se junten en el
+     * disco. Corre con cada planilla nueva: así no hace falta un cron en el servidor.
+     *
+     *  - terminadas o canceladas hace más de Importacion::DIAS_GUARDADA días;
+     *  - sin aplicar hace más de Importacion::DIAS_SIN_APLICAR días: se cancelan;
+     *  - archivos sin importación (no llegó a crearse) de más de un día: el día de
+     *    margen es para no borrar la de otra planilla que se está leyendo ahora.
+     *
+     * Las que se están aplicando no se tocan. El registro queda en la lista: solo se
+     * pierde poder bajar en Excel las filas para corregir.
+     */
+    public function limpiarViejas(): void
+    {
+        $disco    = Storage::disk('local');
+        $archivos = $disco->files($this->carpeta());
+        if (!$archivos) {
+            return;
+        }
+
+        $guardadaHasta   = now()->subDays(Importacion::DIAS_GUARDADA);
+        $sinAplicarHasta = now()->subDays(Importacion::DIAS_SIN_APLICAR);
+        $conImportacion  = [];
+
+        foreach (Importacion::get(['id', 'ruta', 'estado', 'updated_at']) as $importacion) {
+            $suyos = array_values(array_intersect($archivos, $importacion->archivos()));
+            $conImportacion = array_merge($conImportacion, $suyos);
+            if (!$suyos) {
+                continue;
+            }
+
+            if ($importacion->terminada()) {
+                $vencida = $importacion->updated_at < $guardadaHasta;
+            } elseif ($importacion->estado === Importacion::REVISANDO && $importacion->updated_at < $sinAplicarHasta) {
+                // Solo si sigue sin aplicar: alguien pudo haberle dado "Aplicar" recién.
+                $vencida = Importacion::whereKey($importacion->id)
+                    ->where('estado', Importacion::REVISANDO)
+                    ->update(['estado' => Importacion::CANCELADA]) > 0;
+            } else {
+                $vencida = false;   // se está aplicando
+            }
+
+            if ($vencida) {
+                $disco->delete($suyos);
+            }
+        }
+
+        $unDia = now()->subDay()->getTimestamp();
+        foreach (array_diff($archivos, $conImportacion) as $sinImportacion) {
+            if ($disco->lastModified($sinImportacion) < $unDia) {
+                $disco->delete($sinImportacion);
+            }
+        }
+    }
+
+    /** Donde se guardan las planillas subidas de la tienda y sus filas analizadas. */
+    private function carpeta(): string
+    {
+        return 'importaciones/' . tenant('id');
     }
 
     /**
