@@ -33,6 +33,9 @@ Route::middleware('central')->prefix(config('plataforma.ruta'))->name('plataform
     Route::middleware('guest:plataforma')->group(function () {
         Route::get('/login', [IngresoController::class, 'mostrar'])->name('login');
         Route::post('/login', [IngresoController::class, 'ingresar'])->name('login.enviar');
+        // Después de la contraseña, el código que llega al correo.
+        Route::get('/login/codigo', [IngresoController::class, 'codigo'])->name('login.codigo');
+        Route::post('/login/codigo', [IngresoController::class, 'confirmar'])->name('login.confirmar');
     });
 
     Route::middleware('auth:plataforma')->group(function () {

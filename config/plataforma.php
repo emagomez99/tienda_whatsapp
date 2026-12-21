@@ -11,6 +11,10 @@ return [
     // adivina. La vieja (/tenants) no redirige acá, para no delatarla.
     'ruta' => trim(env('PLATAFORMA_RUTA', '3devs.tenants'), '/'),
 
+    // Para entrar, además de la contraseña, un código que llega al correo. Se apaga
+    // (false) solo si el correo del servidor deja de andar: sin él no se podría entrar.
+    'codigo_al_ingresar' => (bool) env('PLATAFORMA_CODIGO_AL_INGRESAR', true),
+
     // Si la portada muestra la landing. En una instancia de pruebas va en false: la
     // portada da "NO HAY", como cualquier página que no existe, y no compite en Google
     // con la de verdad. La consola sigue andando igual.

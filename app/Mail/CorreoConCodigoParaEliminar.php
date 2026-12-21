@@ -4,35 +4,36 @@ namespace App\Mail;
 
 use App\Models\Administrador;
 use App\Models\Tenant;
-use Illuminate\Mail\Mailable;
 
-/** El código para confirmar que se elimina una tienda (ver CodigoParaEliminarTienda). */
-class CorreoConCodigoParaEliminar extends Mailable
+/** El código para confirmar que se elimina una tienda. */
+class CorreoConCodigoParaEliminar extends CorreoConCodigo
 {
-    /** @var Administrador */
-    public $admin;
-
     /** @var Tenant */
     public $tienda;
 
-    /** @var string */
-    public $codigo;
-
-    /** @var int */
-    public $minutos;
-
     public function __construct(Administrador $admin, Tenant $tienda, string $codigo, int $minutos)
     {
-        $this->admin   = $admin;
-        $this->tienda  = $tienda;
-        $this->codigo  = $codigo;
-        $this->minutos = $minutos;
+        parent::__construct($admin, $codigo, $minutos);
+        $this->tienda = $tienda;
     }
 
-    public function build()
+    protected function asunto(): string
     {
-        return $this->subject('Código para eliminar la tienda ' . $this->tienda->nombre)
-            ->view('emails.codigo-eliminar-tienda')
-            ->text('emails.codigo-eliminar-tienda-texto');
+        return 'Código para eliminar la tienda ' . $this->tienda->nombre;
+    }
+
+    protected function pedido(): string
+    {
+        return 'Pediste eliminar la tienda ' . $this->tienda->nombre . ' (' . $this->tienda->id . ') desde la consola de ' . $this->plataforma() . '.';
+    }
+
+    protected function detalle(): string
+    {
+        return 'Eliminar la tienda borra toda su base (productos, pedidos, usuarios, fotos) y no se puede deshacer.';
+    }
+
+    protected function siNoFuisteVos(): string
+    {
+        return 'Alguien entró a la consola con tu usuario. No le pases este código a nadie y cambiá tu contraseña.';
     }
 }

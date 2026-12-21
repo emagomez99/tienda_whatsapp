@@ -1,6 +1,6 @@
 {{--
     Eliminar una tienda, segundo paso: se escribe el código que llegó al correo
-    (Central\TenantController@eliminar; ver App\Services\CodigoParaEliminarTienda).
+    (Central\TenantController@eliminar; ver App\Services\CodigoPorCorreo).
     Variables: $tienda, $correo (el del administrador), $minutos.
 --}}
 @extends('layouts.plataforma')

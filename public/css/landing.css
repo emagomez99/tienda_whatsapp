@@ -476,7 +476,7 @@ body.tw-menu-abierto .tw-menu-link:nth-child(4) { animation-delay: .18s; }
 .tw-ingreso { width: 100%; max-width: 400px; text-align: left; background: #fff; border: 2.5px solid var(--tinta); border-radius: 18px; box-shadow: 8px 8px 0 var(--tinta); padding: 28px 26px 26px; }
 .tw-ingreso .tw-h3 { margin-bottom: 18px; }
 .tw-ingreso label { display: block; font-weight: 700; font-size: 14.5px; color: var(--tinta); margin: 14px 0 6px; }
-.tw-ingreso input[type=email], .tw-ingreso input[type=password] {
+.tw-ingreso input[type=email], .tw-ingreso input[type=password], .tw-ingreso input[type=text] {
     width: 100%; font: inherit; font-size: 16px; color: var(--tinta); background: var(--papel);
     border: 2px solid var(--tinta); border-radius: 10px; padding: 11px 13px; outline: none; transition: box-shadow .15s, background .15s;
 }
@@ -485,6 +485,12 @@ body.tw-menu-abierto .tw-menu-link:nth-child(4) { animation-delay: .18s; }
 .tw-ingreso .tw-ingreso-recordar input { width: 18px; height: 18px; accent-color: var(--verde); }
 .tw-ingreso .tw-btn { width: 100%; }
 .tw-ingreso-error { margin: 0 0 4px; padding: 10px 12px; border-radius: 10px; background: #FFE7E0; border: 2px solid var(--naranja); color: #8A2410; font-weight: 600; font-size: 14.5px; }
+/* El segundo paso: el código que llega al correo. */
+.tw-ingreso-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #FFF4CC; border: 2px solid var(--tinta); color: var(--tinta); font-weight: 600; font-size: 14.5px; }
+.tw-ingreso-nota { margin: 0; color: var(--tinta-2); font-size: 15px; line-height: 1.5; }
+.tw-ingreso .tw-ingreso-codigo { font-size: 24px; letter-spacing: .4em; text-align: center; margin-bottom: 20px; }
+.tw-ingreso .tw-btn + .tw-ingreso-nota { margin-top: 14px; font-size: 14px; }
+.tw-ingreso-nota a { color: var(--verde); font-weight: 600; }
 .tw-perdido-senal { margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .tw-perdido-senal .tw-mano { font-size: 28px; margin: 0; transform: rotate(-2deg); display: inline-flex; align-items: flex-end; gap: 4px; }
 .tw-perdido-senal svg path { fill: none; stroke: var(--verde); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }

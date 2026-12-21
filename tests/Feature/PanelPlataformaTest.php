@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Central\IngresoController;
+use App\Http\Controllers\Central\TenantController;
 use App\Mail\CorreoConCodigoParaEliminar;
+use App\Mail\CorreoConCodigoParaIngresar;
 use App\Models\Administrador;
 use App\Models\Tenant;
-use App\Services\CodigoParaEliminarTienda;
+use App\Services\CodigoPorCorreo;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Tests\CreaTenantDePrueba;
@@ -49,9 +52,19 @@ class PanelPlataformaTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Entra como en la consola: la contraseña y después el código que llega al correo.
+     * Si la contraseña no pasa, devuelve esa respuesta.
+     */
     private function ingresar(string $email, string $clave)
     {
-        return $this->post($this->panel . '/login', ['email' => $email, 'password' => $clave]);
+        Mail::fake();
+        $respuesta = $this->post($this->panel . '/login', ['email' => $email, 'password' => $clave]);
+        if (!$respuesta->isRedirect($this->panel . '/login/codigo')) {
+            return $respuesta;
+        }
+
+        return $this->post($this->panel . '/login/codigo', ['codigo' => $this->codigoEnviado(CorreoConCodigoParaIngresar::class)]);
     }
 
     /** Elimina la tienda como en la consola: pide el código, lo lee del correo y lo escribe. */
@@ -64,11 +77,11 @@ class PanelPlataformaTest extends TestCase
         return $this->delete($tienda, ['codigo' => $this->codigoEnviado()]);
     }
 
-    /** El código del último correo que se mandó para eliminar una tienda. */
-    private function codigoEnviado(): string
+    /** El código del último correo de ese tipo que se mandó. */
+    private function codigoEnviado(string $tipo = CorreoConCodigoParaEliminar::class): string
     {
         $codigo = '';
-        Mail::assertSent(CorreoConCodigoParaEliminar::class, function ($correo) use (&$codigo) {
+        Mail::assertSent($tipo, function ($correo) use (&$codigo) {
             $codigo = $correo->codigo;
 
             return $correo->hasTo(self::EMAIL);
@@ -98,6 +111,104 @@ class PanelPlataformaTest extends TestCase
 
         // Desde el dominio de una tienda, el panel no existe.
         $this->get($this->urlTenant(config('plataforma.ruta') . '/login'))->assertNotFound();
+    }
+
+    /**
+     * Con el correo y la contraseña no alcanza: hace falta el código que llega al correo.
+     *
+     * @test
+     */
+    public function para_entrar_hace_falta_el_codigo_que_llega_al_correo()
+    {
+        Mail::fake();
+        $login = $this->panel . '/login';
+
+        // Sin haber escrito la contraseña, no hay código que escribir.
+        $this->get($login . '/codigo')->assertRedirect($login);
+
+        $this->post($login, ['email' => self::EMAIL, 'password' => self::CLAVE, 'recordarme' => '1'])->assertRedirect($login . '/codigo');
+        $this->assertGuest('plataforma');
+        $this->get($this->panel)->assertNotFound();
+        Mail::assertSent(CorreoConCodigoParaIngresar::class, function ($correo) {
+            return $correo->hasTo(self::EMAIL) && $correo->ip === '127.0.0.1';
+        });
+        $codigo = $this->codigoEnviado(CorreoConCodigoParaIngresar::class);
+        $this->get($login . '/codigo')->assertOk()
+            ->assertSee('Te mandamos un código de 6 números a <strong>' . self::EMAIL . '</strong>', false);
+
+        $mal = $codigo === '000000' ? '111111' : '000000';
+        $this->post($login . '/codigo', ['codigo' => $mal])->assertRedirect($login . '/codigo')
+            ->assertSessionHasErrors(['codigo' => 'Ese no es el código. Te quedan 4 intentos.']);
+        $this->assertGuest('plataforma');
+
+        $this->post($login . '/codigo', ['codigo' => $codigo])->assertRedirect($this->panel);
+        $this->assertAuthenticated('plataforma');
+        $this->get($this->panel)->assertOk();
+        $this->assertNotNull(Administrador::where('email', self::EMAIL)->value('remember_token'));   // "Recordarme"
+
+        // Usado, no sirve otra vez.
+        $this->post($this->panel . '/salir');
+        $this->post($login . '/codigo', ['codigo' => $codigo])->assertRedirect($login);
+        $this->assertGuest('plataforma');
+    }
+
+    /** @test */
+    public function el_codigo_para_entrar_vence_y_aguanta_cinco_intentos()
+    {
+        Mail::fake();
+        $login = $this->panel . '/login';
+        $conClave = function () use ($login) {
+            return $this->post($login, ['email' => self::EMAIL, 'password' => self::CLAVE]);
+        };
+
+        // Escribir la contraseña otra vez enseguida no manda otro: sigue valiendo el primero.
+        $conClave()->assertRedirect($login . '/codigo');
+        $conClave()->assertRedirect($login . '/codigo')->assertSessionHas('aviso', 'Ya te mandamos un código hace un momento: usá ese.');
+        Mail::assertSent(CorreoConCodigoParaIngresar::class, 1);
+        $codigo = $this->codigoEnviado(CorreoConCodigoParaIngresar::class);
+        $mal = $codigo === '000000' ? '111111' : '000000';
+
+        // Cinco equivocados y deja de valer, aunque después llegue el bueno.
+        for ($i = 1; $i < CodigoPorCorreo::INTENTOS; $i++) {
+            $this->post($login . '/codigo', ['codigo' => $mal])->assertSessionHasErrors('codigo');
+        }
+        $this->post($login . '/codigo', ['codigo' => $mal])->assertRedirect($login)
+            ->assertSessionHasErrors(['email' => 'El código venció o se probó demasiadas veces. Escribí de nuevo tu contraseña para recibir otro.']);
+        $this->post($login . '/codigo', ['codigo' => $codigo])->assertRedirect($login);
+        $this->assertGuest('plataforma');
+
+        // Otro, recién al minuto.
+        $conClave()->assertSessionHasErrors(['email' => 'Ya pediste un código hace un momento. Podés pedir otro en 1 minuto.']);
+        $this->travel(IngresoController::ESPERA_ENTRE_CODIGOS + 1)->minutes();
+        $conClave()->assertRedirect($login . '/codigo');
+        Mail::assertSent(CorreoConCodigoParaIngresar::class, 2);
+
+        // Y vence a los diez minutos.
+        $codigo = $this->codigoEnviado(CorreoConCodigoParaIngresar::class);
+        $this->travel(CodigoPorCorreo::MINUTOS + 1)->minutes();
+        $this->post($login . '/codigo', ['codigo' => $codigo])->assertRedirect($login)->assertSessionHasErrors('email');
+        $this->assertGuest('plataforma');
+    }
+
+    /**
+     * Si el correo no sale no se puede entrar; con PLATAFORMA_CODIGO_AL_INGRESAR=false
+     * (desde el servidor) se entra con la contraseña sola, como antes.
+     *
+     * @test
+     */
+    public function sin_correo_no_se_entra_salvo_que_se_apague_el_codigo()
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('El servidor de correo no responde'));
+        $datos = ['email' => self::EMAIL, 'password' => self::CLAVE];
+
+        $this->post($this->panel . '/login', $datos)->assertSessionHasErrors([
+            'email' => 'No se pudo mandar el código por correo, así que no se puede entrar. Revisá la configuración de correo del servidor.',
+        ]);
+        $this->assertGuest('plataforma');
+
+        config(['plataforma.codigo_al_ingresar' => false]);
+        $this->post($this->panel . '/login', $datos)->assertRedirect($this->panel);
+        $this->assertAuthenticated('plataforma');
     }
 
     /** @test */
@@ -333,7 +444,7 @@ class PanelPlataformaTest extends TestCase
         $mal = $codigo === '000000' ? '111111' : '000000';
 
         // Cinco equivocados y deja de valer, aunque después llegue el bueno.
-        for ($i = 1; $i < CodigoParaEliminarTienda::INTENTOS; $i++) {
+        for ($i = 1; $i < CodigoPorCorreo::INTENTOS; $i++) {
             $this->delete($tienda, ['codigo' => $mal])->assertSessionHasErrors('codigo');
         }
         $this->delete($tienda, ['codigo' => $mal])->assertRedirect($tienda . '/editar')
@@ -342,18 +453,18 @@ class PanelPlataformaTest extends TestCase
         $this->assertNotNull(Tenant::find(self::TENANT_ID));
 
         // Otro código recién a la hora del anterior, aunque ese ya no valga.
-        $this->travel(CodigoParaEliminarTienda::MINUTOS + 1)->minutes();
+        $this->travel(CodigoPorCorreo::MINUTOS + 1)->minutes();
         $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/editar')
             ->assertSessionHas('error', 'Ya pediste un código hace poco. Podés pedir otro en 49 minutos.');
         Mail::assertSent(CorreoConCodigoParaEliminar::class, 1);
 
-        $this->travel(CodigoParaEliminarTienda::ESPERA_MINUTOS)->minutes();
+        $this->travel(TenantController::ESPERA_PARA_ELIMINAR)->minutes();
         $this->post($tienda . '/eliminar')->assertRedirect($tienda . '/eliminar');
         Mail::assertSent(CorreoConCodigoParaEliminar::class, 2);
 
         // Y vence a los diez minutos.
         $codigo = $this->codigoEnviado();
-        $this->travel(CodigoParaEliminarTienda::MINUTOS + 1)->minutes();
+        $this->travel(CodigoPorCorreo::MINUTOS + 1)->minutes();
         $this->delete($tienda, ['codigo' => $codigo])->assertRedirect($tienda . '/editar')->assertSessionHas('error');
         $this->assertNotNull(Tenant::find(self::TENANT_ID));
     }

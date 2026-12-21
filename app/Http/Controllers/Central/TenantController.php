@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Central;
 use App\Http\Controllers\Controller;
 use App\Models\Configuracion;
 use App\Models\Tenant;
+use App\Mail\CorreoConCodigoParaEliminar;
 use App\Models\User;
-use App\Services\CodigoParaEliminarTienda;
+use App\Services\CodigoPorCorreo;
 use App\Services\ResumenDeTiendas;
 use App\Support\DominioDeLaPlataforma;
 use Illuminate\Http\Request;
@@ -33,6 +34,9 @@ class TenantController extends Controller
      * comodín cubre *.tiendawa.com.ar pero no a.b.tiendawa.com.ar. Sin guion en las puntas.
      */
     const SUBDOMINIO = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/';
+
+    /** Minutos entre un código para eliminar una tienda y el siguiente. */
+    const ESPERA_PARA_ELIMINAR = 60;
 
     public function index()
     {
@@ -193,13 +197,16 @@ class TenantController extends Controller
 
     /**
      * Eliminar pide un código que llega al correo de quien está en la consola: con la
-     * contraseña sola no alcanza para borrar tiendas (ver CodigoParaEliminarTienda).
+     * contraseña sola no alcanza para borrar tiendas (ver CodigoPorCorreo).
      */
-    public function pedirCodigoParaEliminar(Tenant $tenant, CodigoParaEliminarTienda $codigos)
+    public function pedirCodigoParaEliminar(Tenant $tenant, CodigoPorCorreo $codigos)
     {
         $admin = auth('plataforma')->user();
+        $para = $this->paraEliminar($tenant);
         try {
-            $enviado = $codigos->enviar($admin, $tenant);
+            $enviado = $codigos->enviar($admin, $para, self::ESPERA_PARA_ELIMINAR, function ($codigo) use ($admin, $tenant) {
+                return new CorreoConCodigoParaEliminar($admin, $tenant, $codigo, CodigoPorCorreo::MINUTOS);
+            });
         } catch (Throwable $e) {
             report($e);
 
@@ -212,45 +219,43 @@ class TenantController extends Controller
         }
 
         // Todavía no pasó la hora: si el último código sigue valiendo, a escribirlo.
-        $cuando = $this->cuandoPedirOtro($codigos->minutosParaPedirOtro($admin, $tenant));
-        if ($codigos->pendiente($admin, $tenant)) {
-            return redirect()->route('plataforma.tiendas.eliminar', $tenant)->with('aviso', 'Ya te mandamos un código: usá ese. ' . $cuando);
+        if ($codigos->pendiente($admin, $para)) {
+            return redirect()->route('plataforma.tiendas.eliminar', $tenant)
+                ->with('aviso', 'Ya te mandamos un código: usá ese. ' . $codigos->avisoDeEspera($admin, $para));
         }
 
-        return redirect()->route('plataforma.tiendas.edit', $tenant)->with('error', 'Ya pediste un código hace poco. ' . $cuando);
+        return redirect()->route('plataforma.tiendas.edit', $tenant)
+            ->with('error', 'Ya pediste un código hace poco. ' . $codigos->avisoDeEspera($admin, $para));
     }
 
     /** Donde se escribe el código que llegó por correo. */
-    public function eliminar(Tenant $tenant, CodigoParaEliminarTienda $codigos)
+    public function eliminar(Tenant $tenant, CodigoPorCorreo $codigos)
     {
         $admin = auth('plataforma')->user();
-        if (!$codigos->pendiente($admin, $tenant)) {
+        if (!$codigos->pendiente($admin, $this->paraEliminar($tenant))) {
             return redirect()->route('plataforma.tiendas.edit', $tenant);
         }
 
         return view('central.tiendas.eliminar', [
             'tienda'  => $tenant,
             'correo'  => $admin->email,
-            'minutos' => CodigoParaEliminarTienda::MINUTOS,
+            'minutos' => CodigoPorCorreo::MINUTOS,
         ]);
     }
 
-    public function destroy(Request $request, Tenant $tenant, CodigoParaEliminarTienda $codigos)
+    public function destroy(Request $request, Tenant $tenant, CodigoPorCorreo $codigos)
     {
         $admin = auth('plataforma')->user();
-        $resultado = $codigos->verificar($admin, $tenant, (string) $request->input('codigo'));
+        $para = $this->paraEliminar($tenant);
+        $resultado = $codigos->verificar($admin, $para, (string) $request->input('codigo'));
 
-        if ($resultado === CodigoParaEliminarTienda::INCORRECTO) {
-            $quedan = $codigos->intentosQueQuedan($admin, $tenant);
-
-            return redirect()->route('plataforma.tiendas.eliminar', $tenant)->withErrors([
-                'codigo' => 'Ese no es el código. ' . ($quedan === 1 ? 'Te queda 1 intento.' : "Te quedan {$quedan} intentos."),
-            ]);
+        if ($resultado === CodigoPorCorreo::INCORRECTO) {
+            return redirect()->route('plataforma.tiendas.eliminar', $tenant)
+                ->withErrors(['codigo' => $codigos->avisoDeIncorrecto($admin, $para)]);
         }
-        if ($resultado === CodigoParaEliminarTienda::VENCIDO) {
+        if ($resultado === CodigoPorCorreo::VENCIDO) {
             return redirect()->route('plataforma.tiendas.edit', $tenant)
-                ->with('error', 'El código venció o se probó demasiadas veces, así que la tienda no se eliminó. '
-                    . $this->cuandoPedirOtro($codigos->minutosParaPedirOtro($admin, $tenant)));
+                ->with('error', 'El código venció o se probó demasiadas veces, así que la tienda no se eliminó. ' . $codigos->avisoDeEspera($admin, $para));
         }
 
         $nombre = $tenant->nombre;
@@ -259,13 +264,10 @@ class TenantController extends Controller
         return redirect()->route('plataforma.panel')->with('success', "Tienda \"{$nombre}\" eliminada.");
     }
 
-    private function cuandoPedirOtro(int $minutos): string
+    /** Cada tienda tiene su código: el de una no sirve para borrar otra. */
+    private function paraEliminar(Tenant $tenant): string
     {
-        if ($minutos <= 0) {
-            return 'Podés pedir otro código.';
-        }
-
-        return 'Podés pedir otro en ' . ($minutos === 1 ? '1 minuto.' : $minutos . ' minutos.');
+        return 'eliminar_' . $tenant->getKey();
     }
 
     /**
