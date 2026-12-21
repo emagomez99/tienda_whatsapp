@@ -78,7 +78,7 @@ class DashboardMesTest extends TestCase
             ->assertViewHas('pedidosStats', function ($stats) {
                 return $stats['confirmados'] === 1 && (float) $stats['totales_mes']->first()->total === 700.0;
             })
-            ->assertSee('Total oct');
+            ->assertSeeInOrder(['confirmados', 'octubre', 'vendido', 'octubre']);
     }
 
     public function test_un_mes_pasado_muestra_sus_ventas()
@@ -89,8 +89,24 @@ class DashboardMesTest extends TestCase
                 // el cancelado no suma.
                 return $stats['confirmados'] === 2 && (float) $stats['totales_mes']->first()->total === 3500.0;
             })
-            ->assertSee('Total sep')
+            ->assertSeeInOrder(['confirmados', 'septiembre', 'vendido', 'septiembre'])
             ->assertSee('Pedidos de septiembre 2026');
+    }
+
+    public function test_con_varias_monedas_primero_va_la_de_la_tienda()
+    {
+        // En dólares se vendió más (en números), pero la cifra grande es la de la tienda.
+        $this->enTenant(function () {
+            $dolar = Moneda::create(['nombre' => 'Dólar', 'codigo' => 'USD', 'simbolo' => 'U$S', 'cotizacion' => 1500]);
+            $this->pedido('2026-10-05 10:00:00', 'confirmado', 90000, $dolar);
+        });
+
+        $this->dashboard()->assertOk()
+            ->assertViewHas('pedidosStats', function ($stats) {
+                return $stats['totales_mes']->pluck('moneda_simbolo')->all() === ['$', 'U$S']
+                    && $stats['por_cobrar']->pluck('moneda_simbolo')->all() === ['$', 'U$S'];
+            })
+            ->assertSeeInOrder(['$700', 'U$S90.000', 'vendido']);
     }
 
     public function test_por_cobrar_suma_los_confirmados_sin_pagar_de_todos_los_meses()
@@ -105,7 +121,7 @@ class DashboardMesTest extends TestCase
                 // 1000 (septiembre) + 700 (octubre): no mira el mes, ni el cancelado ni el pagado.
                 return $stats['por_cobrar_pedidos'] === 2 && (float) $stats['por_cobrar']->first()->total === 1700.0;
             })
-            ->assertSee('Por cobrar')->assertSee('$1.700')
+            ->assertSeeInOrder(['$1.700', 'por cobrar', 'de 2 pedidos'])
             ->assertSee('vista=por-cobrar', false);
     }
 

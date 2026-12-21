@@ -44,6 +44,12 @@ class MesTest extends TestCase
         $this->assertSame('septiembre 2026', $mes->nombre());
     }
 
+    public function test_el_nombre_lleva_el_anio_solo_si_no_es_este()
+    {
+        $this->assertSame('septiembre', Mes::desdeParametro('2026-09')->nombreSinElAnioActual());
+        $this->assertSame('diciembre 2025', Mes::desdeParametro('2025-12')->nombreSinElAnioActual());
+    }
+
     public function test_el_periodo_cubre_el_mes_entero()
     {
         $mes = Mes::desdeParametro('2026-02');

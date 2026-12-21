@@ -13,6 +13,15 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    /**
+     * Orden de los montos por moneda: Inicio muestra el primero grande y los demás
+     * en una línea chica, así que primero va la moneda de la tienda (la base; un
+     * total sin moneda también cuenta como de la tienda) y después el resto, de
+     * mayor a menor. Sin orden, la base de datos los devuelve como le queda cómodo
+     * y la cifra grande podía cambiar de moneda de una carga a otra.
+     */
+    const LA_DE_LA_TIENDA_PRIMERO = 'COALESCE(m.es_base, true) DESC, SUM(pt.total) DESC';
+
     public function __construct()
     {
         $this->middleware('permiso:dashboard.ver');
@@ -63,7 +72,8 @@ class DashboardController extends Controller
                                 ->where('p.estado', 'confirmado')
                                 ->whereBetween('p.created_at', $periodo)
                                 ->select('m.nombre as moneda_nombre', 'm.simbolo as moneda_simbolo', DB::raw('SUM(pt.total) as total'))
-                                ->groupBy('pt.moneda_id', 'm.nombre', 'm.simbolo')
+                                ->groupBy('pt.moneda_id', 'm.nombre', 'm.simbolo', 'm.es_base')
+                                ->orderByRaw(self::LA_DE_LA_TIENDA_PRIMERO)
                                 ->get(),
             // Lo que falta cobrar, de todos los meses: confirmados sin marcar como pagados
             // (un pendiente todavía no es una venta). Por moneda, como el total del mes.
@@ -73,8 +83,9 @@ class DashboardController extends Controller
                                 ->where('p.estado', 'confirmado')
                                 ->whereNull('p.pagado_at')
                                 ->select('m.simbolo as moneda_simbolo', DB::raw('SUM(pt.total) as total'))
-                                ->groupBy('pt.moneda_id', 'm.simbolo')
+                                ->groupBy('pt.moneda_id', 'm.simbolo', 'm.es_base')
                                 ->havingRaw('SUM(pt.total) <> 0')
+                                ->orderByRaw(self::LA_DE_LA_TIENDA_PRIMERO)
                                 ->get(),
             'por_cobrar_pedidos' => Pedido::porCobrar()->count(),
         ];

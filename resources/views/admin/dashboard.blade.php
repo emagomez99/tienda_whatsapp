@@ -39,85 +39,87 @@
     </form>
 </div>
 
-{{-- Números: tarjetas chicas (rótulo + cifra). Las que piden atención (sin stock,
-     pendientes) se tiñen de amarillo; el aspecto sale de .panel-dato en admin.css. --}}
-<div class="row g-2 mb-4">
-    <div class="col-6 col-md-4 col-xl">
-        <a href="{{ route('admin.productos.index') }}" class="panel-dato">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Productos</div>
-                <div class="panel-dato-valor">{{ $stats['productos'] }}</div>
-                <div class="panel-dato-nota text-success"><i class="bi bi-check-circle-fill"></i> {{ $stats['productos_disponibles'] }} disponibles</div>
-            </div></div>
+{{-- Resumen: una sola tarjeta con los números de a dos por tema (productos,
+     pedidos, ventas). Cada número es un recuadro que se toca para ver el detalle
+     (lo dice la flechita al lado del rótulo) y dice debajo qué es, como una frase
+     ("21 / pendientes ›"). Los que piden atención (sin stock, pendientes, por
+     cobrar) van sobre amarillo y siempre segundos en su tema, para que el
+     amarillo caiga en el mismo lugar en los tres. Los que cambian con el mes
+     elegido arriba lo dicen en una línea chica debajo ("🗓 septiembre"), como el
+     "de 11 pedidos" de por cobrar; los demás cuentan todo, de cualquier mes. --}}
+@php
+    $delMes   = $mes->nombreSinElAnioActual();
+    $numero   = function ($n) { return number_format($n, 0, ',', '.'); };
+    $enPlata  = function ($fila) {
+        return ($fila->moneda_simbolo ?? '$') . number_format($fila->total, 0, ',', '.');
+    };
+    // Las otras monedas, en una línea chica: si no entran, bajan enteras (cada monto
+    // es una pieza que no se parte), en vez de esconderse detrás de unos "...".
+    $otrasMonedas = function ($filas) use ($enPlata) {
+        return $filas->slice(1)->map(function ($fila) use ($enPlata) {
+            return '<span class="text-nowrap">' . e($enPlata($fila)) . '</span>';
+        })->implode(' · ');
+    };
+    $sinStock   = $stats['productos_sin_stock'];
+    $pendientes = $pedidosStats['pendientes'];
+    $vendido    = $pedidosStats['totales_mes'];
+    $porCobrar  = $pedidosStats['por_cobrar'];
+    $deudores   = $pedidosStats['por_cobrar_pedidos'];
+    $confirmadosDelMes = route('admin.pedidos.index', ['estado' => 'confirmado'] + $rangoDelMes);
+@endphp
+<div class="card resumen mb-4">
+    <x-resumen-grupo titulo="Productos" icono="bi-box-seam">
+        <x-slot name="nota"><i class="bi bi-check-circle-fill"></i> {{ $numero($stats['productos_disponibles']) }} disponibles</x-slot>
+        <a href="{{ route('admin.productos.index') }}" class="resumen-dato">
+            <span class="resumen-valor cifras">{{ $numero($stats['productos']) }}</span>
+            <span class="resumen-rotulo">en total</span>
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-xl">
-        <a href="{{ route('admin.productos.index', ['stock' => 'sin']) }}" class="panel-dato{{ $stats['productos_sin_stock'] > 0 ? ' panel-dato-alerta' : '' }}">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Sin stock</div>
-                <div class="panel-dato-valor {{ $stats['productos_sin_stock'] > 0 ? 'text-warning-emphasis' : 'text-muted' }}">
-                    {{ $stats['productos_sin_stock'] }}
-                    @if($stats['productos_sin_stock'] > 0)
-                        <i class="bi bi-exclamation-triangle-fill fs-6"></i>
-                    @endif
-                </div>
-            </div></div>
+        <a href="{{ route('admin.productos.index', ['stock' => 'sin']) }}" class="resumen-dato{{ $sinStock > 0 ? ' alerta' : '' }}">
+            <span class="resumen-valor cifras {{ $sinStock > 0 ? 'text-warning-emphasis' : 'text-muted' }}">
+                {{ $numero($sinStock) }}@if($sinStock > 0) <i class="bi bi-exclamation-triangle-fill"></i>@endif
+            </span>
+            <span class="resumen-rotulo">sin stock</span>
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-xl">
-        <a href="{{ route('admin.pedidos.index', ['estado' => 'pendiente']) }}" class="panel-dato{{ $pedidosStats['pendientes'] > 0 ? ' panel-dato-alerta' : '' }}">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Pendientes</div>
-                <div class="panel-dato-valor {{ $pedidosStats['pendientes'] > 0 ? 'text-warning-emphasis' : 'text-muted' }}">
-                    {{ $pedidosStats['pendientes'] }}
-                    @if($pedidosStats['pendientes'] > 0)
-                        <i class="bi bi-hourglass-split fs-6"></i>
-                    @endif
-                </div>
-            </div></div>
+    </x-resumen-grupo>
+
+    <x-resumen-grupo titulo="Pedidos" icono="bi-bag-check">
+        <a href="{{ $confirmadosDelMes }}" class="resumen-dato">
+            <span class="resumen-valor cifras">{{ $numero($pedidosStats['confirmados']) }}</span>
+            <span class="resumen-rotulo">confirmados</span>
+            <span class="resumen-nota"><i class="bi bi-calendar3" aria-hidden="true"></i> <span class="visually-hidden">en</span> {{ $delMes }}</span>
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-xl">
-        <a href="{{ route('admin.pedidos.index', ['estado' => 'confirmado'] + $rangoDelMes) }}" class="panel-dato">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Confirmados {{ $mes->nombreCorto() }}</div>
-                <div class="panel-dato-valor">{{ $pedidosStats['confirmados'] }}</div>
-            </div></div>
+        <a href="{{ route('admin.pedidos.index', ['estado' => 'pendiente']) }}" class="resumen-dato{{ $pendientes > 0 ? ' alerta' : '' }}">
+            <span class="resumen-valor cifras {{ $pendientes > 0 ? 'text-warning-emphasis' : 'text-muted' }}">
+                {{ $numero($pendientes) }}@if($pendientes > 0) <i class="bi bi-hourglass-split"></i>@endif
+            </span>
+            <span class="resumen-rotulo">pendientes</span>
         </a>
-    </div>
-    <div class="col-6 col-md-4 col-xl">
-        <div class="panel-dato">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Total {{ $mes->nombreCorto() }}</div>
-                @forelse($pedidosStats['totales_mes'] as $tm)
-                    <div class="{{ $loop->first ? 'panel-dato-valor' : 'fw-bold mt-1' }} text-success cifras">
-                        {{ $tm->moneda_simbolo ?? '$' }}{{ number_format($tm->total, 0, ',', '.') }}
-                    </div>
-                @empty
-                    <div class="panel-dato-valor text-muted">$0</div>
-                @endforelse
-            </div></div>
-        </div>
-    </div>
-    {{-- Lo que te deben: todos los confirmados sin marcar como pagados, de cualquier mes. --}}
-    <div class="col-6 col-md-4 col-xl">
+    </x-resumen-grupo>
+
+    {{-- Con varias monedas, la de la tienda va grande y las otras en una línea chica
+         abajo. Lo vendido lleva a los mismos pedidos que "confirmados": son esos.
+         Por cobrar: todos los confirmados sin marcar como pagados, de cualquier mes. --}}
+    <x-resumen-grupo titulo="Ventas" icono="bi-cash-stack">
+        <a href="{{ $confirmadosDelMes }}" class="resumen-dato">
+            <span class="resumen-valor cifras {{ $vendido->isEmpty() ? 'text-muted' : 'text-success' }}">{{ $vendido->isEmpty() ? '$0' : $enPlata($vendido->first()) }}</span>
+            @if($vendido->count() > 1)
+                <span class="resumen-otras cifras text-success">{!! $otrasMonedas($vendido) !!}</span>
+            @endif
+            <span class="resumen-rotulo">vendido</span>
+            <span class="resumen-nota"><i class="bi bi-calendar3" aria-hidden="true"></i> <span class="visually-hidden">en</span> {{ $delMes }}</span>
+        </a>
         <a href="{{ route('admin.pedidos.index', ['vista' => 'por-cobrar', 'desde' => '', 'hasta' => '']) }}"
-           class="panel-dato{{ $pedidosStats['por_cobrar_pedidos'] > 0 ? ' panel-dato-alerta' : '' }}">
-            <div class="card"><div class="card-body">
-                <div class="panel-rotulo">Por cobrar</div>
-                @forelse($pedidosStats['por_cobrar'] as $pc)
-                    <div class="{{ $loop->first ? 'panel-dato-valor' : 'fw-bold mt-1' }} text-warning-emphasis cifras">
-                        {{ $pc->moneda_simbolo ?? '$' }}{{ number_format($pc->total, 0, ',', '.') }}
-                    </div>
-                @empty
-                    <div class="panel-dato-valor text-muted">$0</div>
-                @endforelse
-                @if($pedidosStats['por_cobrar_pedidos'] > 0)
-                    <div class="panel-dato-nota text-muted">Total pedidos por cobrar: {{ $pedidosStats['por_cobrar_pedidos'] }}</div>
-                @endif
-            </div></div>
+           class="resumen-dato{{ $deudores > 0 ? ' alerta' : '' }}">
+            <span class="resumen-valor cifras {{ $porCobrar->isEmpty() ? 'text-muted' : 'text-warning-emphasis' }}">{{ $porCobrar->isEmpty() ? '$0' : $enPlata($porCobrar->first()) }}</span>
+            @if($porCobrar->count() > 1)
+                <span class="resumen-otras cifras text-warning-emphasis">{!! $otrasMonedas($porCobrar) !!}</span>
+            @endif
+            <span class="resumen-rotulo">por cobrar</span>
+            @if($deudores > 0)
+                <span class="resumen-nota">de {{ $numero($deudores) }} {{ $deudores == 1 ? 'pedido' : 'pedidos' }}</span>
+            @endif
         </a>
-    </div>
+    </x-resumen-grupo>
 </div>
 
 {{-- Contenido principal --}}

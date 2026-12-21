@@ -80,10 +80,12 @@ class Mes
         return $this->inicio->translatedFormat('F Y');
     }
 
-    /** "sep" */
-    public function nombreCorto()
+    /** "septiembre" si es de este año; "septiembre 2025" si no: el año sólo cuando hace falta. */
+    public function nombreSinElAnioActual()
     {
-        return $this->inicio->translatedFormat('M');
+        return $this->inicio->year === Carbon::now()->year
+            ? $this->inicio->translatedFormat('F')
+            : $this->nombre();
     }
 
     public function esActual()

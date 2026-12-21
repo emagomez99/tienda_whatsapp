@@ -458,7 +458,8 @@ body {
 .panel-barra-guardar-punto { font-size: .5rem; vertical-align: middle; }
 
 /* ── Inicio ─────────────────────────────────────────────────────────────── */
-/* Números del mes: tarjetas chicas con rótulo y cifra. */
+/* Tarjetas chicas con rótulo y cifra (también en el historial de un producto y
+   en la consola de la plataforma). */
 .panel-dato { display: block; height: 100%; color: inherit; text-decoration: none; }
 .panel-dato .card { height: 100%; }
 .panel-dato .card-body { padding: .7rem 1rem; }
@@ -466,6 +467,79 @@ a.panel-dato:hover .card { border-color: var(--panel-borde-fuerte); }
 .panel-dato-valor { font-size: 1.5rem; font-weight: 700; line-height: 1.1; margin-top: .25rem; }
 .panel-dato-nota { font-size: .75rem; margin-top: .25rem; }
 .panel-dato-alerta .card { border-color: var(--bs-warning-border-subtle); background: var(--bs-warning-bg-subtle); }
+
+/* Resumen de Inicio: una sola tarjeta con los números de a dos por tema
+   (x-resumen-grupo), separados por una línea fina en vez de ir en tarjetas
+   sueltas. Los tres temas en fila en pantallas anchas; en las medianas, dos
+   arriba y ventas abajo; en el teléfono, uno debajo del otro. */
+.resumen {
+    display: grid; grid-template-columns: 1fr; gap: 1px;
+    background: var(--panel-borde);          /* lo que asoma por el hueco de 1px es la línea */
+    overflow: hidden;
+}
+@media (min-width: 768px) {
+    .resumen { grid-template-columns: 1fr 1fr; }
+    .resumen-grupo:last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1200px) {
+    .resumen { grid-template-columns: repeat(3, 1fr); }
+    .resumen-grupo:last-child { grid-column: auto; }
+}
+.resumen-grupo { display: flex; flex-direction: column; min-width: 0; padding: .6rem; background: var(--panel-superficie); }
+.resumen-titulo {
+    display: flex; align-items: center; gap: .35rem;
+    padding: 0 .1rem .4rem;
+    font-size: .78rem; font-weight: 600; color: var(--panel-texto-suave);
+}
+.resumen-titulo > .bi { color: var(--panel-acento); }
+.resumen-titulo-nota { margin-left: auto; font-size: .72rem; font-weight: 500; color: var(--bs-success-text-emphasis); white-space: nowrap; }
+/* flex: 1 para que, con los temas en fila, los recuadros terminen parejos abajo. */
+.resumen-datos { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+
+/* Un número: un recuadro con la cifra grande y debajo qué es. Todos los recuadros
+   tienen fondo (no sólo los amarillos), así los dos de cada tema pesan parecido y
+   se ven como algo que se toca. Si pide atención, el fondo es amarillo. */
+.resumen-dato {
+    display: flex; flex-direction: column; min-width: 0;
+    padding: .45rem .6rem; border-radius: var(--panel-radio-control);
+    color: inherit; text-decoration: none;
+    background: var(--panel-superficie-suave);
+    container-type: inline-size;             /* la cifra se mide contra este ancho */
+}
+a.resumen-dato:hover { background: var(--panel-superficie-pulsada); }
+a.resumen-dato:focus-visible { outline: 2px solid var(--panel-acento); outline-offset: -2px; }
+.resumen-dato.alerta, a.resumen-dato.alerta:hover { background: var(--bs-warning-bg-subtle); }
+a.resumen-dato.alerta:hover { box-shadow: inset 0 0 0 1px var(--bs-warning-border-subtle); }
+/* La flechita al final del rótulo: "esto se toca". Va pegada a la última palabra
+   (inline, sin espacio) para que, si el rótulo se parte, no quede sola abajo. */
+a.resumen-dato .resumen-rotulo::after {
+    content: "\F285";                        /* bi-chevron-right */
+    font-family: "bootstrap-icons"; font-size: .7em;
+    margin-left: .25rem; opacity: .5;
+    transition: margin-left .15s, opacity .15s;
+}
+a.resumen-dato:hover .resumen-rotulo::after { margin-left: .4rem; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { a.resumen-dato .resumen-rotulo::after { transition: none; } }
+/* En el teléfono, márgenes un poco más justos: ahí cada línea de alto cuenta. */
+@media (max-width: 575.98px) {
+    .resumen-grupo { padding: .5rem; }
+    .resumen-titulo { padding-bottom: .3rem; }
+    .resumen-datos { gap: .35rem; }
+    .resumen-dato { padding: .35rem .5rem; }
+}
+/* La cifra va siempre en una línea ("$9.682.73" arriba y "7" abajo se lee mal):
+   si el lugar es angosto, se achica en vez de cortarse. */
+.resumen-valor {
+    font-size: 1.5rem; font-size: clamp(1.1rem, 15cqi, 1.5rem);
+    font-weight: 700; line-height: 1.15; white-space: nowrap;
+}
+.resumen-valor .bi { font-size: .8em; }
+.resumen-otras { font-size: .75rem; font-weight: 600; line-height: 1.3; }
+.resumen-rotulo { font-size: .75rem; line-height: 1.3; color: var(--panel-texto-suave); }
+/* Un dato más, chico y tenue, debajo del rótulo: de qué mes es ("🗓 septiembre")
+   o de cuántos pedidos ("de 11 pedidos"). */
+.resumen-nota { font-size: .7rem; line-height: 1.3; color: var(--panel-texto-tenue); white-space: nowrap; }
+.resumen-nota .bi { font-size: .9em; }
 
 /* Acciones rápidas: filas con ícono, qué hace y una flecha. */
 .accion-rapida {
