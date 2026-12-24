@@ -165,6 +165,30 @@ class GaleriaProductoTest extends TestCase
         $this->assertCount(3, $this->urls());
     }
 
+    /**
+     * En el listado de la tienda, con varias fotos la tarjeta las trae todas en orden
+     * para deslizarlas; con una sola, la tarjeta de siempre.
+     *
+     * @test
+     */
+    public function en_la_tienda_la_tarjeta_desliza_las_fotos_si_hay_varias()
+    {
+        $html = $this->get($this->urlTenant('/'))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'class="fotos-lista"'));
+        $this->assertSame(3, substr_count($html, 'class="fotos-foto"'));
+        $this->assertSame(1, substr_count($html, 'aria-label="Foto siguiente"'));
+        $orden = array_map(function ($url) use ($html) { return strpos($html, $url); }, ['https://cdn.test/a.jpg', 'https://cdn.test/b.jpg', 'storage/productos/c.jpg']);
+        $this->assertSame($orden, array_values(array_filter($orden)), 'están las tres');
+        $this->assertTrue($orden[0] < $orden[1] && $orden[1] < $orden[2], 'la principal primero, después las adicionales en orden');
+
+        // Con una sola foto no hay nada que deslizar.
+        $this->guardar(['principal'])->assertSessionHasNoErrors();
+        $html = $this->get($this->urlTenant('/'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('class="fotos-lista"', $html);
+        $this->assertStringContainsString('https://cdn.test/a.jpg', $html);
+    }
+
     /** @test */
     public function sin_imagenes_queda_sin_principal()
     {

@@ -85,6 +85,7 @@
 @endif
 
 @push('scripts')
+@include('partials.fotos-deslizables-js')
 <script>
 // +/- del grid (delegado para funcionar con carga dinámica)
 document.addEventListener('click', function (e) {

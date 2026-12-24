@@ -1062,7 +1062,8 @@ class Producto extends Model
      */
     public function scopeParaLaGrilla($query)
     {
-        return $query->with(['proveedor', 'etiquetasPublicas', 'especificaciones', 'moneda']);
+        // imagenes: las fotos adicionales, que se deslizan en la tarjeta.
+        return $query->with(['proveedor', 'etiquetasPublicas', 'especificaciones', 'moneda', 'imagenes']);
     }
 
     public function scopeDisponibles($query)

@@ -15,7 +15,7 @@
     $colorTienda    = App\Models\Configuracion::colorPrimario();
 @endphp
 <div class="vista-previa-producto" id="vista-previa-producto"
-     style="--preview-primario: {{ $colorTienda->hex() }}; --preview-primario-texto: {{ $colorTienda->textoLegible()->hex() }};">
+     style="--preview-primario: {{ $colorTienda->hex() }}; --preview-primario-texto: {{ $colorTienda->textoLegible()->hex() }}; --preview-primario-tinta: {{ $colorTienda->legibleSobreBlanco()->hex() }};">
     <div class="small text-muted mb-2"><i class="bi bi-eye"></i> Así se ve en la tienda</div>
 
     <div id="vp-aviso" class="alert alert-warning small py-2 px-3 mb-2 d-none">
@@ -24,10 +24,12 @@
 
     {{-- La tienda es clara: su vista previa también, aunque el panel esté en modo oscuro. --}}
     <div class="card vp-card" id="vp-card" data-bs-theme="light">
-        <div class="position-relative" style="height: 170px;">
-            <img id="vp-imagen" src="/img/no-image.svg" alt=""
-                 style="width: 100%; height: 100%; object-fit: contain; background: #fff;"
-                 onerror="this.onerror=null;this.src='/img/no-image.svg';">
+        {{-- Las fotos de la galería, en su orden: con varias se deslizan como en la tienda. --}}
+        <div class="position-relative vp-fotos" id="vp-fotos" style="height: 170px;" data-fotos>
+            <div class="fotos-lista" id="vp-fotos-lista"></div>
+            <button type="button" class="fotos-flecha anterior d-none" aria-label="Foto anterior" disabled><i class="bi bi-chevron-left"></i></button>
+            <button type="button" class="fotos-flecha siguiente d-none" aria-label="Foto siguiente"><i class="bi bi-chevron-right"></i></button>
+            <div class="fotos-puntos d-none" id="vp-fotos-puntos" aria-hidden="true"></div>
             <span id="vp-encargue" class="badge bg-warning text-dark position-absolute d-none" style="top: 9px; left: 9px; font-size: .72rem;">
                 <i class="bi bi-clock"></i> Por encargue
             </span>
@@ -69,10 +71,35 @@
     }
     .vp-agotado span { background: rgba(0,0,0,.48); color: #fff; padding: .25rem .9rem; border-radius: 4px; }
     .vp-etiqueta { background: rgba(13,202,240,.12); color: #0a6a77; font-size: .7rem; }
+    /* Las fotos que se deslizan: las mismas reglas que la tarjeta de la tienda (tienda.css). */
+    .vp-fotos .fotos-lista {
+        display: flex; height: 100%; overflow-x: auto; overflow-y: hidden;
+        scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+    }
+    .vp-fotos .fotos-lista::-webkit-scrollbar { display: none; }
+    .vp-fotos .fotos-foto { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+    .vp-fotos .fotos-foto img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    .vp-fotos .fotos-flecha {
+        position: absolute; top: 50%; transform: translateY(-50%); z-index: 2;
+        width: 28px; height: 28px; padding: 0; display: flex; align-items: center; justify-content: center;
+        border: 1px solid #e7e9ee; border-radius: 50%; background: rgba(255,255,255,.92); color: #1d2433;
+        opacity: 0; transition: opacity .2s;
+    }
+    .vp-fotos .fotos-flecha.anterior { left: 6px; }
+    .vp-fotos .fotos-flecha.siguiente { right: 6px; }
+    .vp-card:hover .fotos-flecha:not(:disabled), .vp-fotos .fotos-flecha:focus-visible { opacity: 1; }
+    .vp-fotos .fotos-flecha:disabled { pointer-events: none; }
+    .vp-fotos .fotos-flecha.d-none { display: none; }
+    .vp-fotos .fotos-puntos { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 5px; pointer-events: none; }
+    .vp-fotos .fotos-puntos.d-none { display: none; }
+    .vp-fotos .fotos-puntos span { width: 6px; height: 6px; border-radius: 3px; background: rgba(29,36,51,.25); transition: width .2s, background .2s; }
+    .vp-fotos .fotos-puntos span.activo { width: 14px; background: var(--preview-primario-tinta); }
+    .vp-agotado { pointer-events: none; }
 </style>
 @endpush
 
 @push('scripts')
+@include('partials.fotos-deslizables-js')
 <script>
 (function () {
     var form = document.getElementById('form-producto');
@@ -115,10 +142,43 @@
         return formatearPrecio(isNaN(valor) ? 0 : valor, simbolo);
     }
 
-    // La principal es la primera de la galería (partials/galeria).
-    function imagen() {
-        var primera = form.querySelector('#galeria-items .galeria-item img');
-        return primera ? primera.getAttribute('src') : '/img/no-image.svg';
+    // Las fotos en el orden de la galería (partials/galeria): la primera es la principal.
+    function fotos() {
+        var lista = Array.prototype.map.call(form.querySelectorAll('#galeria-items .galeria-item img'), function (img) {
+            return img.getAttribute('src');
+        });
+        return lista.length ? lista : ['/img/no-image.svg'];
+    }
+
+    // Se rearma sólo si cambiaron las fotos: si no, cada clic (las flechas también)
+    // la volvería a la primera.
+    var fotosPintadas = null;
+    function pintarFotos() {
+        var lista = fotos();
+        if (lista.join('\n') === fotosPintadas) return;
+        fotosPintadas = lista.join('\n');
+
+        var tira = el('vp-fotos-lista'), puntos = el('vp-fotos-puntos');
+        tira.innerHTML = '';
+        puntos.innerHTML = '';
+        lista.forEach(function (src) {
+            var foto = document.createElement('div');
+            foto.className = 'fotos-foto';
+            var img = document.createElement('img');
+            img.alt = '';
+            img.onerror = function () { this.onerror = null; this.src = '/img/no-image.svg'; };
+            img.src = src;
+            foto.appendChild(img);
+            tira.appendChild(foto);
+            puntos.appendChild(document.createElement('span'));
+        });
+        tira.scrollLeft = 0;
+
+        var varias = lista.length > 1;
+        el('vp-fotos').querySelectorAll('.fotos-flecha, .fotos-puntos').forEach(function (parte) {
+            parte.classList.toggle('d-none', !varias);
+        });
+        window.fotosDeslizables.pintar(el('vp-fotos'));
     }
 
     function stock() {
@@ -175,7 +235,7 @@
         var sePuedePedir = disponible && (conStock || porEncargue);   // Producto::estaDisponible
 
         el('vp-nombre').innerHTML = nombre.trim() ? texto(nombre) : '<span class="text-muted fw-normal fst-italic">Nombre del producto</span>';
-        el('vp-imagen').src = imagen();
+        pintarFotos();
         el('vp-etiquetas').innerHTML = etiquetas();
         el('vp-especificaciones').innerHTML = especificaciones();
         if (el('vp-precio')) {

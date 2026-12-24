@@ -15,13 +15,39 @@
             <div class="col">
                 <div class="card h-100 producto-card">
 
-                    {{-- Imagen --}}
-                    <a href="{{ $producto->url() }}" class="producto-img-wrap position-relative d-block">
-                        <img src="{{ $producto->imagen_url ?? '/img/no-image.svg' }}"
-                             class="card-img-top img-aparece"
-                             alt="{{ $producto->descripcion }}"
-                             onload="this.style.opacity=1"
-                             onerror="this.onerror=null;this.src='/img/no-image.svg';this.style.opacity=1;">
+                    {{-- Imagen. Con varias fotos se deslizan (partials/fotos-deslizables-js);
+                         cada una lleva a la ficha. Las que no se ven cargan al llegar. --}}
+                    @php $fotos = $producto->galeria(); @endphp
+                    <div class="producto-img-wrap position-relative" @if($fotos->count() > 1) data-fotos @endif>
+                        @if($fotos->count() > 1)
+                            <div class="fotos-lista">
+                                @foreach($fotos as $i => $foto)
+                                    <a href="{{ $producto->url() }}" class="fotos-foto" @if($i > 0) tabindex="-1" aria-hidden="true" @endif>
+                                        <img src="{{ $foto->imagen_url }}"
+                                             class="card-img-top img-aparece"
+                                             alt="{{ $producto->descripcion }}"
+                                             @if($i > 0) loading="lazy" @endif
+                                             onload="this.style.opacity=1"
+                                             onerror="this.onerror=null;this.src='/img/no-image.svg';this.style.opacity=1;">
+                                    </a>
+                                @endforeach
+                            </div>
+                            <button type="button" class="fotos-flecha anterior" aria-label="Foto anterior" disabled><i class="bi bi-chevron-left"></i></button>
+                            <button type="button" class="fotos-flecha siguiente" aria-label="Foto siguiente"><i class="bi bi-chevron-right"></i></button>
+                            <div class="fotos-puntos" aria-hidden="true">
+                                @foreach($fotos as $i => $foto)
+                                    <span class="{{ $i === 0 ? 'activo' : '' }}"></span>
+                                @endforeach
+                            </div>
+                        @else
+                            <a href="{{ $producto->url() }}" class="d-block h-100">
+                                <img src="{{ $producto->imagen_url ?? '/img/no-image.svg' }}"
+                                     class="card-img-top img-aparece"
+                                     alt="{{ $producto->descripcion }}"
+                                     onload="this.style.opacity=1"
+                                     onerror="this.onerror=null;this.src='/img/no-image.svg';this.style.opacity=1;">
+                            </a>
+                        @endif
 
                         @if($producto->stock > 0)
                             {{-- En stock: sin badge --}}
@@ -34,7 +60,7 @@
                                 <span>Sin stock</span>
                             </div>
                         @endif
-                    </a>
+                    </div>
 
                     {{-- Cuerpo --}}
                     <div class="card-body d-flex flex-column">
