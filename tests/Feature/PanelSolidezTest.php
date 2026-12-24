@@ -90,6 +90,62 @@ class PanelSolidezTest extends TestCase
     }
 
     /** @test */
+    public function nadie_da_ni_toca_mas_permisos_de_los_que_tiene()
+    {
+        // Un encargado: usuarios, perfiles y ver pedidos. No puede con los productos.
+        $permisos = $this->enTenant(function () { return \App\Models\Permiso::pluck('id', 'nombre'); });
+        $suyos = ['pedidos.ver', 'usuarios.ver', 'usuarios.crear', 'usuarios.editar', 'usuarios.eliminar', 'perfiles.ver', 'perfiles.gestionar'];
+        $this->enTenant(function () use ($permisos, $suyos) {
+            Perfil::create(['nombre' => 'Encargado', 'activo' => true])->permisos()->attach($permisos->only($suyos)->values());
+            Perfil::create(['nombre' => 'Mirón', 'activo' => true])->permisos()->attach($permisos['pedidos.ver']);
+        });
+        $encargado = $this->usuario('Encargado');
+        $operador = $this->usuario('Operador');
+        $miron = $this->usuario('Mirón');
+        $permisosDe = function (string $perfil) {
+            return $this->enTenant(function () use ($perfil) {
+                return Perfil::where('nombre', $perfil)->first()->permisos()->pluck('nombre')->sort()->values()->all();
+            });
+        };
+        $perfil = function (string $nombre) { return $this->urlTenant('admin/perfiles/' . $this->idDePerfil($nombre)); };
+        $deUsuario = function (User $usuario) { return $this->urlTenant('admin/usuarios/' . $usuario->id); };
+        $this->actingAs($encargado);
+
+        // No se suma permisos en su propio perfil, ni arma otro con más.
+        $antes = $permisosDe('Encargado');
+        $conMas = $permisos->only(array_merge($suyos, ['productos.eliminar']))->values()->all();
+        $this->put($perfil('Encargado'), ['nombre' => 'Encargado', 'activo' => 1, 'permisos' => $conMas])->assertSessionHasErrors('permisos.*');
+        $this->assertSame($antes, $permisosDe('Encargado'));
+        $this->post($this->urlTenant('admin/perfiles'), ['nombre' => 'Trampa', 'activo' => 1, 'permisos' => [$permisos['productos.eliminar']]])->assertSessionHasErrors('permisos.*');
+        $this->post($this->urlTenant('admin/perfiles'), ['nombre' => 'Trampa', 'activo' => 1, 'permisos' => ['abc']])->assertSessionHasErrors('permisos.*');
+        $this->get($perfil('Encargado') . '/edit')->assertOk()
+            ->assertSee('Ver listado de pedidos')->assertDontSee('Eliminar productos')->assertDontSee('id="es_superadmin"', false);
+
+        // Un perfil que puede más que él no lo toca.
+        $this->get($perfil('Operador') . '/edit')->assertForbidden();
+        $this->put($perfil('Operador'), ['nombre' => 'Operador', 'activo' => 1])->assertForbidden();
+        $this->delete($perfil('Administrador'))->assertForbidden();
+
+        // Ni lo reparte.
+        $nuevo = ['name' => 'Cómplice', 'email' => 'complice@' . self::TENANT_DOMAIN, 'password' => 'secreto123', 'password_confirmation' => 'secreto123', 'activo' => 1];
+        $this->get($this->urlTenant('admin/usuarios/create'))->assertOk()->assertSee('Mirón')->assertDontSee('Operador');
+        $this->post($this->urlTenant('admin/usuarios'), $nuevo + ['perfil_id' => $this->idDePerfil('Operador')])->assertSessionHasErrors('perfil_id');
+
+        // Ni le cambia la contraseña (o lo elimina) a quien puede más.
+        $this->put($deUsuario($operador), ['name' => 'X', 'email' => $operador->email, 'password' => 'robada123', 'password_confirmation' => 'robada123',
+            'activo' => 1, 'perfil_id' => $this->idDePerfil('Mirón')])->assertForbidden();
+        $this->delete($deUsuario($operador))->assertForbidden();
+        $this->get($this->urlTenant('admin/usuarios'))->assertOk()
+            ->assertDontSee($deUsuario($operador) . '/edit', false)->assertSee($deUsuario($miron) . '/edit', false);
+
+        // Lo que está a su alcance lo sigue haciendo.
+        $this->put($deUsuario($miron), ['name' => 'Mirón', 'email' => $miron->email, 'activo' => 1, 'perfil_id' => $this->idDePerfil('Encargado')])->assertSessionHasNoErrors();
+        $this->put($perfil('Mirón'), ['nombre' => 'Mirón', 'activo' => 1, 'permisos' => $permisos->only(['pedidos.ver', 'usuarios.ver'])->values()->all()])->assertSessionHasNoErrors();
+        $this->assertSame(['pedidos.ver', 'usuarios.ver'], $permisosDe('Mirón'));
+        $this->post($this->urlTenant('admin/usuarios'), $nuevo + ['perfil_id' => $this->idDePerfil('Mirón')])->assertSessionHasNoErrors();
+    }
+
+    /** @test */
     public function en_el_usuario_propio_no_se_cambia_el_perfil_ni_se_queda_afuera()
     {
         $administrador = $this->usuario('Administrador');

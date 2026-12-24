@@ -40,6 +40,7 @@
                         @enderror
                     </div>
                     <div class="row">
+                        @if(auth()->user()->puedeTodo())
                         <div class="col-md-6">
                             <div class="form-check form-switch">
                                 <input type="checkbox" class="form-check-input" id="es_superadmin"
@@ -51,6 +52,7 @@
                                 </label>
                             </div>
                         </div>
+                        @endif
                         <div class="col-md-6">
                             <div class="form-check form-switch">
                                 <input type="checkbox" class="form-check-input" id="activo"
@@ -81,6 +83,10 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    @error('permisos.*')<div class="text-danger small mb-3">{{ $message }}</div>@enderror
+                    @if(!auth()->user()->puedeTodo())
+                        <p class="text-muted small">Ves sólo los permisos que vos tenés: son los que podés dar.</p>
+                    @endif
                     @foreach($catalogo as $grupo => $slugs)
                         <div class="mb-4">
                             <h6 class="panel-rotulo fw-semibold border-bottom pb-1 mb-2">{{ $grupo }}</h6>

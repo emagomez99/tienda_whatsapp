@@ -22,6 +22,10 @@
     <div><strong>Superadmin puede todo.</strong><br>Un perfil marcado como Superadmin no mira la lista de permisos: tiene todos.</div>
 </div>
 <div class="ayuda-item">
+    <span class="ayuda-icono"><i class="bi bi-lock"></i></span>
+    <div><strong>Nadie da más de lo que tiene.</strong><br>Quien no puede ver pedidos tampoco puede darle ese permiso a otro, ni cambiar a un usuario que puede más que él.</div>
+</div>
+<div class="ayuda-item">
     <span class="ayuda-icono"><i class="bi bi-eye-slash"></i></span>
     <div><strong>Lo que no puede ver, no le aparece.</strong><br>Si a un perfil le falta, por ejemplo, <em>Ver listado de pedidos</em>, Pedidos no aparece en su menú.</div>
 </div>

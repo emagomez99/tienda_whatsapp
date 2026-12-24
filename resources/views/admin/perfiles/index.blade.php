@@ -70,7 +70,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if(auth()->user()->puede('perfiles.gestionar'))
+                                    @if(auth()->user()->puede('perfiles.gestionar') && auth()->user()->abarcaPerfil($perfil))
                                     <div class="btn-group">
                                         <a href="{{ route('admin.perfiles.edit', $perfil) }}" class="btn btn-sm btn-outline-primary" title="Editar" aria-label="Editar">
                                             <i class="bi bi-pencil"></i>

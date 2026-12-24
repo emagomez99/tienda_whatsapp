@@ -72,6 +72,7 @@
                                 </td>
                                 <td class="d-none d-md-table-cell">{{ $usuario->created_at->format('d/m/Y') }}</td>
                                 <td>
+                                    @if(auth()->user()->abarcaA($usuario))
                                     <div class="btn-group">
                                         @if(auth()->user()->puede('usuarios.editar'))
                                         <a href="{{ route('admin.usuarios.edit', $usuario) }}" class="btn btn-sm btn-outline-primary" title="Editar" aria-label="Editar">
@@ -90,6 +91,7 @@
                                             @endif
                                         @endif
                                     </div>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

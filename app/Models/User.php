@@ -93,4 +93,45 @@ class User extends Authenticatable
 
         return $this->perfil->tiene($permiso);
     }
+
+    /** Puede hacer todo: perfil de superadministrador, o administrador sin perfil. */
+    public function puedeTodo(): bool
+    {
+        return $this->esSuperAdmin() || ($this->is_admin && !$this->perfil_id);
+    }
+
+    /**
+     * Si tiene todo lo que da ese perfil. Nadie reparte ni modifica un perfil que
+     * puede más que él: si no, con el permiso de editar usuarios o perfiles
+     * alcanzaba para darse los demás.
+     */
+    public function abarcaPerfil(Perfil $perfil): bool
+    {
+        if ($this->puedeTodo()) {
+            return true;
+        }
+        if ($perfil->es_superadmin) {
+            return false;
+        }
+
+        return $perfil->permisos->every(function (Permiso $permiso) {
+            return $this->puede($permiso->nombre);
+        });
+    }
+
+    /**
+     * Si puede editar o eliminar a ese usuario: el propio, o uno que no puede más que
+     * él (cambiarle la contraseña a otro es poder entrar como ese otro).
+     */
+    public function abarcaA(User $otro): bool
+    {
+        if ($this->id === $otro->id || $this->puedeTodo()) {
+            return true;
+        }
+        if ($otro->puedeTodo()) {
+            return false;
+        }
+
+        return !$otro->perfil || $this->abarcaPerfil($otro->perfil);
+    }
 }

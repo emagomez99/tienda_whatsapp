@@ -22,7 +22,7 @@ class UserController extends Controller
 
     public function index(Request $request)
     {
-        $query = User::with('perfil');
+        $query = User::with('perfil.permisos');
 
         // Usuarios no-superadmin solo ven usuarios no-superadmin
         if (!auth()->user()->esSuperAdmin()) {
@@ -63,7 +63,7 @@ class UserController extends Controller
     public function create()
     {
         $perfiles = $this->perfilesElegibles();
-        $puedeTodo = $this->puedeTodo(auth()->user());
+        $puedeTodo = auth()->user()->puedeTodo();
 
         return view('admin.usuarios.create', compact('perfiles', 'puedeTodo'));
     }
@@ -94,16 +94,16 @@ class UserController extends Controller
 
     public function edit(User $usuario)
     {
-        $this->abortSiSuperadminAjeno($usuario);
+        $this->abortSiPuedeMas($usuario);
         $perfiles = $this->perfilesElegibles();
-        $puedeTodo = $this->puedeTodo(auth()->user());
+        $puedeTodo = auth()->user()->puedeTodo();
 
         return view('admin.usuarios.edit', compact('usuario', 'perfiles', 'puedeTodo'));
     }
 
     public function update(Request $request, User $usuario)
     {
-        $this->abortSiSuperadminAjeno($usuario);
+        $this->abortSiPuedeMas($usuario);
         // En el usuario propio sólo se cambian el nombre, el email y la contraseña:
         // nadie se sube el perfil a sí mismo ni se deja afuera por error (en una
         // tienda con un solo usuario, después no entraba nadie).
@@ -142,7 +142,7 @@ class UserController extends Controller
 
     public function destroy(User $usuario)
     {
-        $this->abortSiSuperadminAjeno($usuario);
+        $this->abortSiPuedeMas($usuario);
 
         if ($usuario->id === auth()->id()) {
             return redirect()->route('admin.usuarios.index')
@@ -155,30 +155,25 @@ class UserController extends Controller
             ->with('success', 'Usuario eliminado correctamente');
     }
 
-    private function abortSiSuperadminAjeno(User $usuario)
+    /** A quien puede más que uno no se lo edita ni se lo elimina (ver User::abarcaA). */
+    private function abortSiPuedeMas(User $usuario)
     {
-        if ($this->puedeTodo($usuario) && !$this->puedeTodo(auth()->user())) {
+        if (!auth()->user()->abarcaA($usuario)) {
             abort(403);
         }
     }
 
-    /** Puede hacer todo: perfil de superadministrador, o administrador sin perfil. */
-    private function puedeTodo(User $usuario): bool
-    {
-        return $usuario->esSuperAdmin() || ($usuario->is_admin && !$usuario->perfil_id);
-    }
-
     /**
-     * Los perfiles que puede darle a otro quien está en el panel. Sólo quien puede
-     * todo reparte perfiles que pueden todo: si no, cualquiera con permiso para
-     * editar usuarios se daba acceso total.
+     * Los perfiles que puede darle a otro quien está en el panel: los que no pueden
+     * más que él (ver User::abarcaPerfil).
      */
     private function perfilesElegibles()
     {
-        return Perfil::where('activo', true)
-            ->when(!$this->puedeTodo(auth()->user()), function ($q) { $q->where('es_superadmin', false); })
+        return Perfil::with('permisos')->where('activo', true)
             ->orderBy('nombre')
-            ->get();
+            ->get()
+            ->filter(function (Perfil $perfil) { return auth()->user()->abarcaPerfil($perfil); })
+            ->values();
     }
 
     /** Lo que viaja en el formulario cuando se elige "Sin perfil: puede hacer todo". */
@@ -192,7 +187,7 @@ class UserController extends Controller
     private function reglaDePerfil(): array
     {
         $elegibles = $this->perfilesElegibles()->pluck('id')->map(function ($id) { return (string) $id; })->all();
-        if ($this->puedeTodo(auth()->user())) {
+        if (auth()->user()->puedeTodo()) {
             $elegibles[] = self::SIN_PERFIL;
         }
 
