@@ -645,4 +645,18 @@ class ImportacionDeProductosTest extends TestCase
             $this->assertSame([], \Storage::disk('local')->files('importaciones/' . self::TENANT_ID));
         });
     }
+
+    /** @test */
+    public function una_foto_tiene_que_ser_una_direccion_de_internet()
+    {
+        $this->enTenant(function () {
+            $importacion = $this->servicio()->preparar($this->planilla([
+                ['Código', 'Imagen 1'],
+                ['COCA-15', 'otra-tienda/config/logo.png'],
+            ]), null);
+
+            $this->assertSame(1, $importacion->resumen['con_error']);
+            $this->assertStringContainsString('no es una dirección de internet', $importacion->resumen['errores'][0]['mensaje']);
+        });
+    }
 }

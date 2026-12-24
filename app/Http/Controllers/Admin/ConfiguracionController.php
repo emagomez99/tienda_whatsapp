@@ -7,6 +7,7 @@ use App\Models\Configuracion;
 use App\Models\Moneda;
 use App\Models\Producto;
 use App\Models\Proveedor;
+use App\Support\ArchivosDeLaTienda;
 use App\Support\ColorHex;
 use App\Support\MensajeWhatsapp;
 use App\Support\RecortadorDeMargenes;
@@ -174,7 +175,7 @@ class ConfiguracionController extends Controller
         if ($request->hasFile('logo')) {
             $logoAnterior = Configuracion::logo();
             if ($logoAnterior) {
-                Storage::disk('public')->delete($logoAnterior);
+                ArchivosDeLaTienda::borrar($logoAnterior);
             }
             $logoPath = $request->file('logo')->store($tenantDir . '/config', 'public');
             // Sin el aire transparente alrededor, el logo usa todo el alto de la cabecera.
@@ -186,7 +187,7 @@ class ConfiguracionController extends Controller
         if ($request->has('eliminar_logo') && $request->eliminar_logo) {
             $logoAnterior = Configuracion::logo();
             if ($logoAnterior) {
-                Storage::disk('public')->delete($logoAnterior);
+                ArchivosDeLaTienda::borrar($logoAnterior);
             }
             Configuracion::establecer('logo', '', 'Logo de la tienda');
         }
@@ -215,7 +216,7 @@ class ConfiguracionController extends Controller
 
         $anterior = Configuracion::obtener($campo);
         if ($anterior) {
-            Storage::disk('public')->delete($anterior);
+            ArchivosDeLaTienda::borrar($anterior);
         }
         $ruta = $nuevo ? $request->file($campo)->store($carpeta . '/config', 'public') : '';
         Configuracion::establecer($campo, $ruta, $descripcion);

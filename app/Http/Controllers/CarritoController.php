@@ -10,8 +10,12 @@ use App\Models\Producto;
 use App\Models\Variante;
 use App\Support\LineaDeCarrito;
 use App\Support\MensajeWhatsapp;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * El carrito de la tienda, en la sesión: clave de línea => cantidad (ver
@@ -170,7 +174,9 @@ class CarritoController extends Controller
         $pedirDireccion = Configuracion::pedirDireccionEnvio();
         $mediosDePago = $this->opcionesDePago($lineas, $totalesPorMoneda);
 
-        return view('carrito.checkout', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'pedirDireccion', 'ajustes', 'mediosDePago'));
+        return view('carrito.checkout', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'pedirDireccion', 'ajustes', 'mediosDePago') + [
+            'envio' => (string) Str::uuid(),
+        ]);
     }
 
     /**
@@ -203,7 +209,43 @@ class CarritoController extends Controller
         return $opciones;
     }
 
+    /**
+     * Manda el pedido, una sola vez por checkout: el formulario trae un código propio
+     * ("envio"). Con un doble clic llegan dos pedidos a la vez con el mismo carrito; el
+     * segundo espera al primero y va al mismo WhatsApp, sin crear otro.
+     */
     public function enviarPedido(Request $request)
+    {
+        $request->validate(['envio' => 'nullable|uuid']);
+        // Sin código: un checkout que quedó abierto de antes de que existiera.
+        if (!$request->filled('envio')) {
+            return redirect()->away($this->crearPedido($request));
+        }
+
+        $clave = 'tenant_' . tenant('id') . '_envio_' . strtolower($request->input('envio'));
+
+        try {
+            return Cache::lock($clave . '_en_curso', 60)->block(10, function () use ($request, $clave) {
+                $carrito = session()->get('carrito', []);
+                $enviado = Cache::get($clave);
+                // Con otro carrito es un pedido nuevo (volvió atrás y agregó algo).
+                if ($enviado && (empty($carrito) || $carrito == $enviado['carrito'])) {
+                    session()->forget('carrito');
+                    return redirect()->away($enviado['url']);
+                }
+
+                $url = $this->crearPedido($request);
+                Cache::put($clave, ['carrito' => $carrito, 'url' => $url], 600);
+
+                return redirect()->away($url);
+            });
+        } catch (LockTimeoutException $e) {
+            return redirect()->route('carrito.index')->with('warning', 'Tu pedido se está enviando. Esperá unos segundos antes de probar de nuevo.');
+        }
+    }
+
+    /** Valida, guarda el pedido y vacía el carrito. Devuelve la dirección de WhatsApp con el mensaje armado. */
+    private function crearPedido(Request $request): string
     {
         $pedirDireccion = Configuracion::pedirDireccionEnvio();
         $reglaDireccion = $pedirDireccion ? 'required|string|max:255' : 'nullable|string|max:255';
@@ -233,12 +275,12 @@ class CarritoController extends Controller
         $ajustes = $this->validarYCorregirStock();
         if (!empty($ajustes)) {
             session()->flash('ajustes_stock', $ajustes);
-            return redirect()->route('carrito.checkout');
+            throw new HttpResponseException(redirect()->route('carrito.checkout'));
         }
 
         $lineas = $this->lineas(['especificaciones', 'etiquetas', 'moneda']);
         if (empty($lineas)) {
-            return redirect()->route('carrito.index')->with('error', 'El carrito está vacío');
+            throw new HttpResponseException(redirect()->route('carrito.index')->with('error', 'El carrito está vacío'));
         }
 
         $mostrarPrecios = Configuracion::mostrarPrecios();
@@ -379,9 +421,8 @@ class CarritoController extends Controller
         // Codificar mensaje para URL (api.whatsapp.com evita la redirección de wa.me que puede corromper emojis)
         $phone = preg_replace('/\D/', '', $whatsapp);
         $mensajeCodificado = rawurlencode($mensaje);
-        $urlWhatsApp = "https://api.whatsapp.com/send?phone={$phone}&text={$mensajeCodificado}";
 
-        return redirect()->away($urlWhatsApp);
+        return "https://api.whatsapp.com/send?phone={$phone}&text={$mensajeCodificado}";
     }
 
     public function cantidadItems()

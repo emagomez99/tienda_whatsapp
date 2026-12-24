@@ -221,4 +221,81 @@ class SeguridadTiendaTest extends TestCase
 
         $this->actingAs($sinPermisos)->getJson($this->urlTenant('admin/productos/preview-slug?descripcion=x'))->assertStatus(403);
     }
+
+    /** @test */
+    public function no_se_leen_archivos_del_servidor_por_la_ruta_del_paquete()
+    {
+        $this->assertFalse(\Route::has('stancl.tenancy.asset'));
+        $this->get('http://' . self::TENANT_DOMAIN . '/tenancy/assets/../../../composer.json')->assertNotFound();
+        $this->get($this->urlTenant('tenancy/assets/.gitignore'))->assertNotFound();
+    }
+
+    /** @test */
+    public function una_sesion_no_sirve_en_otra_tienda()
+    {
+        $this->withSession(['_tenant_id' => 'otra-tienda'])->get($this->urlTenant('/'))->assertStatus(403);
+    }
+
+    /** @test */
+    public function mirar_productos_no_deja_afuera_del_ingreso()
+    {
+        for ($i = 0; $i < 12; $i++) {
+            $this->get($this->urlDe($this->visible))->assertOk();
+        }
+
+        $this->post($this->urlTenant('login'), ['email' => 'nadie@ejemplo.com', 'password' => 'incorrecta'])->assertStatus(302);
+    }
+
+    /** @test */
+    public function solo_se_borran_archivos_de_la_propia_tienda()
+    {
+        \Storage::fake('public');
+        $ajeno = 'otra-tienda/config/logo.png';
+        $propio = self::TENANT_ID . '/productos/foto.webp';
+        \Storage::disk('public')->put($ajeno, 'x');
+        \Storage::disk('public')->put($propio, 'x');
+
+        $this->enTenant(function () use ($ajeno, $propio) {
+            // Un producto que ya quedó apuntando a un archivo ajeno: cambiarle la foto no lo borra.
+            foreach ([$ajeno, self::TENANT_ID . '/../' . $ajeno, $propio] as $ruta) {
+                $this->visible->forceFill(['url_imagen' => $ruta])->save();
+                (new \App\Services\GaleriaProducto())->sincronizar($this->visible, ['url:https://ejemplo.com/nueva.jpg'], []);
+            }
+        });
+
+        \Storage::disk('public')->assertExists($ajeno);
+        \Storage::disk('public')->assertMissing($propio);
+    }
+
+    /** @test */
+    public function el_mismo_envio_no_crea_dos_pedidos()
+    {
+        $carrito = [$this->visible->id => 1];
+        $datos = [
+            'nombre' => 'Ana', 'apellido' => 'Pérez', 'email' => 'ana@ejemplo.com', 'celular' => '1155555555',
+            'direccion' => 'Calle 1', 'localidad' => 'CABA', 'provincia' => 'BA', 'cp' => '1000',
+            'envio' => '0b0e7c1e-6a53-4c55-9a1b-0c3f0e1f2a3b',
+        ];
+        $enviar = function (array $carrito) use ($datos) {
+            return $this->withSession(['carrito' => $carrito])->post($this->urlTenant('carrito/enviar'), $datos);
+        };
+        $pedidos = function () {
+            return $this->enTenant(function () { return \App\Models\Pedido::count(); });
+        };
+
+        $this->withSession(['carrito' => $carrito])->get($this->urlTenant('carrito/checkout'))->assertOk()->assertSee('name="envio"', false);
+
+        $whatsapp = $enviar($carrito)->assertRedirect()->headers->get('Location');
+        $this->assertStringContainsString('api.whatsapp.com', $whatsapp);
+
+        // El segundo clic: con el carrito todavía lleno (llegaron juntos) o ya vacío.
+        $enviar($carrito)->assertRedirect($whatsapp);
+        $this->assertEmpty(session('carrito', []));
+        $enviar([])->assertRedirect($whatsapp);
+        $this->assertSame(1, $pedidos());
+
+        // Volvió atrás y cambió el carrito: es otro pedido.
+        $enviar([$this->visible->id => 2])->assertRedirect();
+        $this->assertSame(2, $pedidos());
+    }
 }

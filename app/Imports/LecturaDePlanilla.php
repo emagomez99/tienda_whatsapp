@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Services\GaleriaProducto;
 use App\Support\Planilla\FormatoDePlanilla;
 use DateTimeInterface;
 use OpenSpout\Reader\Common\Creator\ReaderEntityFactory;
@@ -120,7 +121,9 @@ class LecturaDePlanilla
 
             if ($columna['tipo'] === 'imagen') {
                 $url = FormatoDePlanilla::leerTexto($celda);
-                if ($url !== null) {
+                if ($url !== null && !GaleriaProducto::esDireccionWeb($url)) {
+                    $fila['errores'][] = FormatoDePlanilla::IMAGEN . " {$columna['clave']}: «{$url}» no es una dirección de internet. Tiene que empezar con https://";
+                } elseif ($url !== null) {
                     $fila['imagenes'][$columna['clave']] = $url;
                 }
             } elseif ($columna['tipo'] === 'caracteristica') {

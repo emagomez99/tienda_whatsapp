@@ -40,7 +40,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
     Route::get('/producto/{slug}/{producto}', [TiendaController::class, 'show'])
         ->name('tienda.show')
         ->where('producto', '[0-9]+')
-        ->middleware('throttle:180,3');
+        ->middleware('throttle:producto');
 
     // Forma corta /producto/{id}: redirige a la canónica. Sólo matchea dígitos, así
     // que NO es ambigua -- /producto/jcb-991-00131 (un slug suelto) cae en 404, que
@@ -48,7 +48,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
     Route::get('/producto/{producto}', [TiendaController::class, 'showPorId'])
         ->name('tienda.show.id')
         ->where('producto', '[0-9]+')
-        ->middleware('throttle:180,3');
+        ->middleware('throttle:producto');
 
     // TODO(public_id): retrocompatibilidad temporal con las URLs viejas
     // /producto/{uuid}, de cuando public_id era la route key. Se elimina junto con
@@ -56,7 +56,7 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
     Route::get('/producto/{public_id}', [TiendaController::class, 'showPorPublicId'])
         ->name('tienda.show.legacy')
         ->where('public_id', '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
-        ->middleware('throttle:180,3');
+        ->middleware('throttle:producto');
     Route::get('/filtros/valores', [TiendaController::class, 'filtrosValores'])->name('tienda.filtros.valores');
     Route::get('/productos/ajax', [TiendaController::class, 'productosAjax'])->name('tienda.productos.ajax');
     Route::get('/sitemap.xml', [SeoController::class, 'sitemapIndex'])->name('tienda.sitemap');
@@ -75,13 +75,13 @@ Route::middleware([PreventAccessFromCentralDomains::class])->group(function () {
         Route::delete('/eliminar/{producto}', [CarritoController::class, 'eliminar'])->name('eliminar');
         Route::delete('/vaciar', [CarritoController::class, 'vaciar'])->name('vaciar');
         Route::get('/checkout', [CarritoController::class, 'checkout'])->name('checkout');
-        Route::post('/enviar', [CarritoController::class, 'enviarPedido'])->name('enviar');
+        Route::post('/enviar', [CarritoController::class, 'enviarPedido'])->middleware('throttle:pedido')->name('enviar');
         Route::get('/stock/{producto}', [CarritoController::class, 'stockProducto'])->name('stock');
     });
 
     // Rutas de autenticación
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:ingreso');
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     // Rutas de administración (protegidas)

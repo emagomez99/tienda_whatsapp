@@ -17,11 +17,11 @@ use App\Services\CaracteristicasPorCategoria;
 use App\Services\GaleriaProducto;
 use App\Services\GuardadoDeProducto;
 use App\Support\AjusteDePago;
+use App\Support\ArchivosDeLaTienda;
 use App\Support\DatosDeProducto;
 use App\Support\FiltroDeProductos;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use App\Support\Paginas;
 
@@ -361,7 +361,7 @@ class ProductoController extends Controller
     {
         $this->eliminarImagenLocal($producto);
         foreach ($producto->imagenes()->where('url', 'not ilike', 'http%')->get() as $img) {
-            Storage::disk('public')->delete($img->url);
+            ArchivosDeLaTienda::borrar($img->url);
         }
         $producto->delete();
 
@@ -492,7 +492,7 @@ class ProductoController extends Controller
     private function eliminarImagenLocal(Producto $producto): void
     {
         if ($producto->url_imagen && strpos($producto->url_imagen, 'http') !== 0) {
-            Storage::disk('public')->delete($producto->url_imagen);
+            ArchivosDeLaTienda::borrar($producto->url_imagen);
         }
     }
 

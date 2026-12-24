@@ -29,6 +29,8 @@
                 <div class="card-body">
                     <form action="{{ route('carrito.enviar') }}" method="POST">
                         @csrf
+                        {{-- Identifica este envío: un doble clic no crea dos pedidos. --}}
+                        <input type="hidden" name="envio" value="{{ $envio }}">
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="nombre" class="form-label">Nombre *</label>

@@ -169,8 +169,12 @@ return [
      * Tenancy routes include tenant asset routes. By default, this route is
      * enabled. But it may be useful to disable them if you use external
      * storage (e.g. S3 / Dropbox) or have a custom asset controller.
+     *
+     * APAGADO A PROPÓSITO: la ruta /tenancy/assets/{path} no filtra "..", y sin haber
+     * entrado se podía leer cualquier archivo del servidor (logs, planillas, .env).
+     * La tienda no la usa: las fotos salen de /storage.
      */
-    'routes' => true,
+    'routes' => false,
 
     /**
      * Parameters used by the tenants:migrate command.

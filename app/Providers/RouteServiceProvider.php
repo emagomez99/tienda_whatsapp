@@ -54,8 +54,9 @@ class RouteServiceProvider extends ServiceProvider
                 ->namespace($this->namespace)
                 ->group(base_path('routes/web.php'));
 
-            // Rutas de la tienda — el middleware inicializa el tenant por dominio
-            Route::middleware(['web', \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class, \App\Http\Middleware\CheckTenantActivo::class])
+            // Rutas de la tienda — el middleware inicializa el tenant por dominio.
+            // ScopeSessions: una sesión sirve sólo en la tienda donde empezó.
+            Route::middleware(['web', \Stancl\Tenancy\Middleware\InitializeTenancyByDomain::class, \App\Http\Middleware\CheckTenantActivo::class, \Stancl\Tenancy\Middleware\ScopeSessions::class])
                 ->namespace($this->namespace)
                 ->group(base_path('routes/tenant.php'));
         });
@@ -71,5 +72,18 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // Cada cosa con su cuenta, por tienda y conexión: con "throttle:10,1" suelto
+        // compartían una sola, y mirar 10 productos dejaba afuera del ingreso.
+        $limites = [
+            'producto' => Limit::perMinutes(3, 180),
+            'ingreso'  => Limit::perMinute(10),
+            'pedido'   => Limit::perMinutes(10, 20),
+        ];
+        foreach ($limites as $nombre => $limite) {
+            RateLimiter::for($nombre, function (Request $request) use ($limite) {
+                return (clone $limite)->by(tenant('id') . '|' . $request->ip());
+            });
+        }
     }
 }

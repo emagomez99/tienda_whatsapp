@@ -57,10 +57,10 @@ class GaleriaProductoTest extends TestCase
             ]);
 
             $this->ids['b'] = ProductoImagen::create(['producto_id' => $this->producto->id, 'url' => 'https://cdn.test/b.jpg', 'orden' => 0])->id;
-            $this->ids['c'] = ProductoImagen::create(['producto_id' => $this->producto->id, 'url' => 'productos/c.jpg', 'orden' => 1])->id;
+            $this->ids['c'] = ProductoImagen::create(['producto_id' => $this->producto->id, 'url' => self::TENANT_ID . '/productos/c.jpg', 'orden' => 1])->id;
         });
 
-        Storage::disk('public')->put('productos/c.jpg', 'imagen');
+        Storage::disk('public')->put(self::TENANT_ID . '/productos/c.jpg', 'imagen');
     }
 
     protected function tearDown(): void
@@ -111,7 +111,7 @@ class GaleriaProductoTest extends TestCase
         $this->guardar(['id:' . $this->ids['b'], 'principal', 'id:' . $this->ids['c']])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(['https://cdn.test/b.jpg', 'https://cdn.test/a.jpg', 'productos/c.jpg'], $this->urls());
+        $this->assertSame(['https://cdn.test/b.jpg', 'https://cdn.test/a.jpg', self::TENANT_ID . '/productos/c.jpg'], $this->urls());
     }
 
     /** @test */
@@ -120,7 +120,7 @@ class GaleriaProductoTest extends TestCase
         $this->guardar(['principal', 'id:' . $this->ids['b']])->assertSessionHasNoErrors();
 
         $this->assertSame(['https://cdn.test/a.jpg', 'https://cdn.test/b.jpg'], $this->urls());
-        Storage::disk('public')->assertMissing('productos/c.jpg');
+        Storage::disk('public')->assertMissing(self::TENANT_ID . '/productos/c.jpg');
     }
 
     /** @test */
@@ -178,7 +178,7 @@ class GaleriaProductoTest extends TestCase
         $this->assertSame(1, substr_count($html, 'class="fotos-lista"'));
         $this->assertSame(3, substr_count($html, 'class="fotos-foto"'));
         $this->assertSame(1, substr_count($html, 'aria-label="Foto siguiente"'));
-        $orden = array_map(function ($url) use ($html) { return strpos($html, $url); }, ['https://cdn.test/a.jpg', 'https://cdn.test/b.jpg', 'storage/productos/c.jpg']);
+        $orden = array_map(function ($url) use ($html) { return strpos($html, $url); }, ['https://cdn.test/a.jpg', 'https://cdn.test/b.jpg', 'storage/' . self::TENANT_ID . '/productos/c.jpg']);
         $this->assertSame($orden, array_values(array_filter($orden)), 'están las tres');
         $this->assertTrue($orden[0] < $orden[1] && $orden[1] < $orden[2], 'la principal primero, después las adicionales en orden');
 

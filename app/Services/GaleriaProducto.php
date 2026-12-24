@@ -5,10 +5,10 @@ namespace App\Services;
 use App\Models\Configuracion;
 use App\Models\Producto;
 use App\Models\ProductoImagen;
+use App\Support\ArchivosDeLaTienda;
 use App\Support\OptimizadorImagen;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Las imágenes de un producto como una sola lista ordenada: la primera es la
@@ -105,9 +105,7 @@ class GaleriaProducto
         });
 
         foreach (array_diff($anteriores, $nuevas) as $url) {
-            if (!static::esExterna($url)) {
-                Storage::disk('public')->delete($url);
-            }
+            ArchivosDeLaTienda::borrar($url);
         }
 
         $producto->unsetRelation('imagenes');
@@ -133,7 +131,7 @@ class GaleriaProducto
             case 'id':
                 return $producto->imagenes()->whereKey((int) $dato)->value('url');
             case 'url':
-                return $dato;
+                return static::esDireccionWeb($dato) ? $dato : null;
             case 'archivo':
                 $archivo = $archivos[(int) $dato] ?? null;
                 return $archivo instanceof UploadedFile
@@ -172,6 +170,12 @@ class GaleriaProducto
         }
 
         return $urls;
+    }
+
+    /** Una dirección que se puede cargar como foto. Una ruta del servidor no lo es. */
+    public static function esDireccionWeb(string $url): bool
+    {
+        return preg_match('#^https?://\S+$#i', $url) === 1;
     }
 
     public static function esExterna(string $url): bool
