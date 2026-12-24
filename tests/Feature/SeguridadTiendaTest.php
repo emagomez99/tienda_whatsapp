@@ -268,6 +268,40 @@ class SeguridadTiendaTest extends TestCase
     }
 
     /** @test */
+    public function una_direccion_mal_armada_no_da_error()
+    {
+        $enorme = '99999999999999999999';
+
+        // Un id que no puede existir: no encontrado.
+        foreach (['proveedor', 'etiqueta', 'menu_id'] as $parametro) {
+            foreach (['abc', '1.5', '1e5', '-1', $enorme] as $valor) {
+                $this->get($this->urlTenant("productos/ajax?{$parametro}={$valor}"))->assertNotFound();
+            }
+        }
+        foreach (['proveedor', 'etiqueta', 'menu'] as $parametro) {
+            $this->get($this->urlTenant("?{$parametro}={$enorme}"))->assertNotFound();
+        }
+
+        // Un filtro que no tiene la forma esperada: se ignora y se ven los productos.
+        foreach (['filtros=x', 'filtros[abc]=x', "filtros[{$enorme}]=x", 'filtros[1][]=x', 'especificacion[]=x', 'especificacion=%FF'] as $consulta) {
+            $this->get($this->urlTenant('productos/ajax?' . $consulta))->assertOk()->assertJson(['total' => 1]);
+        }
+        foreach (['f1[]=x', 'especificacion[]=x', 'especificacion=%FF'] as $consulta) {
+            $this->get($this->urlTenant('?' . $consulta))->assertOk()->assertSee('Alcohol en gel');
+        }
+        $etiqueta = $this->enTenant(function () {
+            return \App\Models\Etiqueta::create(['nombre' => 'Forma', 'visible_usuarios' => true])->id;
+        });
+        $this->get($this->urlTenant("productos/ajax?etiqueta={$etiqueta}&etiqueta_valor[]=x"))->assertOk();
+
+        // Bien armada, sigue filtrando.
+        $proveedor = $this->visible->proveedor_id;
+        $this->get($this->urlTenant("productos/ajax?proveedor={$proveedor}"))->assertOk()->assertJson(['total' => 1]);
+        $this->get($this->urlTenant('productos/ajax?proveedor=' . ($proveedor + 1)))->assertOk()->assertJson(['total' => 0]);
+        $this->get($this->urlTenant("productos/ajax?filtros[{$etiqueta}]=Redonda"))->assertOk()->assertJson(['total' => 0]);
+    }
+
+    /** @test */
     public function el_mismo_envio_no_crea_dos_pedidos()
     {
         $carrito = [$this->visible->id => 1];

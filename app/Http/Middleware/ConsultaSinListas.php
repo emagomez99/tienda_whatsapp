@@ -19,6 +19,7 @@ class ConsultaSinListas
         'caracteristica', 'valor', 'precio_desde', 'precio_hasta', 'con_stock',
         'activo', 'activa', 'perfil', 'global', 'uso', 'visible',
         'clave', 'celular', 'descripcion', 'enlace_valor', 'menu_id',
+        'etiqueta_valor', 'especificacion',
     ];
 
     public function handle(Request $request, Closure $next)

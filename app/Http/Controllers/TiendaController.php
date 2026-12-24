@@ -20,20 +20,13 @@ class TiendaController extends Controller
 {
     public function index(Request $request)
     {
-        // Parámetros numéricos: si vienen con valor no numérico (ej: "undefined") → 404
-        if ($request->filled('etiqueta') && !is_numeric($request->etiqueta)) {
-            abort(404);
-        }
-        if ($request->filled('proveedor') && !is_numeric($request->proveedor)) {
-            abort(404);
-        }
-        if ($request->filled('menu') && !is_numeric($request->menu)) {
-            abort(404);
-        }
+        $etiquetaId  = $this->idDeLaConsulta($request, 'etiqueta');
+        $proveedorId = $this->idDeLaConsulta($request, 'proveedor');
+        $menuId      = $this->idDeLaConsulta($request, 'menu');
 
         // Redirigir URLs legacy al slug si el menú ya tiene uno
-        if ($request->filled('menu') && is_numeric($request->menu)) {
-            $menuLegacy = Menu::find((int) $request->menu);
+        if ($menuId !== null) {
+            $menuLegacy = Menu::find($menuId);
             if ($menuLegacy && !$menuLegacy->activo) {
                 abort(404);
             }
@@ -56,25 +49,20 @@ class TiendaController extends Controller
         }
 
         // Filtros directos desde URL (modo legacy / sin slug)
-        if ($request->filled('etiqueta') && is_numeric($request->etiqueta)) {
-            $query->conEtiqueta((int) $request->etiqueta, $request->etiqueta_valor);
+        if ($etiquetaId !== null) {
+            $query->conEtiqueta($etiquetaId, $request->etiqueta_valor);
         }
 
-        if ($request->filled('proveedor') && is_numeric($request->proveedor)) {
-            $query->where('proveedor_id', (int) $request->proveedor);
+        if ($proveedorId !== null) {
+            $query->where('proveedor_id', $proveedorId);
         }
 
-        if ($request->filled('especificacion')) {
-            $val = $request->especificacion;
-            $query->whereHas('especificaciones', function ($q) use ($val) {
-                $q->where('valor', 'ilike', "%{$val}%");
-            });
-        }
+        $this->aplicarEspecificacion($request, $query);
 
         // Menú (solo para filtro_stock y contexto de filtros en cascada)
         $menuActual = null;
-        if ($request->filled('menu')) {
-            $menuActual = Menu::find((int) $request->menu);
+        if ($menuId !== null) {
+            $menuActual = Menu::find($menuId);
             if (!$menuActual) {
                 abort(404);
             }
@@ -186,7 +174,7 @@ class TiendaController extends Controller
 
         // La misma consulta con la que la página trae las opciones ya cargadas.
         return response()->json(FiltrosDelCatalogo::valoresEntre(
-            FiltrosDelCatalogo::productosDe($origen), (int) $request->etiqueta_id, $request->input('filtros', [])
+            FiltrosDelCatalogo::productosDe($origen), (int) $request->etiqueta_id, $this->filtrosDeLaConsulta($request)
         ));
     }
 
@@ -200,8 +188,9 @@ class TiendaController extends Controller
 
         $menuActual = null;
         $orden = OrdenDeProductos::porNombre();
-        if ($request->filled('menu_id')) {
-            $menuActual = Menu::find($request->menu_id);
+        $menuId = $this->idDeLaConsulta($request, 'menu_id');
+        if ($menuId !== null) {
+            $menuActual = Menu::find($menuId);
             if ($menuActual) {
                 $query->delMenu($menuActual);
                 $orden = OrdenDeProductos::deMenu($menuActual);
@@ -217,26 +206,20 @@ class TiendaController extends Controller
             $orden = OrdenDeProductos::deCategoria($categoria);
         }
 
-        if ($request->filled('proveedor')) {
-            $query->where('proveedor_id', $request->proveedor);
+        $proveedorId = $this->idDeLaConsulta($request, 'proveedor');
+        if ($proveedorId !== null) {
+            $query->where('proveedor_id', $proveedorId);
         }
 
-        if ($request->filled('etiqueta')) {
-            $query->conEtiqueta($request->etiqueta, $request->etiqueta_valor);
+        $etiquetaId = $this->idDeLaConsulta($request, 'etiqueta');
+        if ($etiquetaId !== null) {
+            $query->conEtiqueta($etiquetaId, $request->etiqueta_valor);
         }
 
-        if ($request->filled('especificacion')) {
-            $val = $request->especificacion;
-            $query->whereHas('especificaciones', function ($q) use ($val) {
-                $q->where('valor', 'ilike', "%{$val}%");
-            });
-        }
+        $this->aplicarEspecificacion($request, $query);
 
-        $filtros = $request->input('filtros', []);
-        foreach ($filtros as $etiquetaId => $valor) {
-            if ($valor) {
-                $query->conEtiqueta($etiquetaId, $valor);
-            }
+        foreach ($this->filtrosDeLaConsulta($request) as $filtroId => $valor) {
+            $query->conEtiqueta($filtroId, $valor);
         }
 
         if ($request->filled('buscar')) {
@@ -326,6 +309,55 @@ class TiendaController extends Controller
     // ─── Helpers privados ────────────────────────────────────────────────────
 
     /**
+     * Un id que viene en la dirección, o null si no vino. Con letras ("undefined") o
+     * un número que no entra en la columna es una página que no existe: 404, en vez
+     * del error que daba la base.
+     */
+    private function idDeLaConsulta(Request $request, string $nombre): ?int
+    {
+        if (!$request->filled($nombre)) {
+            return null;
+        }
+
+        $valor = $request->input($nombre);
+        if (!is_scalar($valor) || !preg_match('/^[0-9]{1,18}$/D', (string) $valor)) {
+            abort(404);
+        }
+
+        return (int) $valor;
+    }
+
+    /**
+     * Los filtros elegidos (filtros[12]=Redonda). Lo que no tiene esa forma se ignora.
+     *
+     * @return array<int, string> etiqueta_id => valor
+     */
+    private function filtrosDeLaConsulta(Request $request): array
+    {
+        $filtros = $request->input('filtros');
+        if (!is_array($filtros)) {
+            return [];
+        }
+
+        return array_filter($filtros, function ($valor, $etiquetaId) {
+            return $valor && is_scalar($valor) && preg_match('/^[0-9]{1,18}$/D', (string) $etiquetaId);
+        }, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Lo que dice alguna especificación. Un texto mal codificado se ignora: la base no lo acepta. */
+    private function aplicarEspecificacion(Request $request, $query)
+    {
+        $texto = $request->input('especificacion');
+        if (!$request->filled('especificacion') || !mb_check_encoding($texto, 'UTF-8')) {
+            return;
+        }
+
+        $query->whereHas('especificaciones', function ($q) use ($texto) {
+            $q->where('valor', 'ilike', "%{$texto}%");
+        });
+    }
+
+    /**
      * Cada palabra tiene que estar en el nombre, el código o un dato visible del
      * producto, sin importar tildes ni orden (ver BusquedaDeTexto).
      */
@@ -361,7 +393,7 @@ class TiendaController extends Controller
     {
         $filtrosAplicados = [];
         foreach ($request->all() as $key => $value) {
-            if (preg_match('/^f(\d+)$/', $key, $matches) && $value) {
+            if (preg_match('/^f(\d+)$/', $key, $matches) && $value && is_scalar($value)) {
                 $etiquetaId = (int) $matches[1];
                 $filtrosAplicados[$etiquetaId] = $value;
                 $query->conEtiqueta($etiquetaId, $value);
