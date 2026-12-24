@@ -156,7 +156,7 @@ class ProductoController extends Controller
                 $fallar("Ese código ya lo tiene «{$otro->descripcion}». Cada producto necesita un código distinto.");
                 return;
             }
-            $variante = Variante::whereRaw('lower(trim(codigo)) = ?', [mb_strtolower(trim((string) $valor), 'UTF-8')])
+            $variante = Variante::conCodigo((string) $valor)
                 ->with('producto:id,descripcion')->first();
             if ($variante) {
                 $fallar("Ese código ya lo tiene una variante de «{$variante->producto->descripcion}».");

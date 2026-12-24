@@ -1025,7 +1025,9 @@ class Producto extends Model
      */
     public function scopeConCodigo($query, string $codigo)
     {
-        return $query->whereRaw('lower(trim(id_proveedor)) = ?', [mb_strtolower(trim($codigo), 'UTF-8')]);
+        // La segunda condición no filtra nada de más: es la del índice, que es parcial, y
+        // sin repetirla Postgres no lo usa y recorre la tabla entera.
+        return $query->whereRaw("lower(trim(id_proveedor)) = ? and trim(id_proveedor) <> ''", [mb_strtolower(trim($codigo), 'UTF-8')]);
     }
 
     public function scopeSinCategoria($query)

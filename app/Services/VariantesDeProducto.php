@@ -267,9 +267,7 @@ class VariantesDeProducto
     /** El código de una variante no puede ser el de otra variante ni el de un producto. */
     private function validarCodigoLibre(string $codigo, $varianteId): void
     {
-        $normal = mb_strtolower(trim($codigo), 'UTF-8');
-
-        $otraVariante = Variante::whereRaw('lower(trim(codigo)) = ?', [$normal])
+        $otraVariante = Variante::conCodigo($codigo)
             ->when($varianteId, function ($q) use ($varianteId) { $q->where('id', '!=', (int) $varianteId); })
             ->with('producto:id,descripcion')->first();
         if ($otraVariante) {

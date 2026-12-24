@@ -215,16 +215,21 @@ class PedidoController extends Controller
             return response()->json([]);
         }
 
-        $resultados = Pedido::where(function ($query) use ($q) {
+        // Un pedido por cliente (el último), elegido en la base: antes se traían todos los
+        // que coincidían para quedarse con 8.
+        $ultimos = Pedido::where(function ($query) use ($q) {
                 $query->where('nombre',   'ilike', "%{$q}%")
                       ->orWhere('apellido', 'ilike', "%{$q}%")
                       ->orWhere('celular',  'ilike', "%{$q}%");
             })
-            ->orderBy('created_at', 'desc')
-            ->get(['nombre', 'apellido', 'email', 'celular', 'direccion', 'localidad', 'provincia', 'cp'])
-            ->unique(function ($p) { return strtolower($p->nombre . '|' . $p->apellido . '|' . $p->celular); })
-            ->take(8)
-            ->values();
+            ->groupByRaw('lower(nombre), lower(apellido), lower(celular)')
+            ->orderByRaw('max(id) desc')
+            ->limit(8)
+            ->selectRaw('max(id) as id');
+
+        $resultados = Pedido::whereIn('id', $ultimos)
+            ->orderBy('id', 'desc')
+            ->get(['nombre', 'apellido', 'email', 'celular', 'direccion', 'localidad', 'provincia', 'cp']);
 
         return response()->json($resultados);
     }
@@ -327,7 +332,7 @@ class PedidoController extends Controller
 
                 // Se descuenta lo que hay. Lo que falta (de un producto que se pide sin
                 // stock) queda anotado en el ítem: cuando llegue, "Tomar del stock".
-                foreach ($pedido->items as $item) {
+                foreach ($pedido->itemsParaMoverStock() as $item) {
                     $origen = $item->producto ? $item->origenDeStock() : null;
                     $sale = $origen && $origen->stock > 0 ? min($item->cantidad, $origen->stock) : 0;
                     if ($sale > 0) {
@@ -372,7 +377,7 @@ class PedidoController extends Controller
             // faltaba encargar: eso nunca salió).
             if ($pedido->esConfirmado()) {
                 $pedido->load(['items.producto' => function ($q) { $q->withCount('variantes'); }, 'items.variante.valores']);
-                foreach ($pedido->items as $item) {
+                foreach ($pedido->itemsParaMoverStock() as $item) {
                     if ($item->descontado() === 0) {
                         continue;
                     }

@@ -174,6 +174,18 @@ class Pedido extends Model
         return $this->hasMany(PedidoProducto::class);
     }
 
+    /**
+     * Los ítems en el orden en que se mueve su stock: siempre por producto y variante.
+     * Dos pedidos con los mismos productos en distinto orden se trababan entre sí (uno
+     * tenía A y esperaba B, el otro al revés) y la base cortaba uno con un error.
+     */
+    public function itemsParaMoverStock()
+    {
+        return $this->items->sort(function (PedidoProducto $a, PedidoProducto $b) {
+            return [(int) $a->producto_id, (int) $a->variante_id, $a->id] <=> [(int) $b->producto_id, (int) $b->variante_id, $b->id];
+        });
+    }
+
     public function totales()
     {
         return $this->hasMany(PedidoTotal::class);

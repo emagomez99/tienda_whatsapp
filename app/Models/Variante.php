@@ -38,6 +38,12 @@ class Variante extends Model
         return $this->belongsTo(Producto::class);
     }
 
+    /** La variante con este código, como Producto::scopeConCodigo (con la condición de su índice parcial). */
+    public function scopeConCodigo($query, string $codigo)
+    {
+        return $query->whereRaw("lower(trim(codigo)) = ? and trim(codigo) <> ''", [mb_strtolower(trim($codigo), 'UTF-8')]);
+    }
+
     /** Qué valor tiene en cada característica (Talle = M), en el orden de las características. */
     public function valores()
     {
