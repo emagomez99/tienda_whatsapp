@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Administrador;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Un código de 6 números que llega al correo del administrador, para lo que la
@@ -15,15 +17,21 @@ use Illuminate\Support\Facades\Mail;
  * para ese administrador, vence a los MINUTOS, aguanta INTENTOS y sirve una sola vez.
  * Entre uno y el siguiente hay una espera que pone cada uso. Se guarda su huella
  * (HMAC con la clave de la app), no el código.
+ *
+ * Pedir códigos nuevos no da intentos sin fin: cada administrador tiene FALLOS_POR_HORA
+ * entre todos los suyos, y después no se verifica ni se manda ninguno hasta que pase.
  */
 final class CodigoPorCorreo
 {
     const MINUTOS  = 10;
     const INTENTOS = 5;
 
+    const FALLOS_POR_HORA = 15;
+
     const CORRECTO   = 'correcto';
     const INCORRECTO = 'incorrecto';
     const VENCIDO    = 'vencido';   // no se pidió, venció o se agotaron los intentos
+    const BLOQUEADO  = 'bloqueado'; // demasiados códigos equivocados (ver FALLOS_POR_HORA)
 
     /**
      * Manda un código nuevo. Devuelve false si todavía no pasó la espera desde el
@@ -79,9 +87,35 @@ final class CodigoPorCorreo
         return $pendiente ? self::INTENTOS - $pendiente['intentos'] : 0;
     }
 
-    /** @return string CORRECTO (y el código deja de valer), INCORRECTO o VENCIDO */
+    /** Si se equivocó demasiadas veces en la última hora. */
+    public function bloqueado(Administrador $admin): bool
+    {
+        return RateLimiter::tooManyAttempts($this->claveDeFallos($admin), self::FALLOS_POR_HORA);
+    }
+
+    /**
+     * De a un intento por administrador: si no, muchos a la vez leían la misma cuenta
+     * antes de que alguno la guardara y el tope no los frenaba.
+     *
+     * @return string CORRECTO (y el código deja de valer), INCORRECTO, VENCIDO o BLOQUEADO
+     */
     public function verificar(Administrador $admin, string $para, string $codigo): string
     {
+        try {
+            return Cache::lock('plataforma_codigo_en_curso_' . $admin->getKey(), 10)->block(5, function () use ($admin, $para, $codigo) {
+                return $this->verificarDeAUno($admin, $para, $codigo);
+            });
+        } catch (LockTimeoutException $e) {
+            return self::BLOQUEADO;   // una avalancha de intentos: éste ni se compara
+        }
+    }
+
+    private function verificarDeAUno(Administrador $admin, string $para, string $codigo): string
+    {
+        if ($this->bloqueado($admin)) {
+            return self::BLOQUEADO;
+        }
+
         $clave = $this->clave($admin, $para);
         $pendiente = Cache::get($clave);
         if (!$pendiente) {
@@ -92,6 +126,13 @@ final class CodigoPorCorreo
             Cache::forget($clave);
 
             return self::CORRECTO;
+        }
+
+        RateLimiter::hit($this->claveDeFallos($admin), 3600);
+        if ($this->bloqueado($admin)) {
+            Cache::forget($clave);
+
+            return self::BLOQUEADO;
         }
 
         $pendiente['intentos']++;
@@ -113,6 +154,14 @@ final class CodigoPorCorreo
         return 'Ese no es el código. ' . ($quedan === 1 ? 'Te queda 1 intento.' : "Te quedan {$quedan} intentos.");
     }
 
+    /** "Se escribieron demasiados códigos equivocados. Probá de nuevo en 40 minutos." */
+    public function avisoDeBloqueo(Administrador $admin): string
+    {
+        $minutos = max(1, (int) ceil(RateLimiter::availableIn($this->claveDeFallos($admin)) / 60));
+
+        return 'Se escribieron demasiados códigos equivocados. Probá de nuevo en ' . ($minutos === 1 ? '1 minuto.' : $minutos . ' minutos.');
+    }
+
     /** "Podés pedir otro en 5 minutos." */
     public function avisoDeEspera(Administrador $admin, string $para): string
     {
@@ -127,6 +176,11 @@ final class CodigoPorCorreo
     private function clave(Administrador $admin, string $para): string
     {
         return 'plataforma_codigo_' . $para . '_' . $admin->getKey();
+    }
+
+    private function claveDeFallos(Administrador $admin): string
+    {
+        return 'plataforma_codigo_fallos_' . $admin->getKey();
     }
 
     private function huella(string $codigo): string

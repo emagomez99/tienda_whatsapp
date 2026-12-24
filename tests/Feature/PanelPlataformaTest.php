@@ -190,6 +190,39 @@ class PanelPlataformaTest extends TestCase
         $this->assertGuest('plataforma');
     }
 
+    /** @test */
+    public function pedir_codigos_nuevos_no_da_intentos_sin_fin()
+    {
+        $login = $this->panel . '/login';
+        $clave = ['email' => self::EMAIL, 'password' => self::CLAVE];
+        $aviso = '/^Se escribieron demasiados códigos equivocados\. Probá de nuevo en \d+ minutos\.$/';
+
+        // Tres códigos, cinco equivocaciones con cada uno.
+        for ($i = 1; $i <= CodigoPorCorreo::FALLOS_POR_HORA; $i++) {
+            if ($i % CodigoPorCorreo::INTENTOS === 1) {
+                $this->travel(IngresoController::ESPERA_ENTRE_CODIGOS + 1)->minutes();
+                Mail::fake();
+                $this->post($login, $clave)->assertRedirect($login . '/codigo');
+                $codigo = $this->codigoEnviado(CorreoConCodigoParaIngresar::class);
+            }
+            $respuesta = $this->post($login . '/codigo', ['codigo' => $codigo === '000000' ? '111111' : '000000']);
+        }
+        $respuesta->assertRedirect($login)->assertSessionHasErrors('email');
+        $this->assertMatchesRegularExpression($aviso, session('errors')->first('email'));
+
+        // Con la contraseña bien ya no manda otro…
+        $this->travel(IngresoController::ESPERA_ENTRE_CODIGOS + 1)->minutes();
+        Mail::fake();
+        $this->post($login, $clave)->assertSessionHasErrors('email');
+        $this->assertMatchesRegularExpression($aviso, session('errors')->first('email'));
+        Mail::assertNothingSent();
+
+        // …hasta que pasa la hora.
+        $this->travel(61)->minutes();
+        $this->ingresar(self::EMAIL, self::CLAVE)->assertRedirect($this->panel);
+        $this->assertAuthenticated('plataforma');
+    }
+
     /**
      * Si el correo no sale no se puede entrar; con PLATAFORMA_CODIGO_AL_INGRESAR=false
      * (desde el servidor) se entra con la contraseña sola, como antes.

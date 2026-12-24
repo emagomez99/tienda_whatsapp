@@ -203,6 +203,10 @@ class TenantController extends Controller
     {
         $admin = auth('plataforma')->user();
         $para = $this->paraEliminar($tenant);
+        if ($codigos->bloqueado($admin)) {
+            return redirect()->route('plataforma.tiendas.edit', $tenant)->with('error', $codigos->avisoDeBloqueo($admin));
+        }
+
         try {
             $enviado = $codigos->enviar($admin, $para, self::ESPERA_PARA_ELIMINAR, function ($codigo) use ($admin, $tenant) {
                 return new CorreoConCodigoParaEliminar($admin, $tenant, $codigo, CodigoPorCorreo::MINUTOS);
@@ -252,6 +256,10 @@ class TenantController extends Controller
         if ($resultado === CodigoPorCorreo::INCORRECTO) {
             return redirect()->route('plataforma.tiendas.eliminar', $tenant)
                 ->withErrors(['codigo' => $codigos->avisoDeIncorrecto($admin, $para)]);
+        }
+        if ($resultado === CodigoPorCorreo::BLOQUEADO) {
+            return redirect()->route('plataforma.tiendas.edit', $tenant)
+                ->with('error', 'La tienda no se eliminó. ' . $codigos->avisoDeBloqueo($admin));
         }
         if ($resultado === CodigoPorCorreo::VENCIDO) {
             return redirect()->route('plataforma.tiendas.edit', $tenant)

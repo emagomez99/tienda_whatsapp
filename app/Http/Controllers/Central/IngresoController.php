@@ -77,6 +77,10 @@ class IngresoController extends Controller
             return $this->entrar($request, $admin, $recordarme);
         }
 
+        if ($codigos->bloqueado($admin)) {
+            throw ValidationException::withMessages(['email' => $codigos->avisoDeBloqueo($admin)]);
+        }
+
         try {
             $enviado = $codigos->enviar($admin, self::PARA, self::ESPERA_ENTRE_CODIGOS, function ($codigo) use ($admin, $request) {
                 return new CorreoConCodigoParaIngresar($admin, $codigo, CodigoPorCorreo::MINUTOS, (string) $request->ip());
@@ -119,6 +123,11 @@ class IngresoController extends Controller
         $resultado = $codigos->verificar($admin, self::PARA, (string) $request->input('codigo'));
         if ($resultado === CodigoPorCorreo::INCORRECTO) {
             return redirect()->route('plataforma.login.codigo')->withErrors(['codigo' => $codigos->avisoDeIncorrecto($admin, self::PARA)]);
+        }
+        if ($resultado === CodigoPorCorreo::BLOQUEADO) {
+            $request->session()->forget(self::PENDIENTE);
+
+            return redirect()->route('plataforma.login')->withErrors(['email' => $codigos->avisoDeBloqueo($admin)]);
         }
         if ($resultado === CodigoPorCorreo::VENCIDO) {
             $request->session()->forget(self::PENDIENTE);
