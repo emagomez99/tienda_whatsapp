@@ -57,6 +57,7 @@ class Producto extends Model
         'moneda_compra_id',
         'margen_ganancia',
         'modo_precio_venta',
+        'precio_consultar',
         'disponible',
         'stock',
         'por_encargue',
@@ -68,6 +69,7 @@ class Producto extends Model
         'precio_oferta' => 'decimal:2',
         'precio_compra' => 'decimal:2',
         'margen_ganancia' => 'decimal:2',
+        'precio_consultar' => 'boolean',
         'disponible' => 'boolean',
         'por_encargue' => 'boolean',
         'stock' => 'integer',
@@ -107,7 +109,16 @@ class Producto extends Model
     // la oferta), se cobra el precio y no se tacha nada. Lo que cobra y muestra la
     // tienda sale de precioCobrado() o, en SQL, de sqlPrecioCobrado().
 
+    //
+    // Con `precio_consultar` la tienda dice "Consultar precio" (PrecioAConsultar): los
+    // dos quedan guardados para el panel, pero hacia afuera el producto vale 0.
+
     public function tieneOferta(): bool
+    {
+        return !$this->precio_consultar && $this->ofertaVale();
+    }
+
+    private function ofertaVale(): bool
     {
         return $this->precio_oferta !== null
             && (float) $this->precio_oferta > 0
@@ -117,7 +128,17 @@ class Producto extends Model
     /** Lo que se cobra: la oferta si vale, si no el precio. */
     public function precioCobrado(): float
     {
-        return $this->tieneOferta() ? (float) $this->precio_oferta : (float) $this->precio;
+        return $this->precio_consultar ? 0.0 : $this->precioGuardado();
+    }
+
+    /** Lo mismo aunque esté "a consultar": para el panel (la lista, armar un pedido). */
+    public function precioGuardado(?Variante $variante = null): float
+    {
+        if ($variante && $variante->precio !== null) {
+            return (float) $variante->precio;
+        }
+
+        return $this->ofertaVale() ? (float) $this->precio_oferta : (float) $this->precio;
     }
 
     /** El precio tachado: el de lista cuando hay oferta; null si no hay. */
@@ -140,7 +161,7 @@ class Producto extends Model
     /** precioCobrado() en SQL, para ordenar y filtrar por precio en la tienda. */
     public static function sqlPrecioCobrado(string $tabla = 'productos'): string
     {
-        return "(CASE WHEN {$tabla}.precio_oferta > 0 AND {$tabla}.precio_oferta < {$tabla}.precio"
+        return "(CASE WHEN {$tabla}.precio_consultar THEN 0 WHEN {$tabla}.precio_oferta > 0 AND {$tabla}.precio_oferta < {$tabla}.precio"
              . " THEN {$tabla}.precio_oferta ELSE {$tabla}.precio END)";
     }
 
@@ -196,6 +217,7 @@ class Producto extends Model
      * con Efectivo (10% de descuento)", y también los que no lo cambian ("$10.000 con
      * Tarjeta de crédito"): el cliente ve todo lo que puede usar, no sólo lo que tiene
      * descuento. Con un monto fijo por compra no hay precio por producto: va sólo el texto.
+     * A consultar, van los medios solos: "$80.000 de descuento" sin decir de cuánto confunde.
      *
      * @param iterable<MedioDePago> $medios los activos, en orden
      * @return array<int, array{medio: MedioDePago, texto: string, precio: ?string, descuento: bool, cambia: bool}>
@@ -215,11 +237,12 @@ class Producto extends Model
 
         $simbolo = $this->moneda ? $this->moneda->simbolo : '$';
         $precio = $this->precioCobrado();
+        $sinPrecio = $this->sinPrecio();
         $lista = [];
         foreach ($medios as $medio) {
             $propio = $propios[(int) $medio->id] ?? null;
             $ajuste = $propio ?: $medio->ajusteGeneral();
-            if ($ajuste->esNinguno()) {
+            if ($sinPrecio || $ajuste->esNinguno()) {
                 $lista[] = [
                     'medio'     => $medio,
                     'texto'     => '',
@@ -353,8 +376,8 @@ class Producto extends Model
     const MODO_PRECIO_MARGEN = 'margen';
 
     /**
-     * Sólo del formulario: "Consultar" se guarda como precio fijo en 0, que es lo que
-     * significa no tener precio (también en el Excel). Ver PrecioAConsultar.
+     * Sólo del formulario: "Consultar" se guarda en `precio_consultar`, sin tocar el
+     * modo ni el precio que tenía. Un precio en 0 también se consulta. Ver PrecioAConsultar.
      */
     const MODO_PRECIO_CONSULTAR = 'consultar';
 

@@ -299,7 +299,7 @@
 
 @include('admin.partials.barra-guardar', [
     'formId'       => 'menu-form',
-    'textoGuardar' => $menu->exists ? 'Guardar cambios' : 'Crear menú',
+    'textoGuardar' => $menu->exists ? 'Guardar' : 'Crear menú',
     'cancelarUrl'  => route('admin.menus.index'),
 ])
 

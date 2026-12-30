@@ -19,7 +19,9 @@
     $esMargen        = $modo === App\Models\Producto::MODO_PRECIO_MARGEN;
     // Vacío en un producto nuevo: hay que elegir entre ponerle precio o "Consultar".
     $precioCargado   = old('precio', $productoEditado ? $productoEditado->precio : null);
-    $esConsultar     = !$esMargen && $precioCargado !== null && $precioCargado !== '' && (float) $precioCargado <= 0;
+    $marcado         = old('modo_precio_venta') !== null ? old('precio_consultar') : ($productoEditado && $productoEditado->precio_consultar);
+    $esConsultar     = $marcado || (!$esMargen && $precioCargado !== null && $precioCargado !== '' && (float) $precioCargado <= 0);
+    $esMargen        = $esMargen && !$esConsultar;
 @endphp
 
 <div class="card mb-4">
@@ -137,6 +139,9 @@
             @else
                 En la tienda dice «{{ App\Support\PrecioAConsultar::TEXTO }}». Cargá tu WhatsApp en Ajustes para que también aparezca el botón para preguntarte.
             @endif
+            @if($productoEditado && $productoEditado->precioGuardado() > 0)
+                Tu precio ({{ $productoEditado->formatearPrecio($productoEditado->precioGuardado()) }}) queda guardado y sólo se ve en el panel.
+            @endif
             @if($productoEditado && $productoEditado->tieneVariantes())
                 Las variantes que tienen precio propio lo siguen mostrando.
             @endif
@@ -150,7 +155,7 @@
                     <input type="number" step="0.01" min="0"
                            class="form-control @error('precio') is-invalid @enderror"
                            id="precio" name="precio"
-                           value="{{ $esConsultar ? '' : $precioCargado }}">
+                           value="{{ (float) $precioCargado > 0 || !$esConsultar ? $precioCargado : '' }}">
                 </div>
                 @error('precio')
                     <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -405,6 +410,8 @@
             precioFijo.min = '0.01';
             document.querySelectorAll('[data-solo-con-precio]').forEach(function (el) {
                 el.style.display = modoConsultar.checked ? 'none' : '';
+                // Ni se mandan: un dato a medio cargar trabaría el guardado con el error escondido.
+                el.querySelectorAll('input, select').forEach(function (campo) { campo.disabled = modoConsultar.checked; });
             });
             bloqueMargen.style.display = modoMargen.checked ? '' : 'none';
             calcular();

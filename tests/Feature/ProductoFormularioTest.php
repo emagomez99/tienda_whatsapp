@@ -81,7 +81,7 @@ class ProductoFormularioTest extends TestCase
         $html = $this->comoAdmin()->get($this->urlTenant('admin/productos/' . $this->producto->id . '/edit'))
             ->assertOk()
             ->assertSee('id="vista-previa-producto"', false)
-            ->assertSee('Guardar cambios')
+            ->assertSeeInOrder(['Salir', 'Guardar'])
             ->getContent();
 
         // El stock se ajusta por movimientos, no es un campo: viaja como dato.

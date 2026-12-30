@@ -78,7 +78,7 @@
 </div>
 
 @include('admin.partials.barra-guardar', [
-    'textoGuardar' => 'Guardar cambios',
+    'textoGuardar' => 'Guardar',
     'cancelarUrl'  => route('admin.proveedores.index'),
     'formId'       => 'form-proveedor',
 ])

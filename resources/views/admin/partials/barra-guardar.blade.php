@@ -12,6 +12,8 @@
       $textoGuardar — texto del botón principal
       $cancelarUrl  — adónde vuelve "Cancelar"
       $formId       — id del <form> que vigila (por defecto form-producto)
+      $textoCancelar — (opcional) "Salir" si guardar se queda en la página: después de
+                      guardar ya no cancela nada
       $nota         — (opcional) aclaración corta al lado de los botones, en pantallas anchas
 --}}
 <div class="panel-barra-guardar">
@@ -24,12 +26,19 @@
         @isset($nota)
             <span class="small text-muted d-none d-md-inline me-1">{{ $nota }}</span>
         @endisset
-        <a href="{{ $cancelarUrl }}" class="btn btn-outline-secondary text-nowrap">Cancelar</a>
-        <button type="submit" class="btn btn-primary px-3 px-sm-4 text-nowrap">
+        <a href="{{ $cancelarUrl }}" class="btn btn-outline-secondary text-nowrap">{{ $textoCancelar ?? 'Cancelar' }}</a>
+        <button type="submit" class="btn btn-primary px-3 px-sm-4 text-nowrap" id="boton-guardar">
             <i class="bi bi-check2"></i> {{ $textoGuardar }}
         </button>
     </div>
 </div>
+
+@push('styles')
+<style>
+    /* Los avisos salen abajo a la derecha, justo sobre "Guardar": con esta barra, van arriba de ella. */
+    #toast-container { margin-bottom: 4.25rem; }
+</style>
+@endpush
 
 @push('scripts')
 <script>
@@ -108,13 +117,34 @@
     // recalcula en el servidor a partir del nombre): una pasada por segundo los cubre.
     setInterval(revisar, 1000);
 
-    form.addEventListener('submit', function () { saliendo = true; });
+    form.addEventListener('submit', function (e) {
+        saliendo = true;
+        // Al final de todo: si otro script frenó el envío (una confirmación), no se guarda nada.
+        setTimeout(function () {
+            if (e.defaultPrevented) { saliendo = false; return; }
+            guardando(true);
+        }, 0);
+    });
+
+    // "Guardando…" y bloqueado: con fotos o internet lento parecía que no pasaba nada, y
+    // un segundo toque mandaba todo dos veces.
+    var boton = document.getElementById('boton-guardar');
+    var comoEstaba = boton.innerHTML;
+    function guardando(si) {
+        boton.disabled = si;
+        boton.innerHTML = si ? '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Guardando…' : comoEstaba;
+    }
+    // Con "Atrás" el navegador puede devolver la página tal cual quedó, con el botón trabado.
+    window.addEventListener('pageshow', function (e) {
+        if (e.persisted) { saliendo = false; guardando(false); }
+    });
 
     function confirmarSalida(continuar) {
         window.confirmarAccion({
             texto:   'Hay cambios sin guardar.',
             detalle: 'Si salís ahora se pierden.',
-            boton:   'Salir sin guardar'
+            cancelar: 'Seguir editando',
+            boton:   'Salir'
         }, function () {
             saliendo = true;
             continuar();

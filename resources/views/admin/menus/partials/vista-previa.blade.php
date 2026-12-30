@@ -11,6 +11,8 @@
     };
     $logo   = App\Models\Configuracion::logo();
     $tienda = App\Models\Configuracion::nombreTienda();
+    // Con el color del menú de la tienda, que puede no ser el del panel.
+    $colores = App\Models\Configuracion::coloresDeLaTienda()->variables();
 @endphp
 
 <div class="card mb-4" id="vista-previa-menu">
@@ -26,7 +28,7 @@
         </div>
     </div>
     <div class="card-body">
-        <div class="tab-content">
+        <div class="tab-content" style="--vp-menu: {{ $colores['--color-menu'] }}; --vp-texto: {{ $colores['--color-menu-texto'] }}; --vp-texto-rgb: {{ $colores['--color-menu-texto-rgb'] }};">
             <div class="tab-pane fade show active" id="vp-escritorio" role="tabpanel">
                 <nav class="vp-barra">
                     @if($logo)
@@ -75,7 +77,8 @@
     /* ── Escritorio: barra con desplegables, con el mismo estilo que la tienda ── */
     .vp-barra {
         display: flex; flex-wrap: wrap; align-items: center; gap: .25rem;
-        background: var(--admin-color); color: var(--admin-texto);
+        background: var(--vp-menu); color: var(--vp-texto);
+        border: 1px solid rgba(var(--vp-texto-rgb), .15);   /* un menú blanco se perdería en la tarjeta */
         border-radius: .5rem; padding: .5rem 1rem; min-height: 56px;
     }
     .vp-logo { height: 32px; width: auto; max-width: 120px; object-fit: contain; margin-right: .75rem; }
@@ -85,7 +88,7 @@
         padding: .4rem .6rem; border-radius: .4rem;
         color: inherit; text-decoration: none; white-space: nowrap;
     }
-    .vp-barra > .vp-item > .vp-link:hover { background: rgba(var(--admin-texto-rgb), .1); color: inherit; }
+    .vp-barra > .vp-item > .vp-link:hover { background: rgba(var(--vp-texto-rgb), .1); color: inherit; }
     .vp-panel {
         display: none; position: absolute; top: 100%; left: 0; z-index: 30;
         margin-top: .25rem; padding: .3rem; min-width: 10rem;
@@ -108,19 +111,19 @@
     /* ── Celular: el menú lateral, como columna angosta ── */
     .vp-celular {
         width: 280px; max-width: 100%; margin: 0 auto; overflow: hidden;
-        background: var(--admin-color); color: var(--admin-texto);
+        background: var(--vp-menu); color: var(--vp-texto);
         border-radius: 1rem; box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .15);
     }
-    .vp-celular-encabezado { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(var(--admin-texto-rgb), .15); }
+    .vp-celular-encabezado { padding: 1rem 1.25rem; border-bottom: 1px solid rgba(var(--vp-texto-rgb), .15); }
     .vp-drawer-item, .vp-celular summary {
         display: flex; justify-content: space-between; align-items: center; gap: .5rem;
         padding: .7rem 1.25rem; color: inherit; text-decoration: none; cursor: pointer;
-        border-bottom: 1px solid rgba(var(--admin-texto-rgb), .1); list-style: none;
+        border-bottom: 1px solid rgba(var(--vp-texto-rgb), .1); list-style: none;
     }
     .vp-celular summary::-webkit-details-marker { display: none; }
     .vp-celular details[open] > summary .bi-chevron-down { transform: rotate(180deg); }
     .vp-celular .bi-chevron-down { transition: transform .2s; font-size: .8rem; }
-    .vp-celular .vp-sub { background: rgba(var(--admin-texto-rgb), .05); }
+    .vp-celular .vp-sub { background: rgba(var(--vp-texto-rgb), .05); }
     .vp-celular .vp-sub .vp-drawer-item, .vp-celular .vp-sub summary { padding-left: 2rem; font-size: .93rem; }
     .vp-celular .vp-sub .vp-sub .vp-drawer-item, .vp-celular .vp-sub .vp-sub summary { padding-left: 2.75rem; }
     .vp-celular .vp-cuenta { color: inherit; opacity: .7; }

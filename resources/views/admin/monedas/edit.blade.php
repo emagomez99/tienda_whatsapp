@@ -41,7 +41,7 @@
     </div>
 
     @include('admin.partials.barra-guardar', [
-        'textoGuardar' => 'Guardar cambios',
+        'textoGuardar' => 'Guardar',
         'cancelarUrl'  => route('admin.monedas.index'),
         'formId'       => 'form-moneda',
     ])

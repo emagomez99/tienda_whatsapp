@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Configuracion;
 use App\Models\Etiqueta;
+use App\Models\MedioDePago;
 use App\Models\Moneda;
 use App\Models\Pedido;
 use App\Models\Producto;
@@ -154,15 +155,30 @@ class PrecioAConsultarTest extends TestCase
         $this->get($this->url('/admin/productos/' . $this->mouse->id . '/edit'))->assertOk()->assertDontSee($marcado, false);
         $this->get($this->url('/admin/productos/create'))->assertOk()->assertDontSee($marcado, false);
 
-        // Elegirlo borra el precio y la oferta, aunque hayan quedado escritos.
-        $this->put($this->url('/admin/productos/' . $this->mouse->id), $datos + ['modo_precio_venta' => Producto::MODO_PRECIO_CONSULTAR, 'precio' => 1500, 'precio_oferta' => 1200])
-            ->assertSessionHasNoErrors();
+        // Elegirlo guarda el precio y la oferta, y se queda en el producto.
+        $this->enTenant(function () { $this->mouse->update(['precio_oferta' => 1200]); });
+        $this->put($this->url('/admin/productos/' . $this->mouse->id), $datos + ['modo_precio_venta' => Producto::MODO_PRECIO_CONSULTAR, '_back' => 'page=2'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->url('/admin/productos/' . $this->mouse->id . '/edit?_back=page%3D2'));
         $this->enTenant(function () {
             $mouse = $this->mouse->fresh();
             $this->assertTrue($mouse->sinPrecio());
-            $this->assertNull($mouse->precio_oferta);
-            $this->assertSame(Producto::MODO_PRECIO_MANUAL, $mouse->modo_precio_venta);
+            $this->assertSame(['1500.00', '1200.00', Producto::MODO_PRECIO_MANUAL], [$mouse->precio, $mouse->precio_oferta, $mouse->modo_precio_venta]);
         });
+        $this->get($this->url('/admin/productos/' . $this->mouse->id . '/edit'))->assertOk()->assertSee($marcado, false)
+            ->assertSee('Tu precio ($1.200,00) queda guardado')->assertSee('value="1500.00"', false);
+        $this->get($this->url('/admin/productos'))->assertOk()->assertSee('Consultar');
+
+        // En la tienda no se filtra por ningún lado.
+        foreach ([$this->ficha($this->mouse), $this->url('/?buscar=mouse')] as $pagina) {
+            $this->get($pagina)->assertOk()->assertSee('Consultar precio')
+                ->assertDontSee('1.500')->assertDontSee('1.200')->assertDontSee('1500')->assertDontSee('1200.00');
+        }
+        $this->get($this->url('/?precio_desde=1&precio_hasta=5000'))->assertOk()->assertDontSee('Mouse');
+
+        // Vuelve a "Precio fijo" y está publicado otra vez.
+        $this->put($this->url('/admin/productos/' . $this->mouse->id), $datos + ['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL, 'precio' => 1500, 'precio_oferta' => 1200])
+            ->assertSessionHasNoErrors();
+        $this->get($this->ficha($this->mouse))->assertOk()->assertSee('$1.200,00');
 
         // "Precio fijo" sin precio avisa y nombra la salida.
         $this->put($this->url('/admin/productos/' . $this->mouse->id), $datos + ['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL, 'precio' => ''])
@@ -196,6 +212,40 @@ class PrecioAConsultarTest extends TestCase
     {
         $this->get($this->url('/?orden=precio_menor'))->assertOk()->assertSeeInOrder(['Mouse', 'PC a medida']);
         $this->get($this->url('/?precio_hasta=5000'))->assertOk()->assertSee('Mouse')->assertDontSee('PC a medida');
+    }
+
+    public function test_por_margen_a_consultar_sigue_por_margen()
+    {
+        $usuario = $this->enTenant(function () {
+            (new PermisoSeeder())->run();
+            $this->mouse->update(['modo_precio_venta' => Producto::MODO_PRECIO_MARGEN, 'precio_compra' => 1000, 'margen_ganancia' => 50, 'moneda_compra_id' => $this->mouse->moneda_id]);
+            return User::create(['email' => 'duenio@' . self::TENANT_DOMAIN, 'name' => 'Dueño', 'password' => bcrypt('secreto'), 'is_admin' => true, 'activo' => true]);
+        });
+        $this->actingAs($usuario)->put($this->url('/admin/productos/' . $this->mouse->id), [
+            'proveedor_id' => $this->mouse->proveedor_id, 'descripcion' => 'Mouse', 'moneda_id' => $this->mouse->moneda_id, 'disponible' => 1,
+            'moneda_compra_id' => $this->mouse->moneda_id, 'precio_compra' => 2000, 'margen_ganancia' => 50, 'modo_precio_venta' => Producto::MODO_PRECIO_CONSULTAR,
+        ])->assertSessionHasNoErrors();
+
+        $this->enTenant(function () {
+            $mouse = $this->mouse->fresh();
+            $this->assertTrue($mouse->esPrecioPorMargen() && $mouse->sinPrecio());
+            $this->assertSame('3000.00', $mouse->precio);   // sigue al costo, sin publicarse
+        });
+    }
+
+    public function test_a_consultar_no_muestra_descuentos_por_medio_de_pago()
+    {
+        $this->enTenant(function () {
+            $efectivo = MedioDePago::firstOrCreate(['nombre' => 'Efectivo'], ['activo' => true]);
+            $efectivo->update(['activo' => true]);
+            foreach ([$this->pc, $this->mouse] as $producto) {
+                $producto->mediosDePago()->syncWithoutDetaching([$efectivo->id => ['ajuste' => 'descuento', 'modo' => 'monto', 'valor' => 800]]);
+            }
+        });
+
+        $this->get($this->ficha($this->mouse))->assertOk()->assertSee('de descuento por unidad');
+        $this->get($this->ficha($this->pc))->assertOk()->assertSee('Consultar precio')->assertSee('Efectivo')
+            ->assertDontSee('de descuento');
     }
 
     public function test_mayor_precio_tambien_los_deja_al_final()

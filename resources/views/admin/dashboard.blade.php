@@ -204,7 +204,7 @@
                                             <a href="{{ route('admin.productos.edit', $producto) }}" class="small">{{ $producto->descripcion }}</a>
                                         </td>
                                         <td class="small text-muted d-none d-md-table-cell">{{ $producto->proveedor->nombre ?? '-' }}</td>
-                                        <td class="small">{{ $producto->precio_con_moneda }}</td>
+                                        <td class="small">@include('admin.productos.partials.precio-en-lista')</td>
                                         <td class="small d-none d-md-table-cell">{{ $producto->stock }}</td>
                                         <td>
                                             @if($producto->disponible)

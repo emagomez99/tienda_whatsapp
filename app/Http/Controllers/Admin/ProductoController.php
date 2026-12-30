@@ -292,13 +292,13 @@ class ProductoController extends Controller
             $this->guardarMediosDePago($producto, $request);
         });
 
-        // Vuelve a donde estaba: al pedido desde el que entró a editar, o al listado
-        // con sus filtros y su página.
-        $backParams = $request->input('_back', '');
-        $backUrl = self::vueltaAlPanel($request->input('_back_url'))
-            ?: route('admin.productos.index') . ($backParams ? '?' . $backParams : '');
+        $vuelta = self::vueltaAlPanel($request->input('_back_url'));
+        // Se queda en el producto, para ir viendo los cambios. "Salir" lleva al pedido desde
+        // el que entró, o al listado con sus filtros y su página.
+        $parametros = array_filter(['_back_url' => $vuelta, '_back' => $vuelta ? null : $request->input('_back')]);
 
-        return redirect($backUrl)->with('success', 'Producto actualizado correctamente');
+        return redirect()->route('admin.productos.edit', [$producto] + $parametros)
+            ->with('success', 'Cambios guardados');
     }
 
     /**
@@ -384,8 +384,16 @@ class ProductoController extends Controller
             $request->merge(['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL]);
         }
 
-        if ($request->input('modo_precio_venta') === Producto::MODO_PRECIO_CONSULTAR) {
-            $request->merge(['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL, 'precio' => 0, 'precio_oferta' => null]);
+        // "Consultar" no toca el precio: queda guardado para cuando se vuelva a publicar.
+        $consultar = $request->input('modo_precio_venta') === Producto::MODO_PRECIO_CONSULTAR;
+        $request->merge(['precio_consultar' => $consultar]);
+        if ($consultar) {
+            $actual = $request->route('producto');
+            $request->merge([
+                'modo_precio_venta' => $actual ? $actual->modo_precio_venta : Producto::MODO_PRECIO_MANUAL,
+                'precio'            => $actual ? (float) $actual->precio : 0,
+                'precio_oferta'     => $actual ? $actual->precio_oferta : null,
+            ]);
         }
 
         $modo = $request->input('modo_precio_venta');
@@ -405,6 +413,7 @@ class ProductoController extends Controller
             'precio_compra'     => 'nullable|numeric|min:0|max:999999999999|required_if:modo_precio_venta,' . Producto::MODO_PRECIO_MARGEN,
             'margen_ganancia'   => 'nullable|numeric|min:0|max:99999.99|required_if:modo_precio_venta,' . Producto::MODO_PRECIO_MARGEN,
             'precio_oferta'     => 'nullable|numeric|gt:0|max:999999999999',
+            'precio_consultar'  => 'boolean',
         ];
     }
 
@@ -432,7 +441,7 @@ class ProductoController extends Controller
             // Con precio fijo se puede comparar ya; por margen el precio se calcula
             // después, y si la oferta no queda por debajo simplemente no se aplica.
             $oferta = $request->input('precio_oferta');
-            if (is_numeric($oferta) && $request->input('modo_precio_venta') === Producto::MODO_PRECIO_MANUAL
+            if (!$request->input('precio_consultar') && is_numeric($oferta) && $request->input('modo_precio_venta') === Producto::MODO_PRECIO_MANUAL
                 && is_numeric($request->input('precio')) && (float) $oferta >= (float) $request->input('precio')) {
                 $v->errors()->add('precio_oferta', 'El precio con descuento tiene que ser menor que el precio de venta. Para sacar la oferta, dejalo vacío.');
             }
@@ -672,7 +681,7 @@ class ProductoController extends Controller
                 'variante_id' => null,
                 'descripcion' => $p->descripcion,
                 'codigo'      => $p->id_proveedor,
-                'precio'      => $p->precioCobrado(),
+                'precio'      => $p->precioGuardado(),
                 'stock'       => $p->por_encargue ? null : $p->stock,
                 'moneda_id'   => $p->moneda_id,
                 'simbolo'     => $p->moneda ? $p->moneda->simbolo : '$',
@@ -687,7 +696,7 @@ class ProductoController extends Controller
                     'variante_id' => $variante->id,
                     'descripcion' => $variante->descripcionCompleta(),
                     'codigo'      => $variante->codigo ?: $p->id_proveedor,
-                    'precio'      => $variante->precioFinal(),
+                    'precio'      => $p->precioGuardado($variante),
                     'stock'       => $variante->stockMaximo(),
                 ]);
             }

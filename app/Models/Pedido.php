@@ -403,7 +403,7 @@ class Pedido extends Model
         }
 
         if ($item === null) {
-            $precio = (float) ($variante ? $variante->precioFinal() : $producto->precioCobrado());
+            $precio = $producto->precioGuardado($variante);
             $this->items()->create([
                 'producto_id'     => $producto->id,
                 'variante_id'     => $variante ? $variante->id : null,

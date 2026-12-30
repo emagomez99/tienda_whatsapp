@@ -11,7 +11,8 @@
         data-confirmar-boton="Sí, eliminar"
         data-confirmar-tipo="exito"   (botón verde y tilde: para lo que no es borrar, ej. confirmar un pedido)
 
-    Para lo que no es un formulario: confirmarAccion({texto, detalle, boton, tipo}, callback).
+    Para lo que no es un formulario: confirmarAccion({texto, detalle, boton, tipo, cancelar}, callback).
+    cancelar: el otro botón, si "Cancelar" se presta a confusión (ej. "Seguir editando").
 
     Sigue el mismo patrón de los modales ya existentes (ver admin/pedidos/show.blade.php).
 --}}
@@ -27,7 +28,7 @@
                 <p id="modalConfirmarDetalle" class="text-muted small mb-0 mt-2 d-none"></p>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" id="modalConfirmarCancelar">Cancelar</button>
                 <button type="button" class="btn btn-danger" id="modalConfirmarAceptar">Sí, continuar</button>
             </div>
         </div>
@@ -43,6 +44,7 @@
         var texto        = document.getElementById('modalConfirmarTexto');
         var detalle      = document.getElementById('modalConfirmarDetalle');
         var btnAceptar   = document.getElementById('modalConfirmarAceptar');
+        var btnCancelar  = document.getElementById('modalConfirmarCancelar');
         var icono        = document.getElementById('modalConfirmarIcono');
         var alAceptar    = null;
 
@@ -56,6 +58,7 @@
             alAceptar              = accion;
             texto.textContent      = opciones.texto;
             btnAceptar.textContent = opciones.boton || 'Sí, continuar';
+            btnCancelar.textContent = opciones.cancelar || 'Cancelar';
             detalle.textContent    = opciones.detalle || '';
             detalle.classList.toggle('d-none', !opciones.detalle);
             var exito = opciones.tipo === 'exito';

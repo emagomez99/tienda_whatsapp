@@ -96,7 +96,7 @@ class MenuFormularioTest extends TestCase
             ->get($this->urlTenant('admin/menus/' . $id . '/edit'))
             ->assertStatus(200)
             ->assertSee('name="filtros_etiquetas[]" value="' . $this->ids['marca'] . '"', false)
-            ->assertSee('Guardar cambios');
+            ->assertSee('Guardar');
     }
 
     /** @test */

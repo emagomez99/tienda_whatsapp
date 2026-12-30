@@ -73,6 +73,6 @@
 {{-- Guardar siempre a mano, abajo (la tarjeta fija de arriba quedaba tapada por la barra del panel). --}}
 @include('admin.partials.barra-guardar', [
     'formId'       => 'form-categoria',
-    'textoGuardar' => $categoria->exists ? 'Guardar cambios' : 'Crear categoría',
+    'textoGuardar' => $categoria->exists ? 'Guardar' : 'Crear categoría',
     'cancelarUrl'  => route('admin.categorias.index'),
 ])

@@ -24,7 +24,7 @@
                         <span class="flex-grow-1 min-w-0">
                             <span class="medios-ficha-nombre">{{ $medio->nombre }}</span>
                             @if($opcion['cambia'] && $opcion['texto'] !== '')
-                                <span class="d-block small {{ $opcion['descuento'] ? 'text-success' : 'text-muted' }}">{{ $opcion['texto'] }}</span>
+                                <span class="medios-ficha-ajuste d-block small {{ $opcion['descuento'] ? 'text-success' : 'text-muted' }}">{{ $opcion['texto'] }}</span>
                             @endif
                             @if($medio->listaDeLogos())
                                 <span class="d-block mt-1">@include('partials.medio-pago-icono', ['medio' => $medio, 'alto' => 18])</span>

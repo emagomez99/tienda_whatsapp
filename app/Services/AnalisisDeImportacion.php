@@ -179,6 +179,12 @@ class AnalisisDeImportacion
                 $resumen['avisos']['margen'] = 'Algunos productos calculan su precio por margen: el Precio de la planilla no se les aplica (se recalcula solo). Para cambiarlo, cambiá el Costo o el Margen %.';
             }
 
+            // "Consultar" se elige en el panel: la planilla no lo publica sin querer.
+            if ($productoId && isset($v['precio']) && $this->productos[$productoId]->precio_consultar
+                && $this->distintos($v['precio'], $this->productos[$productoId]->precio)) {
+                $resumen['avisos']['consultar'] = 'Algunos productos están en «Consultar»: el Precio se les guarda, pero la tienda lo sigue sin mostrar. Para publicarlo, elegí «Precio fijo» en el producto.';
+            }
+
             if (!empty($v['moneda_costo']) && !isset($this->monedas[mb_strtoupper(trim($v['moneda_costo']), 'UTF-8')])) {
                 $errores[] = "Moneda del costo: no hay ninguna «{$v['moneda_costo']}». Usá el código: " . implode(', ', array_keys($this->monedas)) . '.';
             }
@@ -292,7 +298,7 @@ class AnalisisDeImportacion
         }
 
         $columnas = ['id', 'descripcion', 'proveedor_id', 'precio', 'precio_oferta', 'moneda_id', 'precio_compra', 'moneda_compra_id',
-            'margen_ganancia', 'modo_precio_venta', 'stock', 'disponible', 'por_encargue', 'detalle', 'url_imagen'];
+            'margen_ganancia', 'modo_precio_venta', 'precio_consultar', 'stock', 'disponible', 'por_encargue', 'detalle', 'url_imagen'];
         $aActualizar = array_values(array_unique(array_merge(array_values($this->productosPorCodigo), $porNombre)));
         foreach (array_chunk($aActualizar, 2000) as $ids) {
             foreach (DB::table('productos')->whereIn('id', $ids)->get($columnas) as $p) {

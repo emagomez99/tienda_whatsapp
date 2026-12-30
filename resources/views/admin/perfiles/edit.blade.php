@@ -137,7 +137,7 @@
     </div>
 
     @include('admin.partials.barra-guardar', [
-        'textoGuardar' => 'Guardar cambios',
+        'textoGuardar' => 'Guardar',
         'cancelarUrl'  => route('admin.perfiles.index'),
         'formId'       => 'form-perfil',
     ])

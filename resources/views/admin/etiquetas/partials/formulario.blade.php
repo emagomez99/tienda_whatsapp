@@ -118,6 +118,6 @@
 
 @include('admin.partials.barra-guardar', [
     'formId'       => 'form-caracteristica',
-    'textoGuardar' => $etiqueta->exists ? 'Guardar cambios' : 'Crear característica',
+    'textoGuardar' => $etiqueta->exists ? 'Guardar' : 'Crear característica',
     'cancelarUrl'  => route('admin.etiquetas.index'),
 ])

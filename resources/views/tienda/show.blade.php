@@ -116,6 +116,11 @@
                     el.classList.toggle('precio-a-consultar', elegida.sinPrecio);
                     el.classList.toggle('text-primary', !elegida.sinPrecio);
                 });
+                // Los descuentos por medio de pago no dicen nada de una opción sin precio.
+                document.querySelectorAll('.medios-ficha-ajuste, .medios-ficha-fila > strong').forEach(function (el) {
+                    el.hidden = elegida.sinPrecio;
+                    el.classList.toggle('d-block', !elegida.sinPrecio && el.classList.contains('medios-ficha-ajuste'));
+                });
                 // El precio tachado, si esta opción usa la oferta del producto.
                 document.querySelectorAll('.ficha-precio-anterior').forEach(function (el) {
                     el.classList.toggle('d-none', !elegida.anterior);
