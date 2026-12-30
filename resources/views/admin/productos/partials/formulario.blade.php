@@ -209,7 +209,12 @@
     });
 
     var detalleInicial = document.getElementById('detalle').value;
-    if (detalleInicial) quill.clipboard.dangerouslyPasteHTML(detalleInicial);
+    // No con dangerouslyPasteHTML: además selecciona el editor, y en el celular la página
+    // abría con el teclado tapando "Guardar".
+    if (detalleInicial) {
+        quill.setContents(quill.clipboard.convert(detalleInicial), 'silent');
+        quill.history.clear();   // "Deshacer" no tiene que vaciar lo que ya estaba
+    }
 
     document.getElementById('form-producto').addEventListener('submit', function () {
         var contenido = quill.root.innerHTML;

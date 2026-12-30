@@ -123,6 +123,8 @@
         setTimeout(function () {
             if (e.defaultPrevented) { saliendo = false; return; }
             guardando(true);
+            // En el celular, cerrar el teclado: si no, sigue abierto al recargar y tapa esta barra.
+            if (document.activeElement) document.activeElement.blur();
         }, 0);
     });
 
