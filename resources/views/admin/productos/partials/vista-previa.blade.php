@@ -64,6 +64,7 @@
     .vp-card.vp-oculto { opacity: .45; }
     .vp-nombre { font-weight: 600; line-height: 1.35; min-height: 1.35em; word-break: break-word; }
     .vp-precio { color: var(--preview-primario); }
+    .vp-precio.vp-sin-precio { color: #6c757d; font-size: 1rem !important; font-weight: 600 !important; }
     .vp-boton { background: var(--preview-primario); color: var(--preview-primario-texto); pointer-events: none; }
     .vp-agotado {
         position: absolute; inset: 0; background: rgba(255,255,255,.6);
@@ -139,7 +140,9 @@
         var moneda  = el('moneda_id');
         var simbolo = moneda && moneda.value && DATOS.simbolos[moneda.value] ? DATOS.simbolos[moneda.value] : '$';
         var valor   = parseFloat((el('precio') || {}).value);
-        return formatearPrecio(isNaN(valor) ? 0 : valor, simbolo);
+        var consultar = el('modo-consultar');
+        if (consultar && consultar.checked) return formatearPrecio(0, simbolo);
+        return valor > 0 ? formatearPrecio(valor, simbolo) : '—';   // todavía no lo escribió
     }
 
     // Las fotos en el orden de la galería (partials/galeria): la primera es la principal.
@@ -245,7 +248,10 @@
             var numeroLista = parseFloat(lista.replace(/[^\d,]/g, '').replace(',', '.'));
             var hayOferta = !isNaN(oferta) && oferta > 0 && !isNaN(numeroLista) && oferta < numeroLista;
             var simbolo = lista.replace(/[\d.,\s]+$/, '') || '$';
-            el('vp-precio').textContent = hayOferta ? formatearPrecio(oferta, simbolo) : lista;
+            // Con "Consultar", la tienda dice "Consultar precio" (App\Support\PrecioAConsultar).
+            var sinPrecio = !hayOferta && numeroLista === 0;
+            el('vp-precio').textContent = hayOferta ? formatearPrecio(oferta, simbolo) : (sinPrecio ? @json(App\Support\PrecioAConsultar::TEXTO) : lista);
+            el('vp-precio').classList.toggle('vp-sin-precio', sinPrecio);
             el('vp-oferta').classList.toggle('d-none', !hayOferta);
             el('vp-precio-anterior').textContent = hayOferta ? lista : '';
             el('vp-ahorro').textContent = hayOferta ? '-' + Math.round((1 - oferta / numeroLista) * 100) + '%' : '';

@@ -95,10 +95,10 @@ final class OrdenDeProductos
             case self::PRECIO_MENOR:
             case self::PRECIO_MAYOR:
                 $direccion = $this->criterio === self::PRECIO_MENOR ? 'asc' : 'desc';
-                // Sin precio (null) van al final en los dos sentidos: no son "gratis".
+                // Sin precio (null o 0) van al final en los dos sentidos: no son "gratis".
                 [$cotizacion, $valores] = self::cotizacionPorMoneda();
-                // Lo que se cobra: con oferta, la oferta.
-                $query->orderByRaw('(' . Producto::sqlPrecioCobrado() . ' * ' . $cotizacion . ') ' . $direccion . ' NULLS LAST', $valores);
+                // El que se ve: con oferta, la oferta; con variantes, el "Desde".
+                $query->orderByRaw('(' . Producto::sqlPrecioDeLista() . ' * ' . $cotizacion . ') ' . $direccion . ' NULLS LAST', $valores);
                 break;
 
             case self::MANUAL:

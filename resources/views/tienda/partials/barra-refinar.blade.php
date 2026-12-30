@@ -62,7 +62,7 @@
     <div class="refinar-pildora">
         <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
         <select id="refinar-orden" aria-label="Ordenar por">
-            @foreach(App\Support\RefinadoDelCatalogo::ORDENES as $valor => $texto)
+            @foreach(App\Support\RefinadoDelCatalogo::ordenes() as $valor => $texto)
                 <option value="{{ $valor }}" {{ $refinado->ordenElegido() === $valor ? 'selected' : '' }}>{{ $valor === '' ? 'Ordenar' : $texto }}</option>
             @endforeach
         </select>
@@ -97,6 +97,7 @@
             @include('tienda.partials.selects-cascada', ['enPanel' => true])
         @endif
 
+        @if(App\Models\Configuracion::mostrarPrecios())
         <div>
             <div class="form-label small fw-bold mb-1">Precio</div>
             <div class="d-flex align-items-center gap-2">
@@ -105,6 +106,7 @@
                 <input type="number" id="refinar-precio-hasta" class="form-control" min="0" step="1" placeholder="Hasta" value="{{ $refinado->precioHasta() }}" aria-label="Precio hasta">
             </div>
         </div>
+        @endif
 
         <div class="form-check form-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="refinar-con-stock" {{ $refinado->conStock() ? 'checked' : '' }}>
@@ -158,8 +160,9 @@
     // precio y el stock, al tocarlo: si cambiaron, todavía no se sabe cuántos quedan.
     var boton = document.getElementById('refinar-aplicar');
     var textoBoton = document.getElementById('refinar-aplicar-texto');
-    var desde = document.getElementById('refinar-precio-desde');
-    var hasta = document.getElementById('refinar-precio-hasta');
+    // Con los precios ocultos no hay rango: quedan como campos vacíos.
+    var desde = document.getElementById('refinar-precio-desde') || document.createElement('input');
+    var hasta = document.getElementById('refinar-precio-hasta') || document.createElement('input');
     var conStock = document.getElementById('refinar-con-stock');
     var inicial = { desde: desde.value, hasta: hasta.value, conStock: conStock.checked };
     var total = boton.dataset.total !== undefined ? parseInt(boton.dataset.total, 10) : null;

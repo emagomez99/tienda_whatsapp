@@ -88,6 +88,7 @@
                             </div>
                         @endif
 
+                        @php $aConsultar = $mostrarPrecios && $producto->sinPrecio(); @endphp
                         @if($mostrarPrecios)
                             <div class="mt-auto pt-1">
                                 @if($producto->muestraOferta())
@@ -96,7 +97,7 @@
                                         <span class="badge text-bg-success ms-1">-{{ $producto->porcentajeDeOferta() }}%</span>
                                     </div>
                                 @endif
-                                <span class="producto-precio text-primary">{{ ($producto->variantes_activas ?? 0) > 0 ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</span>
+                                <span class="producto-precio {{ $aConsultar ? 'precio-a-consultar' : 'text-primary' }}">{{ $producto->precioParaMostrar() }}</span>
                                 {{-- El mejor precio según cómo pague, como en Tiendanube: sólo si
                                      algún medio lo baja (ver Producto::mejorPrecioSegunComoPague). --}}
                                 @php $mejorPrecio = $producto->mejorPrecioSegunComoPague(); @endphp
@@ -112,10 +113,16 @@
 
                     {{-- Footer --}}
                     <div class="card-footer border-0 bg-transparent">
+                        @php $consulta = $aConsultar ? App\Support\PrecioAConsultar::enlace($producto->descripcion, $producto->url()) : null; @endphp
                         @if($producto->estaDisponible() && ($producto->variantes_activas ?? 0) > 0)
                             {{-- Con variantes hay que elegir (Talle M): se hace en la ficha. --}}
                             <a href="{{ $producto->url() }}" class="btn btn-outline-primary btn-sm w-100">
                                 <i class="bi bi-ui-radios-grid"></i> Elegir opciones
+                            </a>
+                        @elseif($producto->estaDisponible() && $consulta)
+                            {{-- Sin precio no se agrega al carrito: se pregunta (ver PrecioAConsultar). --}}
+                            <a href="{{ $consulta }}" target="_blank" rel="noopener" class="btn btn-success btn-sm w-100">
+                                <i class="bi bi-whatsapp"></i> Consultar por WhatsApp
                             </a>
                         @elseif($producto->estaDisponible())
                             @php $maxGrid = $producto->stockMaximo(); @endphp

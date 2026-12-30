@@ -10,6 +10,7 @@ use App\Models\Producto;
 use App\Models\Variante;
 use App\Support\LineaDeCarrito;
 use App\Support\MensajeWhatsapp;
+use App\Support\PrecioAConsultar;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -39,7 +40,9 @@ class CarritoController extends Controller
             return 'Pagando con ' . $m->nombre . ': ' . $m->textoDelAjuste();
         })->values()->all();
 
-        return view('carrito.index', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'ajustes', 'descuentosPorPago'));
+        return view('carrito.index', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'ajustes', 'descuentosPorPago') + [
+            'totalIncompleto' => $this->totalIncompleto($lineas),
+        ]);
     }
 
     public function agregar(Request $request, Producto $producto)
@@ -56,6 +59,11 @@ class CarritoController extends Controller
         $clave = LineaDeCarrito::clave($producto->id, $variante ? $variante->id : null);
         $origen = $variante ?: $producto;
         $nombre = $variante ? $variante->descripcionCompleta() : $producto->descripcion;
+
+        // Sin precio se pregunta por WhatsApp (la tienda no ofrece el botón de agregar).
+        if (PrecioAConsultar::reemplazaAlCarrito((new LineaDeCarrito($producto, $variante, $cantidad))->precio())) {
+            return $this->respuestaAgregar($request, false, 'El precio de "' . $nombre . '" se consulta por WhatsApp.', $carrito);
+        }
 
         $cantidadActual = $carrito[$clave] ?? 0;
         $result  = $origen->evaluarParaLaTienda($cantidadActual + $cantidad);
@@ -176,6 +184,7 @@ class CarritoController extends Controller
 
         return view('carrito.checkout', compact('productos', 'totalesPorMoneda', 'mostrarPrecios', 'pedirDireccion', 'ajustes', 'mediosDePago') + [
             'envio' => (string) Str::uuid(),
+            'totalIncompleto' => $this->totalIncompleto($lineas),
         ]);
     }
 
@@ -303,7 +312,7 @@ class CarritoController extends Controller
                 $lineaBase .= " ({$aviso})";
             }
             if ($mostrarPrecios) {
-                $lineaBase .= " - {$simbolo}" . number_format($linea->subtotal(), 2, ',', '.');
+                $lineaBase .= ' - ' . PrecioAConsultar::importe($simbolo, $linea->subtotal());
             }
 
             $productosTexto .= $lineaBase . "\n";
@@ -335,7 +344,12 @@ class CarritoController extends Controller
                         . ($montos['ajuste'] < 0 ? '-' : '+') . $simbolo . number_format(abs($montos['ajuste']), 2, ',', '.') . "\n";
                 }
                 $total = $montos ? $montos['total'] : $grupo['total'];
-                $totalTexto .= "*Total {$simbolo}: " . number_format($total, 2, ',', '.') . "*\n";
+                $totalTexto .= $grupo['total'] > 0
+                    ? "*Total {$simbolo}: " . number_format($total, 2, ',', '.') . "*\n"
+                    : '*Total: ' . PrecioAConsultar::TEXTO_CORTO . "*\n";
+            }
+            if ($this->totalIncompleto($lineas)) {
+                $totalTexto .= "(sin contar los productos a consultar)\n";
             }
             $totalTexto = rtrim($totalTexto);
         }
@@ -539,6 +553,14 @@ class CarritoController extends Controller
         return $totales;
     }
 
+    /** Hay productos con precio y otros a consultar: el total no los cuenta a todos. */
+    private function totalIncompleto(array $lineas): bool
+    {
+        $aConsultar = count(array_filter($lineas, function (LineaDeCarrito $linea) { return $linea->precioAConsultar(); }));
+
+        return $aConsultar > 0 && $aConsultar < count($lineas);
+    }
+
     private function validarYCorregirStock()
     {
         $carrito = session()->get('carrito', []);
@@ -554,6 +576,13 @@ class CarritoController extends Controller
             if (!$linea->variante && $linea->producto->tieneVariantes()) {
                 unset($carrito[$clave]);
                 $ajustes[] = '"' . $nombre . '" fue eliminado del carrito: ahora tiene opciones (por ejemplo, talles). Volvé a agregarlo eligiendo una.';
+                continue;
+            }
+
+            // Se agregó cuando tenía precio y ya no: en el total contaría como gratis.
+            if (PrecioAConsultar::reemplazaAlCarrito($linea->precio())) {
+                unset($carrito[$clave]);
+                $ajustes[] = '"' . $nombre . '" se quitó del carrito: ahora su precio se consulta por WhatsApp.';
                 continue;
             }
 

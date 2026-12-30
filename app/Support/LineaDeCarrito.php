@@ -65,6 +65,12 @@ final class LineaDeCarrito
         return $this->variante ? $this->variante->precioAnterior() : $this->producto->precioAnterior();
     }
 
+    /** El producto no tiene precio y la tienda los muestra: "A consultar", no $0,00. */
+    public function precioAConsultar(): bool
+    {
+        return PrecioAConsultar::aplica($this->precio());
+    }
+
     public function subtotal()
     {
         return $this->precio() * $this->cantidad;

@@ -11,7 +11,7 @@
     @endphp
     @if(!empty($todosAjustes))
         <div class="alert alert-warning mt-3">
-            <i class="bi bi-exclamation-triangle"></i> <strong>El stock de algunos productos cambió. Tu pedido fue actualizado antes de continuar:</strong>
+            <i class="bi bi-exclamation-triangle"></i> <strong>Tu pedido cambió antes de continuar:</strong>
             <ul class="mb-0 mt-1">
                 @foreach($todosAjustes as $ajuste)
                     <li>{{ $ajuste }}</li>
@@ -175,7 +175,7 @@
                                 </div>
                                 @if($mostrarPrecios)
                                     <span class="checkout-subtotal">
-                                        {{ $item['producto']->moneda ? $item['producto']->moneda->simbolo : '$' }}{{ number_format($item['subtotal'], 2, ',', '.') }}
+                                        {{ App\Support\PrecioAConsultar::importe($item['producto']->moneda ? $item['producto']->moneda->simbolo : '$', $item['subtotal']) }}
                                     </span>
                                 @endif
                             </li>
@@ -188,10 +188,13 @@
                                 @php $simbolo = $grupo['moneda'] ? $grupo['moneda']->simbolo : '$'; @endphp
                                 <div class="d-flex justify-content-between{{ $loop->first ? '' : ' mt-1' }}">
                                     <strong>{{ $grupo['moneda'] ? 'Total ' . $grupo['moneda']->nombre . ':' : 'Total:' }}</strong>
-                                    <strong class="text-primary">{{ $simbolo }}{{ number_format($grupo['total'], 2, ',', '.') }}</strong>
+                                    <strong class="text-primary">{{ App\Support\PrecioAConsultar::importe($simbolo, $grupo['total']) }}</strong>
                                 </div>
                             @endforeach
                         </div>
+                        @if($totalIncompleto)
+                            <div class="small text-muted px-3 pb-2">Sin contar los productos con precio a consultar.</div>
+                        @endif
                         @foreach($mediosDePago ?? [] as $opcion)
                             <div class="card-footer d-none" data-totales-medio="{{ $opcion['medio']->id }}">
                                 @foreach($opcion['totales'] as $montos)
@@ -208,7 +211,7 @@
                                         @endif
                                         <div class="d-flex justify-content-between">
                                             <strong>{{ $montos['nombre'] ? 'Total ' . $montos['nombre'] . ':' : 'Total:' }}</strong>
-                                            <strong class="text-primary" data-total-texto>{{ $montos['simbolo'] }}{{ number_format($montos['total'], 2, ',', '.') }}</strong>
+                                            <strong class="text-primary" data-total-texto>{{ App\Support\PrecioAConsultar::importe($montos['simbolo'], $montos['total']) }}</strong>
                                         </div>
                                     </div>
                                 @endforeach

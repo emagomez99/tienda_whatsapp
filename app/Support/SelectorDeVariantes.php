@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Configuracion;
 use App\Models\Producto;
 use App\Models\Variante;
 
@@ -31,6 +32,8 @@ final class SelectorDeVariantes
         $selector = new self();
         $simbolo = $producto->moneda ? $producto->moneda->simbolo : '$';
         $ejes = [];
+        // Ocultos, no viajan ni en los datos de la página.
+        $mostrarPrecios = Configuracion::mostrarPrecios();
 
         foreach ($variantes as $variante) {
             /** @var Variante $variante */
@@ -45,6 +48,9 @@ final class SelectorDeVariantes
                 $combinacion[$ejeId] = (int) $valor->id;
             }
 
+            $anterior = $mostrarPrecios ? $variante->precioAnterior() : null;
+            $sinPrecio = PrecioAConsultar::aplica($variante->precioFinal());
+            $precio = $sinPrecio ? PrecioAConsultar::TEXTO : $simbolo . number_format((float) $variante->precioFinal(), 2, ',', '.');
             $selector->variantes[] = [
                 'id'         => $variante->id,
                 'nombre'     => $variante->nombre(),
@@ -53,10 +59,15 @@ final class SelectorDeVariantes
                 'cantidad'   => (int) $variante->stock,
                 'hayStock'   => (int) $variante->stock > 0,
                 'sePide'     => $variante->sePuedePedir(),
-                'precio'     => $simbolo . number_format((float) $variante->precioFinal(), 2, ',', '.'),
+                'precio'     => $mostrarPrecios ? $precio : null,
+                'sinPrecio'  => $sinPrecio,
+                // Sin precio, en vez de agregarla se pregunta por WhatsApp.
+                'consulta'   => $sinPrecio && $variante->sePuedePedir()
+                    ? PrecioAConsultar::enlace($variante->descripcionCompleta(), $producto->url())
+                    : null,
                 // El de lista tachado, si esta variante usa la oferta del producto.
-                'anterior'   => $variante->precioAnterior() !== null ? $simbolo . number_format($variante->precioAnterior(), 2, ',', '.') : null,
-                'ahorro'     => $variante->precioAnterior() !== null ? $producto->porcentajeDeOferta() : null,
+                'anterior'   => $anterior !== null ? $simbolo . number_format($anterior, 2, ',', '.') : null,
+                'ahorro'     => $anterior !== null ? $producto->porcentajeDeOferta() : null,
             ];
         }
 
@@ -66,6 +77,12 @@ final class SelectorDeVariantes
         }
 
         return $selector;
+    }
+
+    /** Alguna variante se consulta por WhatsApp: la ficha necesita ese botón. */
+    public function algunaSeConsulta(): bool
+    {
+        return count(array_filter(array_column($this->variantes, 'consulta'))) > 0;
     }
 
     /** "el talle" / "el talle y el color": para "Elegí el talle". */

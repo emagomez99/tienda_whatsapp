@@ -76,7 +76,7 @@
             @if($mostrarPrecios)
                 <div class="my-3">
                     @include('tienda.partials.precio-anterior', ['clase' => ''])
-                    <div class="ficha-precio text-primary">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+                    <div class="ficha-precio {{ $producto->sinPrecio() ? 'precio-a-consultar' : 'text-primary' }}">{{ $producto->precioParaMostrar() }}</div>
                     @include('tienda.partials.segun-como-pague')
                 </div>
             @endif
@@ -99,7 +99,8 @@
             </div>
 
             @if($producto->estaDisponible())
-                <form class="form-agregar mt-4">
+                @include('tienda.partials.boton-consultar', ['clase' => 'mt-4'])
+                <form class="form-agregar mt-4{{ $consulta ? ' d-none' : '' }}">
                     @csrf
                     @if($selector)<input type="hidden" name="variante_id" class="input-variante" value="">@endif
                     <div class="selector-cantidad selector-cantidad-grande d-flex align-items-center gap-2">

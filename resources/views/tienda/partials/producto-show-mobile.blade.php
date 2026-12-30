@@ -70,7 +70,7 @@
         @if($mostrarPrecios)
             <div class="mb-3">
                 @include('tienda.partials.precio-anterior', ['clase' => 'small'])
-                <div class="ficha-precio-movil text-primary">{{ $selector ? $producto->precioParaMostrar() : $producto->precio_con_moneda }}</div>
+                <div class="ficha-precio-movil {{ $producto->sinPrecio() ? 'precio-a-consultar' : 'text-primary' }}">{{ $producto->precioParaMostrar() }}</div>
                 @include('tienda.partials.segun-como-pague')
             </div>
         @endif
@@ -148,7 +148,8 @@
     {{-- Barra sticky de agregar al carrito --}}
     @if($producto->estaDisponible())
         <div class="position-fixed bottom-0 start-0 end-0 ficha-barra-compra">
-            <form class="form-agregar">
+            @include('tienda.partials.boton-consultar')
+            <form class="form-agregar{{ $consulta ? ' d-none' : '' }}">
                 @csrf
                 @if($selector)<input type="hidden" name="variante_id" class="input-variante" value="">@endif
                 <div class="selector-cantidad selector-cantidad-grande d-flex align-items-center gap-2">

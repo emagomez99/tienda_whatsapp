@@ -17,6 +17,9 @@
     $monedaVentaId   = old('moneda_id', $productoEditado ? $productoEditado->moneda_id : (isset($monedaDefaultId) ? $monedaDefaultId : null));
     $monedaCompraId  = old('moneda_compra_id', $productoEditado ? $productoEditado->moneda_compra_id : null);
     $esMargen        = $modo === App\Models\Producto::MODO_PRECIO_MARGEN;
+    // Vacío en un producto nuevo: hay que elegir entre ponerle precio o "Consultar".
+    $precioCargado   = old('precio', $productoEditado ? $productoEditado->precio : null);
+    $esConsultar     = !$esMargen && $precioCargado !== null && $precioCargado !== '' && (float) $precioCargado <= 0;
 @endphp
 
 <div class="card mb-4">
@@ -97,19 +100,25 @@
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
             </div>
-            <div class="col-md-6 mb-3">
+            <div class="col-12 mb-3">
                 <label class="form-label d-block">Cómo se arma el precio</label>
-                <div class="btn-group w-100" role="group">
+                <div class="btn-group d-flex d-sm-inline-flex" role="group" aria-label="Cómo se arma el precio">
                     <input type="radio" class="btn-check" name="modo_precio_venta" id="modo-manual"
-                           value="{{ App\Models\Producto::MODO_PRECIO_MANUAL }}" {{ $esMargen ? '' : 'checked' }}>
-                    <label class="btn btn-outline-primary" for="modo-manual">
+                           value="{{ App\Models\Producto::MODO_PRECIO_MANUAL }}" {{ $esMargen || $esConsultar ? '' : 'checked' }}>
+                    <label class="btn btn-outline-primary btn-sm px-2 px-sm-3" for="modo-manual">
                         <i class="bi bi-pin-angle"></i> Precio fijo
                     </label>
 
                     <input type="radio" class="btn-check" name="modo_precio_venta" id="modo-margen"
                            value="{{ App\Models\Producto::MODO_PRECIO_MARGEN }}" {{ $esMargen ? 'checked' : '' }}>
-                    <label class="btn btn-outline-primary" for="modo-margen">
+                    <label class="btn btn-outline-primary btn-sm px-2 px-sm-3" for="modo-margen">
                         <i class="bi bi-percent"></i> Por margen
+                    </label>
+
+                    <input type="radio" class="btn-check" name="modo_precio_venta" id="modo-consultar"
+                           value="{{ App\Models\Producto::MODO_PRECIO_CONSULTAR }}" {{ $esConsultar ? 'checked' : '' }}>
+                    <label class="btn btn-outline-primary btn-sm px-2 px-sm-3" for="modo-consultar">
+                        <i class="bi bi-chat-dots"></i> Consultar
                     </label>
                 </div>
                 @error('modo_precio_venta')
@@ -118,7 +127,22 @@
             </div>
         </div>
 
-        <div class="row" id="bloque-manual" style="{{ $esMargen ? 'display:none;' : '' }}">
+        {{-- Qué ve el cliente con "Consultar" (ver App\Support\PrecioAConsultar). --}}
+        <div class="form-text mb-3" id="bloque-consultar" style="margin-top: -.5rem;{{ $esConsultar ? '' : 'display:none;' }}">
+            <i class="bi bi-info-circle"></i>
+            @if(!App\Models\Configuracion::mostrarPrecios())
+                El producto queda sin precio. Ahora la tienda tiene los precios ocultos, así que se pide por el carrito como los demás.
+            @elseif(App\Models\Configuracion::whatsappAdmin())
+                En la tienda dice «{{ App\Support\PrecioAConsultar::TEXTO }}» y un botón para preguntarte por WhatsApp.
+            @else
+                En la tienda dice «{{ App\Support\PrecioAConsultar::TEXTO }}». Cargá tu WhatsApp en Ajustes para que también aparezca el botón para preguntarte.
+            @endif
+            @if($productoEditado && $productoEditado->tieneVariantes())
+                Las variantes que tienen precio propio lo siguen mostrando.
+            @endif
+        </div>
+
+        <div class="row" id="bloque-manual" style="{{ $esMargen || $esConsultar ? 'display:none;' : '' }}">
             <div class="col-md-6 mb-3">
                 <label for="precio" class="form-label">Precio de venta *</label>
                 <div class="input-group">
@@ -126,7 +150,7 @@
                     <input type="number" step="0.01" min="0"
                            class="form-control @error('precio') is-invalid @enderror"
                            id="precio" name="precio"
-                           value="{{ old('precio', $productoEditado ? $productoEditado->precio : 0) }}">
+                           value="{{ $esConsultar ? '' : $precioCargado }}">
                 </div>
                 @error('precio')
                     <div class="invalid-feedback d-block">{{ $message }}</div>
@@ -160,7 +184,7 @@
 
         {{-- ─── Oferta ─────────────────────────────────────────────────────── --}}
         @php $oferta = old('precio_oferta', $productoEditado && $productoEditado->precio_oferta !== null ? $productoEditado->precio_oferta : ''); @endphp
-        <div class="row">
+        <div class="row" data-solo-con-precio>
             <div class="col-md-6 mb-3">
                 <label for="precio_oferta" class="form-label">
                     Precio con descuento <span class="badge bg-light text-muted fw-normal">opcional</span>
@@ -188,7 +212,7 @@
                 $hayPropios = $mediosDePago->contains(function ($m) use ($propios) { return $propios->has($m->id); }) || $errors->has('medios_pago.*');
             @endphp
             <input type="hidden" name="medios_pago_enviados" value="1">
-            <details class="mt-2 border rounded p-2 px-3" {{ $hayPropios ? 'open' : '' }}>
+            <details class="mt-2 border rounded p-2 px-3" data-solo-con-precio {{ $hayPropios ? 'open' : '' }}>
                 <summary class="fw-semibold py-1">
                     <i class="bi bi-credit-card"></i> Descuento o recargo según cómo pague
                     <span class="text-muted fw-normal small">(opcional)</span>
@@ -252,6 +276,8 @@
 
         var modoManual   = document.getElementById('modo-manual');
         var modoMargen   = document.getElementById('modo-margen');
+        var modoConsultar = document.getElementById('modo-consultar');
+        var bloqueConsultar = document.getElementById('bloque-consultar');
         var bloqueManual = document.getElementById('bloque-manual');
         var bloqueMargen = document.getElementById('bloque-margen');
         var monedaCompra = document.getElementById('moneda_compra_id');
@@ -370,18 +396,27 @@
         });
 
         function alternarModo() {
-            bloqueManual.style.display = modoMargen.checked ? 'none' : '';
+            bloqueManual.style.display = modoManual.checked ? '' : 'none';
+            bloqueConsultar.style.display = modoConsultar.checked ? '' : 'none';
+            // Precio fijo pide un precio de verdad: para no ponerlo está "Consultar".
+            // Escondido va deshabilitado, o el navegador frenaría el guardado sin decir dónde.
+            precioFijo.disabled = !modoManual.checked;
+            precioFijo.required = modoManual.checked;
+            precioFijo.min = '0.01';
+            document.querySelectorAll('[data-solo-con-precio]').forEach(function (el) {
+                el.style.display = modoConsultar.checked ? 'none' : '';
+            });
             bloqueMargen.style.display = modoMargen.checked ? '' : 'none';
             calcular();
         }
 
-        [modoManual, modoMargen].forEach(function (el) { el.addEventListener('change', alternarModo); });
+        [modoManual, modoMargen, modoConsultar].forEach(function (el) { el.addEventListener('change', alternarModo); });
         [monedaCompra, monedaVenta, precioCompra, margen].forEach(function (el) {
             el.addEventListener('input', calcular);
             el.addEventListener('change', calcular);
         });
 
-        calcular();
+        alternarModo();
         mostrarOferta();
     })();
 </script>

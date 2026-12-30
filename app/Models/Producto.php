@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\OrdenDeCaracteristicas;
 use App\Support\PrecioVenta;
 use App\Support\StockResult;
+use App\Support\PrecioAConsultar;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +142,28 @@ class Producto extends Model
     {
         return "(CASE WHEN {$tabla}.precio_oferta > 0 AND {$tabla}.precio_oferta < {$tabla}.precio"
              . " THEN {$tabla}.precio_oferta ELSE {$tabla}.precio END)";
+    }
+
+    /**
+     * El precio que se ve en la lista, en SQL, para ordenar y filtrar: con variantes de
+     * precio propio, el del "Desde $…"; NULL si es a consultar.
+     *
+     * Las variantes se miran sólo si la tienda tiene alguna con precio propio: es una
+     * subconsulta por fila, y en oleomc (30.000 productos, ninguna) no hace falta.
+     */
+    public static function sqlPrecioDeLista(): string
+    {
+        $cobrado = self::sqlPrecioCobrado();
+        if (!Variante::where('activa', true)->whereNotNull('precio')->exists()) {
+            return "NULLIF({$cobrado}, 0)";
+        }
+
+        // Con variantes activas manda el mínimo de ellas, igual que en resumenDeVariantes().
+        $activas = 'FROM producto_variantes v WHERE v.producto_id = productos.id AND v.activa';
+
+        return "(CASE WHEN EXISTS (SELECT 1 {$activas})"
+             . " THEN (SELECT min(NULLIF(COALESCE(v.precio, {$cobrado}), 0)) {$activas})"
+             . " ELSE NULLIF({$cobrado}, 0) END)";
     }
 
     /** "$1.200,00" tachado, con el símbolo de la moneda; null sin oferta. */
@@ -328,6 +351,12 @@ class Producto extends Model
 
     /** El precio de venta sale del costo de compra más un margen. */
     const MODO_PRECIO_MARGEN = 'margen';
+
+    /**
+     * Sólo del formulario: "Consultar" se guarda como precio fijo en 0, que es lo que
+     * significa no tener precio (también en el Excel). Ver PrecioAConsultar.
+     */
+    const MODO_PRECIO_CONSULTAR = 'consultar';
 
     public function proveedor()
     {
@@ -657,7 +686,7 @@ class Producto extends Model
             ->where('v.activa', true)
             ->whereIn('v.producto_id', $ids)
             ->groupBy('v.producto_id')
-            ->selectRaw('v.producto_id, count(*) AS activas, min(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . ')) AS minimo, max(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . ')) AS maximo')
+            ->selectRaw('v.producto_id, count(*) AS activas, min(NULLIF(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . '), 0)) AS minimo, max(NULLIF(COALESCE(v.precio, ' . self::sqlPrecioCobrado('p') . '), 0)) AS maximo')
             ->get()
             ->keyBy('producto_id');
 
@@ -697,7 +726,8 @@ class Producto extends Model
 
     /**
      * Con variantes de precios distintos, el más barato y el más caro de las que se
-     * venden ([min, max]); null si no tiene variantes o cuestan todas lo mismo.
+     * venden ([min, max]); null si no tiene variantes o cuestan todas lo mismo. Las
+     * que no tienen precio (0) no cuentan: si no, diría "Desde $0,00".
      */
     public function rangoDePrecios(): ?array
     {
@@ -709,12 +739,30 @@ class Producto extends Model
         return [$resumen['minimo'], $resumen['maximo']];
     }
 
-    /** "$19.000,00" o, con variantes de precios distintos, "Desde $19.000,00". */
+    /** Sin precio que mostrar: vacío o en 0 y, con variantes, ninguna tiene uno propio. */
+    public function sinPrecio(): bool
+    {
+        $resumen = $this->resumenDeVariantes();
+
+        return $resumen['activas'] > 0 ? $resumen['minimo'] === null : $this->precioCobrado() <= 0;
+    }
+
+    /**
+     * "$19.000,00"; con variantes de precios distintos, "Desde $19.000,00"; y sin
+     * precio, "Consultar precio" (ver PrecioAConsultar).
+     */
     public function precioParaMostrar(): string
     {
+        if ($this->sinPrecio()) {
+            return PrecioAConsultar::TEXTO;
+        }
+
         $rango = $this->rangoDePrecios();
         if ($rango === null) {
-            return $this->precio_con_moneda;
+            // El producto en 0 y el precio puesto en las variantes: vale el de ellas.
+            return $this->precioCobrado() > 0
+                ? $this->precio_con_moneda
+                : $this->formatearPrecio($this->resumenDeVariantes()['minimo']);
         }
         $simbolo = $this->moneda ? $this->moneda->simbolo : '$';
 

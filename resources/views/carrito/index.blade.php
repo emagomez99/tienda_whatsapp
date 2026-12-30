@@ -15,7 +15,7 @@
     @if(!empty($ajustes))
         <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
-            <strong>El stock de algunos productos fue ajustado:</strong>
+            <strong>Tu carrito cambió:</strong>
             <ul class="mb-0 mt-1">
                 @foreach($ajustes as $ajuste)
                     <li>{{ $ajuste }}</li>
@@ -96,7 +96,7 @@
                                             @if($item['linea']->precioAnterior() !== null)
                                                 <div class="small text-muted cifras"><del>{{ $prod->moneda ? $prod->moneda->simbolo : '$' }}{{ number_format($item['linea']->precioAnterior(), 2, ',', '.') }}</del></div>
                                             @endif
-                                            <div class="small cifras">{{ $prod->moneda ? $prod->moneda->simbolo : '$' }}{{ number_format($item['precio'], 2, ',', '.') }}</div>
+                                            <div class="small cifras">{{ App\Support\PrecioAConsultar::importe($prod->moneda ? $prod->moneda->simbolo : '$', $item['precio']) }}</div>
                                         </div>
                                     @endif
 
@@ -133,7 +133,7 @@
                                     {{-- Subtotal --}}
                                     @if($mostrarPrecios)
                                         <div class="ci-sub fw-semibold" id="subtotal-{{ $fila }}">
-                                            {{ $prod->moneda ? $prod->moneda->simbolo : '$' }}{{ number_format($item['subtotal'], 2, ',', '.') }}
+                                            {{ App\Support\PrecioAConsultar::importe($prod->moneda ? $prod->moneda->simbolo : '$', $item['subtotal']) }}
                                         </div>
                                     @endif
 
@@ -178,10 +178,13 @@
                                     @php $simbolo = $grupo['moneda'] ? $grupo['moneda']->simbolo : '$'; @endphp
                                     <div class="d-flex justify-content-between mb-1">
                                         <span class="text-muted">{{ $grupo['moneda'] ? $grupo['moneda']->nombre : 'Total' }}</span>
-                                        <span class="fw-bold text-primary carrito-total">{{ $simbolo }}{{ number_format($grupo['total'], 2, ',', '.') }}</span>
+                                        <span class="fw-bold text-primary carrito-total">{{ App\Support\PrecioAConsultar::importe($simbolo, $grupo['total']) }}</span>
                                     </div>
                                 @endforeach
                             </div>
+                            @if($totalIncompleto)
+                                <div class="small text-muted mt-n3 mb-3">Sin contar los productos con precio a consultar.</div>
+                            @endif
                             @if(!empty($descuentosPorPago))
                                 {{-- Se elige cómo pagar en el paso siguiente: acá sólo se avisa que conviene. --}}
                                 <div class="small text-success mt-n3 mb-3">
@@ -260,7 +263,7 @@
                 const subtotalEl = document.getElementById('subtotal-' + productoId);
                 if (subtotalEl) {
                     const simbolo = control.dataset.monedaSimbolo || '$';
-                    subtotalEl.textContent = simbolo + formatNum(precio * cantidadFinal);
+                    subtotalEl.textContent = importe(simbolo, precio * cantidadFinal);
                 }
                 recalcularTotal();
 
@@ -297,11 +300,16 @@
             Object.values(grupos).forEach(function (g) {
                 html += '<div class="d-flex justify-content-between mb-1">' +
                     '<span class="text-muted">' + g.nombre + '</span>' +
-                    '<span class="fw-bold text-primary carrito-total">' + g.simbolo + formatNum(g.total) + '</span>' +
+                    '<span class="fw-bold text-primary carrito-total">' + importe(g.simbolo, g.total) + '</span>' +
                     '</div>';
             });
             elTotal.innerHTML = html;
         }
+    }
+
+    // Como PrecioAConsultar::importe: sin precio no se muestra en cero.
+    function importe(simbolo, n) {
+        return n > 0 ? simbolo + formatNum(n) : @json(App\Support\PrecioAConsultar::TEXTO_CORTO);
     }
 
     function formatNum(n) {

@@ -740,6 +740,17 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
     letter-spacing: -.01em;
     font-variant-numeric: tabular-nums;
 }
+/* "Consultar precio": informa, no compite con los precios de verdad. */
+.producto-precio.precio-a-consultar,
+.ficha-precio.precio-a-consultar,
+.ficha-precio-movil.precio-a-consultar {
+    color: var(--bs-secondary-color, #6c757d);
+    font-weight: 600;
+    letter-spacing: 0;
+}
+.producto-precio.precio-a-consultar { font-size: 1rem; }
+.ficha-precio.precio-a-consultar,
+.ficha-precio-movil.precio-a-consultar { font-size: 1.35rem; }
 /* El mejor precio según cómo pague ("$593.100,00 con Transferencia"), en una cajita
    verde como en Tiendanube. Los colores "success" de Bootstrap se acomodan solos en
    una tienda oscura. */

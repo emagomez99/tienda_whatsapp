@@ -21,7 +21,7 @@ return [
 
         'moneda' => 'Moneda en la que se le cobra al cliente. Es la que se muestra en la tienda junto al precio.',
 
-        'precio' => "Precio de venta al público. Podés fijarlo vos o dejar que salga del costo de compra más un margen. Solo se muestra en la tienda si la configuración 'Mostrar precios' está activa.",
+        'precio' => "Precio de venta al público. Podés fijarlo vos, dejar que salga del costo de compra más un margen o elegir «Consultar» para no publicarlo. Solo se muestra en la tienda si la configuración 'Mostrar precios' está activa.",
 
         'compra' => 'Cuánto te cuesta el producto y en qué moneda te lo cobra el proveedor. Es opcional: sirve para calcular el precio de venta por margen y para que el sistema lo actualice solo cuando cambia la cotización.',
 

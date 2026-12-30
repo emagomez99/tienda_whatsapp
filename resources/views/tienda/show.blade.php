@@ -8,7 +8,13 @@
 {{-- Canónica explícita: se puede llegar acá con cualquier slug (resuelve por el id). --}}
 @section('meta_canonical', $producto->url())
 
-@php $maxStock = $producto->estaDisponible() ? $producto->stockMaximo() : null; @endphp
+@php
+    $maxStock = $producto->estaDisponible() ? $producto->stockMaximo() : null;
+    // Sin precio: el link para preguntarlo por WhatsApp, en vez del carrito.
+    $consulta = $mostrarPrecios && $producto->sinPrecio()
+        ? App\Support\PrecioAConsultar::enlace($producto->descripcion, $producto->url())
+        : null;
+@endphp
 
 @push('schema')
 <script type="application/ld+json">{!! App\Services\SeoService::jsonLd(App\Services\SeoService::productSchema($producto)) !!}</script>
@@ -48,6 +54,7 @@
     var urlAgregar = @json(route('carrito.agregar', $producto));
     var descripcion = @json($producto->descripcion);
     var SELECTOR = @json($datosSelector);
+    var CONSULTA = @json($consulta);   // sin precio: WhatsApp en vez del carrito
     var elegida = null;          // la variante elegida (Talle M), si el producto tiene
     var refrescos = [];          // cada formulario se vuelve a dibujar al cambiar el máximo
 
@@ -104,7 +111,11 @@
                     campo.dataset.encargue = elegida.sePide && elegida.stock === null ? '1' : '0';
                     campo.dataset.enStock = elegida.cantidad;
                 });
-                document.querySelectorAll('.ficha-precio, .ficha-precio-movil').forEach(function (el) { el.textContent = elegida.precio; });
+                document.querySelectorAll('.ficha-precio, .ficha-precio-movil').forEach(function (el) {
+                    el.textContent = elegida.precio;
+                    el.classList.toggle('precio-a-consultar', elegida.sinPrecio);
+                    el.classList.toggle('text-primary', !elegida.sinPrecio);
+                });
                 // El precio tachado, si esta opción usa la oferta del producto.
                 document.querySelectorAll('.ficha-precio-anterior').forEach(function (el) {
                     el.classList.toggle('d-none', !elegida.anterior);
@@ -122,6 +133,13 @@
                 document.querySelectorAll('.ficha-stock').forEach(function (el) { el.innerHTML = html; });
             }
             refrescos.forEach(function (f) { f(); });
+
+            var consulta = elegida ? elegida.consulta : CONSULTA;
+            document.querySelectorAll('.btn-consultar-precio').forEach(function (boton) {
+                boton.classList.toggle('d-none', !consulta);
+                if (consulta) boton.href = consulta;
+            });
+            document.querySelectorAll('.form-agregar').forEach(function (form) { form.classList.toggle('d-none', !!consulta); });
 
             var agotada = !!(elegida && !elegida.sePide);
             document.querySelectorAll('.form-agregar button[type="submit"]').forEach(function (boton) {

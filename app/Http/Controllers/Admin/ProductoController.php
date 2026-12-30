@@ -384,6 +384,10 @@ class ProductoController extends Controller
             $request->merge(['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL]);
         }
 
+        if ($request->input('modo_precio_venta') === Producto::MODO_PRECIO_CONSULTAR) {
+            $request->merge(['modo_precio_venta' => Producto::MODO_PRECIO_MANUAL, 'precio' => 0, 'precio_oferta' => null]);
+        }
+
         $modo = $request->input('modo_precio_venta');
 
         // Sin moneda de venta el precio no significa nada: no se sabe si son pesos o
@@ -472,9 +476,9 @@ class ProductoController extends Controller
         return [
             'precio_oferta.numeric'       => 'El precio con descuento tiene que ser un número.',
             'precio_oferta.gt'            => 'El precio con descuento tiene que ser mayor que cero. Para sacar la oferta, dejalo vacío.',
-            'modo_precio_venta.required'  => 'Elegí si el precio de venta es fijo o se calcula por margen.',
-            'modo_precio_venta.in'        => 'Elegí si el precio de venta es fijo o se calcula por margen.',
-            'precio.required_if'          => 'Cargá el precio de venta, o pasá a "Por margen" para que lo calcule el sistema.',
+            'modo_precio_venta.required'  => 'Elegí si el precio de venta es fijo, se calcula por margen o se consulta.',
+            'modo_precio_venta.in'        => 'Elegí si el precio de venta es fijo, se calcula por margen o se consulta.',
+            'precio.required_if'          => 'Cargá el precio de venta. Si no querés publicarlo, elegí "Consultar".',
             'precio.numeric'              => 'El precio de venta tiene que ser un número.',
             'precio.min'                  => 'El precio de venta no puede ser negativo.',
             'moneda_id.required'          => 'Elegí la moneda de venta: sin ella el precio no dice nada.',

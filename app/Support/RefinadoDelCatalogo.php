@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Configuracion;
 use App\Models\Producto;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -26,6 +27,19 @@ final class RefinadoDelCatalogo
         OrdenDeProductos::NOMBRE        => 'Nombre (A-Z)',
     ];
 
+    /**
+     * Los órdenes que ofrece esta tienda. Con los precios ocultos, ninguno por precio:
+     * ordenando y probando rangos se deduce cuánto sale cada cosa.
+     *
+     * @return array<string, string>
+     */
+    public static function ordenes(): array
+    {
+        return Configuracion::mostrarPrecios()
+            ? self::ORDENES
+            : array_diff_key(self::ORDENES, [OrdenDeProductos::PRECIO_MENOR => 1, OrdenDeProductos::PRECIO_MAYOR => 1]);
+    }
+
     /** @var string|null */
     private $orden;
 
@@ -49,12 +63,14 @@ final class RefinadoDelCatalogo
     public static function desde(Request $request): self
     {
         $orden = (string) $request->query('orden', '');
-        $numero = function ($valor) {
-            return is_numeric($valor) && (float) $valor >= 0 ? (float) $valor : null;
+        // Con los precios ocultos tampoco vale escribirlo en la dirección.
+        $conPrecios = Configuracion::mostrarPrecios();
+        $numero = function ($valor) use ($conPrecios) {
+            return $conPrecios && is_numeric($valor) && (float) $valor >= 0 ? (float) $valor : null;
         };
 
         return new self(
-            ($orden !== '' && array_key_exists($orden, self::ORDENES)) ? $orden : null,
+            ($orden !== '' && array_key_exists($orden, self::ordenes())) ? $orden : null,
             $numero($request->query('precio_desde')),
             $numero($request->query('precio_hasta')),
             $request->query('con_stock') === '1'
@@ -66,7 +82,8 @@ final class RefinadoDelCatalogo
     {
         if ($this->precioDesde !== null || $this->precioHasta !== null) {
             [$cotizacion, $valores] = OrdenDeProductos::cotizacionPorMoneda();
-            $expresion = '(' . Producto::sqlPrecioCobrado() . ' * ' . $cotizacion . ')';
+            // Sin precio (NULL) no entra en ningún rango: no es "menos de 5.000", es a consultar.
+            $expresion = '(' . Producto::sqlPrecioDeLista() . ' * ' . $cotizacion . ')';
             if ($this->precioDesde !== null) {
                 $query->whereRaw($expresion . ' >= ?', array_merge($valores, [$this->precioDesde]));
             }
